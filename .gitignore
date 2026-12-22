@@ -12,3 +12,7 @@ node_modules/
 # Secrets
 .env
 .env.*
+
+# Kết quả test
+test-results/
+playwright-report/

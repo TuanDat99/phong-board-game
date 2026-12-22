@@ -1,0 +1,23 @@
+{
+  "name": "phong-board-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ba board game chơi với máy trên trình duyệt: Tàu Xuyên Âu, Thư Tình Hoàng Cung, Phố Geisha. HTML/CSS/JS thuần, không cần build.",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "serve": "node tools/serve.js 8080 --no-open",
+    "test": "node --test tests/engines.test.js",
+    "test:e2e": "playwright test",
+    "lint": "eslint .",
+    "check": "npm run lint && npm test && npm run test:e2e"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
+  }
+}

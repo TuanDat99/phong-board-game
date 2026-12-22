@@ -3,6 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Báo rõ khi file của trang chủ không tải được (vd: khung xem thử không đọc được file cục bộ, hoặc máy chủ đã tắt) */
+(function () {
+  var bad = [];
+  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') bad.push(t.getAttribute('src')); }, true);
+  addEventListener('load', function () {
+    if (!bad.length && document.querySelector('#grid article')) return;
+    var d = document.createElement('div');
+    d.setAttribute('role', 'alert');
+    d.style.cssText = 'margin:16px;padding:14px 18px;border-radius:12px;background:#7a2e1d;color:#fff;font:15px/1.5 system-ui,sans-serif';
+    d.innerHTML = 'Không tải được file của game' + (bad.length ? ' (' + bad.join(', ') + ')' : '') + '. Hãy chạy bằng <b>start.cmd</b> (bấm đúp) hoặc lệnh <code>npm start</code> trong thư mục game, rồi mở lại trang.';
+    document.body.insertBefore(d, document.body.firstChild);
+  });
+})();
+</script>
 <title>Phòng Board Game: tập chơi với máy</title>
 <meta name="claude:search" content="Ba board game chơi một mình với máy ngay trên trình duyệt: Tàu Xuyên Âu (xây đường sắt châu Âu, kiểu Ticket to Ride), Thư Tình Hoàng Cung (kiểu Love Letter) và Phố Geisha (kiểu Hanamikoji). Mỗi game có hướng dẫn từng bước bằng tiếng Việt, thẻ bài có hoạt ảnh và ba mức độ Dễ, Trung bình, Khó.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +30,7 @@
   body{background:var(--page);color:var(--ink);font:400 15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;display:flex;flex-direction:column}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<link rel="stylesheet" href="hub.css">
+<link rel="stylesheet" href="hub/hub.css">
 </head>
 <body>
 <header class="hd">
@@ -51,6 +66,6 @@
   <section class="view game" id="v-loveletter" aria-label="Thư Tình Hoàng Cung"></section>
   <section class="view game" id="v-geisha" aria-label="Phố Geisha"></section>
 </main>
-<script src="hub.js"></script>
+<script src="hub/hub.js"></script>
 </body>
 </html>
