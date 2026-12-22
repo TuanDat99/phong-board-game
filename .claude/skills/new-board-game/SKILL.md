@@ -22,6 +22,7 @@ games/<id>/ui.js        theo skill game-ui; cuối file: window.<ID>UI = { state
 games/<id>/art.js       SVG/ảnh lá bài; id trong <defs> phải riêng
 games/<id>/style.css    biến màu ở :root trong index.html, ảnh ../../assets/art/...
 ```
+Nhạc nền: `assets/audio/music-<id>.mp3` (tự phát theo tên thư mục game; chỉ CC0/phạm vi công cộng, ghi nguồn vào `docs/CREDITS.md`).
 Ảnh đặt ở `assets/art/` (jpg, nén nhỏ, phạm vi công cộng; ghi nguồn trong phần chân trang chủ).
 
 ## 3. Nối vào trang chủ
@@ -34,4 +35,4 @@ games/<id>/style.css    biến màu ở :root trong index.html, ảnh ../../asse
 - `npm test && npm run test:e2e` phải xanh.
 
 ## 5. Ghi lại
-Cập nhật bảng game và bản đồ thư mục trong `CLAUDE.md`.
+Cập nhật bảng game trong `CLAUDE.md`.

@@ -1,4 +1,4 @@
-/* Dùng chung cho cả ba game: hộp hướng dẫn từng bước, âm thanh tổng hợp, lưu lựa chọn, nút chọn độ khó. */
+/* Dùng chung cho cả ba game: hộp hướng dẫn từng bước, âm thanh và nhạc nền, lưu lựa chọn, nút chọn độ khó. */
 (function (g) {
   const C = g.Common = {};
   const $ = function (s, r) { return (r || document).querySelector(s); };
@@ -36,14 +36,48 @@
     gn.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + t0 + dur);
     o.connect(gn); gn.connect(a.destination); o.start(a.currentTime + t0); o.stop(a.currentTime + t0 + dur + 0.05);
   }
+  // Tiếng bài thật (assets/audio, mỗi tiếng vài bản để nghe không lặp). Chưa tải xong hoặc mở bằng file:// thì dùng tiếng tổng hợp bên dưới.
+  const SAMPLES = { deal: [4, 0.55], flip: [3, 0.5], place: [4, 0.6], piece: [3, 0.45], shuffle: [0, 0.6] };
+  const AUDIO = '../../assets/audio/', raw = {}, bufs = {}, lastPick = {};
+  const silent = /[?&]fast/.test(location.search);
+  function loadSamples() {
+    if (silent || !g.fetch || location.protocol === 'file:') return;
+    Object.keys(SAMPLES).forEach(function (k) {
+      const n = SAMPLES[k][0], files = [];
+      if (!n) files.push(k); else for (let i = 1; i <= n; i++) files.push(k + '-' + i);
+      raw[k] = []; bufs[k] = [];
+      files.forEach(function (f) {
+        fetch(AUDIO + f + '.mp3').then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) { if (b) { raw[k].push(b); if (ac) decode(ac); } }).catch(function () { /* còn tiếng tổng hợp */ });
+      });
+    });
+  }
+  function decode(a) {
+    Object.keys(raw).forEach(function (k) {
+      raw[k].splice(0).forEach(function (b) { a.decodeAudioData(b, function (d) { bufs[k].push(d); }, function () { /* còn tiếng tổng hợp */ }); });
+    });
+  }
+  function sample(a, name) {
+    const list = bufs[name];
+    if (!list || !list.length) return false;
+    let i = Math.floor(Math.random() * list.length);
+    if (i === lastPick[name]) i = (i + 1) % list.length;
+    lastPick[name] = i;
+    const s = a.createBufferSource(), gn = a.createGain();
+    s.buffer = list[i]; s.playbackRate.value = 0.95 + Math.random() * 0.1; gn.gain.value = SAMPLES[name][1];
+    s.connect(gn); gn.connect(a.destination); s.start();
+    return true;
+  }
   C.sfx = function (name) {
     if (muted) return;
     try {
       const a = ctx(); if (!a) return;
       if (a.state === 'suspended') a.resume();
+      decode(a);
+      if (sample(a, name)) return;
       if (name === 'deal') noise(a, 0.09, 3200, 1400, 0.5);
       else if (name === 'flip') noise(a, 0.12, 2400, 900, 0.55);
-      else if (name === 'place') { noise(a, 0.07, 900, 300, 0.7); tone(a, 140, 0, 0.1, 0.12, 'triangle'); }
+      else if (name === 'shuffle') [0, 90, 180, 270].forEach(function (t) { setTimeout(function () { noise(a, 0.08, 2800, 1200, 0.4); }, t); });
+      else if (name === 'place' || name === 'piece') { noise(a, 0.07, 900, 300, 0.7); tone(a, 140, 0, 0.1, 0.12, 'triangle'); }
       else if (name === 'click') tone(a, 620, 0, 0.06, 0.07, 'triangle');
       else if (name === 'heart') { tone(a, 660, 0, 0.18, 0.12); tone(a, 880, 0.08, 0.22, 0.12); }
       else if (name === 'out') { tone(a, 220, 0, 0.25, 0.14, 'sawtooth'); tone(a, 165, 0.12, 0.3, 0.12, 'sawtooth'); }
@@ -57,7 +91,41 @@
     const upd = function () { btn.innerHTML = (muted ? '🔇' : '🔊') + '<span class="lbl"> Âm thanh: ' + (muted ? 'tắt' : 'bật') + '</span>'; btn.setAttribute('aria-pressed', String(!muted)); btn.setAttribute('aria-label', muted ? 'Âm thanh: tắt' : 'Âm thanh: bật'); };
     btn.addEventListener('click', function () { C.setMuted(!muted); upd(); if (!muted) C.sfx('click'); });
     upd();
+    loadSamples();
+    musicButton(btn);
   };
+
+  /* ---------- nhạc nền: mỗi game một bài, chỉ chạy trong lúc đang chơi ---------- */
+  // lần đầu: ai đã tắt âm thanh từ trước thì nhạc cũng tắt
+  let musicOn = C.store.get('hub-music', !muted), song = null, fadeT = 0;
+  const songId = (/games\/([\w-]+)\//.exec(location.pathname) || [])[1];
+  function fadeTo(vol, done) {
+    clearInterval(fadeT);
+    fadeT = setInterval(function () {
+      const d = vol - song.volume;
+      if (Math.abs(d) <= 0.02) { song.volume = vol; clearInterval(fadeT); if (done) done(); } else song.volume += d > 0 ? 0.015 : -0.02;
+    }, 60);
+  }
+  function syncMusic() {
+    if (silent || !songId) return;
+    const want = musicOn && playing && !document.hidden;
+    if (!want) { if (song && !song.paused) fadeTo(0, function () { song.pause(); }); return; }
+    if (!song) { song = new Audio(AUDIO + 'music-' + songId + '.mp3'); song.loop = true; song.volume = 0; }
+    const p = song.play();
+    // trình duyệt chặn tự phát khi chưa có thao tác nào: chờ lần bấm đầu tiên
+    if (p) p.catch(function (e) { if (e && e.name === 'NotAllowedError') document.addEventListener('pointerdown', syncMusic, { once: true }); });
+    fadeTo(0.3);
+  }
+  document.addEventListener('visibilitychange', syncMusic);
+  C.music = function () { return { on: musicOn, playing: !!song && !song.paused, src: song ? song.src : '', time: song ? song.currentTime : 0, volume: song ? song.volume : 0 }; };
+  function musicButton(after) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.id = 'bMus'; b.className = after.className;
+    const upd = function () { b.innerHTML = '🎵<span class="lbl"> Nhạc: ' + (musicOn ? 'bật' : 'tắt') + '</span>'; b.classList.toggle('mus-off', !musicOn); b.setAttribute('aria-pressed', String(musicOn)); b.setAttribute('aria-label', 'Nhạc nền: ' + (musicOn ? 'bật' : 'tắt')); };
+    b.addEventListener('click', function () { musicOn = !musicOn; C.store.set('hub-music', musicOn); upd(); syncMusic(); });
+    after.insertAdjacentElement('afterend', b);
+    upd();
+  }
 
   C.toast = function (msg, ms) {
     let t = $('#toast');
@@ -174,6 +242,7 @@
   let playing = false;
   C.setPlaying = function (v) {
     playing = !!v;
+    syncMusic();
     try { if (g.parent && g.parent !== g) g.parent.postMessage({ hub: 'state', game: location.pathname.split('/').pop(), playing: playing }, '*'); } catch (e) { /* bỏ qua */ }
   };
   C.isPlaying = function () { return playing; };

@@ -13,7 +13,7 @@ description: Sửa giao diện, hoạt ảnh, bố cục điện thoại/máy t�
 
 ## Common (shared/common.js) — dùng lại, đừng viết mới
 `Common.lobby({title, groups, onStart})` màn chọn số người/cấp độ · `Common.launch(urls, start)` màn chờ tải ảnh ·
-`Common.toast(msg)` · `Common.sfx('deal'|'flip'|'place'|'train'|'win'|...)` âm thanh tổng hợp · `Common.fx.banner/burst/ring/shake` ·
+`Common.toast(msg)` · `Common.sfx('deal'|'flip'|'place'|'piece'|'shuffle'|'train'|'win'|...)` tiếng thật từ `assets/audio`, thiếu thì tự tổng hợp · nhạc nền tự chạy theo `Common.setPlaying(true/false)`, file `music-<id>.mp3` · `Common.fx.banner/burst/ring/shake` ·
 `Common.glide(sel, key, draw)` hoạt ảnh FLIP khi vẽ lại · `Common.openGuide({title,pages})` hướng dẫn nhiều trang ·
 `Common.store.get/set` lưu lựa chọn · `Common.pause(ms)` · `Common.fx.calm()` true khi tắt hoạt ảnh (`?fast` hoặc giảm chuyển động).
 

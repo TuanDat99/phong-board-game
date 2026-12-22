@@ -138,3 +138,7 @@ button:disabled{cursor:not-allowed}
 
 /* cửa sổ thấp: màn chọn ván gọn lại, nút Bắt đầu luôn trong tầm mắt */
 @media (max-height:760px){.lby-art{display:none!important}.lby-row{position:sticky;bottom:0;margin:8px -8px -8px;padding:8px;background:linear-gradient(rgba(239,223,185,.55),#efdfb9 40%)}}
+/* nút nhạc nền khi đang tắt: mờ và gạch chéo */
+#bMus{position:relative}
+#bMus.mus-off{opacity:.6}
+#bMus.mus-off::after{content:"";position:absolute;left:18%;right:18%;top:50%;height:2px;background:currentColor;transform:rotate(-35deg);pointer-events:none}

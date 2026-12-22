@@ -296,7 +296,7 @@
 
   /* ---------- luồng ván chơi ---------- */
   async function dealIntro() {
-    const E = epoch;
+    const E = epoch; Common.sfx('shuffle');
     busy = true; sel = -1; tsel = -1;
     const keys = ['rem'];
     G.faceUp.forEach(function (v, i) { keys.push('fu' + i); });

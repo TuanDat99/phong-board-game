@@ -346,7 +346,7 @@
         const rot = 'rotate(' + at.ang.toFixed(1) + ')' + (Math.abs(at.ang) > 90 ? ' scale(1,-1)' : '');
         loco.querySelectorAll('.rot').forEach(function (n) { n.setAttribute('transform', rot); });
         r.slots.forEach(function (c, k) {
-          if (!done[k] && f >= Math.min(1, (k + 0.5) / r.len + 0.16)) { done[k] = 1; cars.appendChild(el('g', { class: 'car-in' }, A.carPiece(c.x, c.y, c.ang, c.len, pc(p)))); C.sfx('place'); }
+          if (!done[k] && f >= Math.min(1, (k + 0.5) / r.len + 0.16)) { done[k] = 1; cars.appendChild(el('g', { class: 'car-in' }, A.carPiece(c.x, c.y, c.ang, c.len, pc(p)))); C.sfx('piece'); }
         });
         if (now - last > 90) { last = now; smoke(at.x, at.y); }
         if (f < 1) requestAnimationFrame(step); else setTimeout(finish, 180);
@@ -407,7 +407,7 @@
         V.faceUp[e.slot] = e.card; renderMarket();
       } else if (e.t === 'reshuffle') {
         // hết chồng rút: chồng bỏ được xáo lại thành chồng rút mới
-        V.deck = new Array(e.n).fill('red'); V.discard = []; renderMarket();
+        V.deck = new Array(e.n).fill('red'); V.discard = []; renderMarket(); C.sfx('shuffle');
         C.toast('Hết chồng bài: xáo lại ' + e.n + ' lá đã bỏ thành chồng mới.');
         await wait(300);
       } else if (e.t === 'flush') {
@@ -431,7 +431,7 @@
         if (my !== token) return;
         stDrawn[e.city] = 1; V.station[e.city] = e.p;
         $('#stations').appendChild(stationAt(e.city, e.p, true));
-        C.sfx('place');
+        C.sfx('piece');
         C.fx.ring(rectOf(svg.querySelector('[data-c="' + e.city + '"]')), pc(e.p).c);
         await wait(600);
       } else if (e.t === 'tickets') {
@@ -557,7 +557,7 @@
         { id: 'color', label: 'Màu đoàn tàu của bạn', value: C.store.get('ttr-color', 'red'), choices: Object.keys(PC).map(function (k) { return { v: k, name: PC[k].n, color: PC[k].c }; }) }
       ],
       onGuide: openGuide,
-      onStart: function (v) { C.store.set('ttr-n', +v.n); C.store.set('ttr-color', v.color); C.sfx('train'); newGame(+v.n, v.level, v.color); }
+      onStart: function (v) { C.store.set('ttr-n', +v.n); C.store.set('ttr-color', v.color); C.sfx('shuffle'); newGame(+v.n, v.level, v.color); }
     });
   }
   async function askQuit() {

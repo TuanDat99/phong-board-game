@@ -265,7 +265,7 @@
 
   /* ---------- luồng ván chơi ---------- */
   async function dealIntro() {
-    const E = epoch;
+    const E = epoch; Common.sfx('shuffle');
     busy = true; mode = null; revealed = false;
     const keys = ['rem'];
     for (let i = 0; i < 6; i++) { keys.push('h0-' + i); keys.push('h1-' + i); }

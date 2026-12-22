@@ -29,7 +29,16 @@ const server = http.createServer((req, res) => {
   fs.stat(file, (err, st) => {
     if (!err && st.isDirectory()) { res.writeHead(302, { Location: '/' + rel.replace(/\/?$/, '/') }); return res.end(); }
     if (err) { res.writeHead(rel === 'favicon.ico' ? 204 : 404); return res.end(); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    const head = { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' };
+    // tải từng đoạn (Range): cần cho nhạc nền lặp lại được, Safari bắt buộc có
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m && (m[1] || m[2])) {
+      const start = m[1] ? +m[1] : Math.max(0, st.size - +m[2]), end = m[1] && m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
+      if (start > end) { res.writeHead(416, { 'Content-Range': 'bytes */' + st.size }); return res.end(); }
+      res.writeHead(206, Object.assign(head, { 'Content-Range': 'bytes ' + start + '-' + end + '/' + st.size, 'Content-Length': end - start + 1 }));
+      return fs.createReadStream(file, { start: start, end: end }).pipe(res);
+    }
+    res.writeHead(200, Object.assign(head, { 'Content-Length': st.size }));
     fs.createReadStream(file).pipe(res);
   });
 });
