@@ -5,7 +5,7 @@ const path = require('path');
 const { prepare } = require('./helpers');
 
 const ROOT = path.join(__dirname, '..', '..');
-const GAMES = [['ttr', (() => window.__ttrBot(2, 'easy'))], ['loveletter', (() => window.__llBot(3, 'easy'))], ['geisha', (() => window.__hkBot('easy'))]];
+const GAMES = [['ttr', (() => window.__ttrBot(2, 'easy'))], ['loveletter', (() => window.__llBot(3, 'easy'))], ['geisha', (() => window.__hkBot('easy'))], ['saigon', (() => window.__sgBot({ n: 3, level: 'easy' }))]];
 
 test('Mã nguồn không trỏ ra mạng để tải gì', () => {
   const bad = [], walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((f) => {
@@ -34,6 +34,7 @@ for (const [id, bot] of GAMES) {
     expect(await page.locator('.amb, .fx-riffle, #aim').count()).toBe(0);
   });
 
+  if (id === 'saigon') continue; // mặt bàn gỗ đứng yên, không có lớp không khí; hiệu ứng riêng soát ở saigon.spec.js
   test('Lớp không khí không chặn chuột và tôn trọng "giảm chuyển động": ' + id, async ({ page }) => {
     const errors = await prepare(page);
     await page.goto('games/' + id + '/index.html');

@@ -1,8 +1,8 @@
 # Kế hoạch & Lộ trình phát triển — Phòng Board Game
 
-Tài liệu ghi chú các hạng mục cần xử lý và hướng nâng cấp cho project **Phòng Board Game** (Tàu Xuyên Âu, Phố Geisha, Thư Tình Hoàng Cung) để dùng làm cơ sở lập plan chi tiết sau này.
+Tài liệu ghi chú các hạng mục cần xử lý và hướng nâng cấp cho project **Phòng Board Game** (Tàu Xuyên Âu, Phố Geisha, Thư Tình Hoàng Cung, SaiGonMonopoly) để dùng làm cơ sở lập plan chi tiết sau này.
 
-> **Hiện trạng dự án**: Đã tổ chức gọn theo cấu trúc `hub/`, `shared/`, `games/{ttr,geisha,loveletter}/`, `assets/art/`, `tools/`, `tests/`, `docs/`. `npm run lint` sạch, bộ test engine (`npm test`) và test giao diện (`npm run test:e2e`) đều đạt. Không cần cài thêm framework hay ứng dụng ngoài để chạy game.
+> **Hiện trạng dự án**: Đã tổ chức gọn theo cấu trúc `hub/`, `shared/`, `games/{ttr,geisha,loveletter,saigon}/`, `assets/art/`, `tools/`, `tests/`, `docs/`. `npm run lint` sạch, bộ test engine (`npm test`) và test giao diện (`npm run test:e2e`) đều đạt. Không cần cài thêm framework hay ứng dụng ngoài để chạy game.
 
 ---
 
@@ -43,10 +43,10 @@ Tài liệu ghi chú các hạng mục cần xử lý và hướng nâng cấp c
 *Mục này mới cần liên kết dịch vụ/backend bên ngoài:*
 
 - [ ] **Chơi online nhiều người thật (PvP theo mã phòng)**:
-  - Tận dụng việc cả 3 engine đã tách hoàn toàn khỏi DOM và dùng state JSON thuần.
+  - Tận dụng việc cả 4 engine đã tách hoàn toàn khỏi DOM và dùng state JSON thuần.
   - Công nghệ gợi ý: **WebSocket (`ws` / Socket.IO)**, **PartyKit**, hoặc **Supabase Realtime / Firebase**.
 - [ ] **Đăng nhập & đồng bộ thành tích đa thiết bị**:
   - Công nghệ gợi ý: **Supabase** hoặc **Firebase**.
 - [ ] **Mở rộng nội dung game**:
   - Thư Tình Hoàng Cung: thêm chế độ bản 2019 (21 lá, Gián điệp & Tể tướng, tối đa 6 người).
-  - Thêm board game thứ 4 vào Hub theo cùng kiến trúc `games/<id>/`.
+  - [x] Board game thứ 4: SaiGonMonopoly (`games/saigon/`), bàn 3D, 2–4 người.

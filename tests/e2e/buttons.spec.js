@@ -1,11 +1,12 @@
 // Kiểm tra chống lỗi nút khi người chơi bấm nhầm, bấm đúp, bấm sai thứ tự, bấm nút bị khoá, bấm nền hộp thoại hoặc hủy giữa chừng.
 const { test, expect } = require('@playwright/test');
-const { prepare } = require('./helpers');
+const { prepare, youFirst } = require('./helpers');
 
 test('Thư Tình Hoàng Cung (nút 2 người): bấm sai thứ tự, bấm đúp bộ bài, phóng to lá, nút header và hủy Thoát', async ({ page }) => {
   const errors = await prepare(page);
   await page.goto('games/loveletter/index.html?fast');
   await page.locator('.lby [data-g="n"] [data-v="2"]').click();
+  await youFirst(page);
   await page.locator('.lby-go').click();
   await page.waitForFunction(() => !LLUI.busy() && LLUI.state() && LLUI.state().cur === 0, null, { timeout: 15000 });
 
@@ -78,6 +79,7 @@ test('Thư Tình Hoàng Cung (nút 3 người & hộp thoại): đổi mục ti�
   await page.keyboard.press('Escape');
   await expect(page.locator('.gd-wrap')).toHaveCount(0);
   await expect(page.locator('.lby')).toBeVisible();
+  await youFirst(page);
   await page.locator('.lby-go').click();
   await page.waitForFunction(() => !LLUI.busy() && LLUI.state() && LLUI.state().n === 3, null, { timeout: 15000 });
 
@@ -480,7 +482,7 @@ test('Bấm đúp vào lá hoặc vé là chọn, không phải chọn rồi b�
   await page.locator('#sheet [data-k]').nth(1).dblclick(); await t.dblclick(); await page.locator('#keep').click();
   await page.waitForFunction(() => window.TTRUI.state().phase === 'play' && window.TTRUI.state().cur === 0 && !window.TTRUI.busy());
   await page.locator('#hand .hg').first().dblclick(); await expect(page.locator('#hand .hg.on')).toHaveCount(1);
-  await page.goto('games/loveletter/index.html?fast'); await page.locator('.lby-go').click();
+  await page.goto('games/loveletter/index.html?fast'); await youFirst(page); await page.locator('.lby-go').click();
   await page.locator('#deck.can').waitFor({ timeout: 20000 });
   await page.evaluate(() => { const G = window.LLUI.state(); G.hands[0] = [1]; G.deck[G.deck.length - 1] = 2; window.LLUI.redraw(); });
   await page.locator('#deck').click(); await page.waitForFunction(() => window.LLUI.state().hands[0].length === 2 && !window.LLUI.busy());

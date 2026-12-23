@@ -11,4 +11,9 @@ async function prepare(page) {
   await page.addInitScript({ path: path.join(__dirname, 'bots.js') });
   return errors;
 }
-module.exports = { prepare };
+// Thư Tình: bạn đi trước. Máy đi trước thì đôi khi loại bạn ngay lượt đầu, bài test sẽ chờ mãi không tới lượt.
+const youFirst = (page) => page.evaluate(() => {
+  const real = LL.newGame;
+  LL.newGame = (o) => { let G; do G = real(o); while (G.starter !== 0); return G; };
+});
+module.exports = { prepare, youFirst };

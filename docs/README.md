@@ -1,12 +1,13 @@
 # Phòng Board Game
 
-Ba board game chơi một mình với máy ngay trên trình duyệt, tiếng Việt hoặc tiếng Anh, máy 3 mức Dễ / Trung bình / Khó.
+Bốn board game chơi một mình với máy ngay trên trình duyệt, tiếng Việt hoặc tiếng Anh, máy 3 mức Dễ / Trung bình / Khó.
 
 | Game | Kiểu | Người chơi |
 |---|---|---|
 | **Tàu Xuyên Âu** | xây đường sắt châu Âu (kiểu Ticket to Ride: Europe), bàn nghiêng 3D bật/tắt được | 2–5 |
 | **Thư Tình Hoàng Cung** | đoán bài, đánh lừa (kiểu Love Letter) | 2–4 |
 | **Phố Geisha** | lấy lòng 7 Geisha (kiểu Hanamikoji) | 2 |
+| **SaiGonMonopoly** | mua phố, xây nhà ở Sài Gòn thập niên 1970 (kiểu Monopoly), bàn 3D hoặc bàn phẳng | 2–4 |
 
 ## Chơi ngay, không cần cài
 

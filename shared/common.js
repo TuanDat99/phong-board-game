@@ -1,4 +1,4 @@
-/* Dùng chung cho cả ba game: hộp hướng dẫn từng bước, âm thanh và nhạc nền, lưu lựa chọn, nút chọn độ khó. */
+/* Dùng chung cho mọi game: hộp hướng dẫn từng bước, âm thanh và nhạc nền, lưu lựa chọn, nút chọn độ khó. */
 (function (g) {
   const C = g.Common = {};
   const $ = function (s, r) { return (r || document).querySelector(s); };
@@ -29,6 +29,7 @@
     play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
     next: '<path d="M9 5.5 15.5 12 9 18.5"/>',
     prev: '<path d="M15 5.5 8.5 12l6.5 6.5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M10.4 3.5h3.2l.5 2.4 1.9 1.1 2.3-.8 1.6 2.8-1.8 1.6v2.8l1.8 1.6-1.6 2.8-2.3-.8-1.9 1.1-.5 2.4h-3.2l-.5-2.4L8 17l-2.3.8-1.6-2.8 1.8-1.6v-2.8L4.1 9l1.6-2.8L8 7l1.9-1.1z"/>',
     check: '<path d="M5 12.5 10 17.5 19.5 7"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
     heart: '<path d="M12 19.5C7 15.5 4 12.7 4 9.3 4 6.9 5.8 5 8.1 5c1.6 0 3 .9 3.9 2.3C12.9 5.9 14.3 5 15.9 5 18.2 5 20 6.9 20 9.3c0 3.4-3 6.2-8 10.2z"/>',
@@ -81,7 +82,8 @@
   const GAME = (/games\/([\w-]+)\//.exec(location.pathname) || [])[1];
   const VOICE = {
     geisha: { heart: [587, 880], win: [440, 523, 587, 784, 880], note: function (a, f, t) { pluck(a, f, t, 1.3, 0.3, 0.75); } },       // koto, thang âm ngũ cung
-    loveletter: { heart: [659, 988], win: [523, 659, 784, 1047, 1319], note: function (a, f, t) { pluck(a, f, t, 1.6, 0.26, 0.35); } }  // đàn hạc
+    loveletter: { heart: [659, 988], win: [523, 659, 784, 1047, 1319], note: function (a, f, t) { pluck(a, f, t, 1.6, 0.26, 0.35); } }, // đàn hạc
+    saigon: { heart: [587, 784], win: [392, 494, 587, 784, 988], note: function (a, f, t) { pluck(a, f, t, 1.1, 0.28, 0.5); } }         // guitar thùng
   }[GAME];
   function tone(a, freq, t0, dur, vol, type) {
     const o = a.createOscillator(), gn = a.createGain();
@@ -149,6 +151,18 @@
       else if (name === 'seal') { thump(a, 70, 0.36); noise(a, 0.09, 700, 180, 0.45); }                                                      // con dấu đóng xuống
       else if (name === 'clash') { noise(a, 0.16, 5200, 1500, 0.5); bell(a, 1480, 0, 0.5, 0.06); bell(a, 1975, 0.02, 0.45, 0.05); }         // hai lá va nhau
       else if (name === 'deny') { tone(a, 150, 0, 0.13, 0.13, 'triangle'); tone(a, 112, 0.1, 0.2, 0.14, 'triangle'); }                      // không được phép
+      // SaiGonMonopoly
+      else if (name === 'shake') [0, 70, 130, 200, 260].forEach(function (t) { setTimeout(function () { noise(a, 0.045, 1500 + Math.random() * 700, 700, 0.42); }, t); });   // xúc xắc lạch cạch trong ống da
+      else if (name === 'dice') { const v = Math.pow(0.6, step || 0); noise(a, 0.05, 1900, 500, 0.75 * v); tone(a, 310, 0, 0.07, 0.12 * v, 'triangle'); }                     // gỗ chạm bàn, nảy nhỏ dần
+      else if (name === 'gain') [0, 1, 2].forEach(function (i) { bell(a, 1568 * Math.pow(1.122, i * 2), i * 0.06, 0.5, 0.05); });                                               // đồng xu
+      else if (name === 'lose') { tone(a, 262, 0, 0.2, 0.11, 'triangle'); tone(a, 196, 0.14, 0.32, 0.11, 'triangle'); }
+      else if (name === 'knock') { tone(a, 420 * k, 0, 0.07, 0.16, 'triangle'); noise(a, 0.05, 1500 * k, 500, 0.6); }
+      else if (name === 'hammer') [0, 0.13].forEach(function (t) { tone(a, 420 * k, t, 0.07, 0.16, 'triangle'); setTimeout(function () { noise(a, 0.05, 1500 * k, 500, 0.6); }, t * 1000); });
+      else if (name === 'firework') { noise(a, 0.42, 900, 3400, 0.16); setTimeout(function () { noise(a, 0.5, 700, 120, 0.7); [0, 60, 110, 190].forEach(function (t) { setTimeout(function () { noise(a, 0.04, 4200, 2500, 0.25); }, t); }); }, 420); }
+      else if (name === 'siren') [0, 1, 2].forEach(function (i) { tone(a, 700, i * 0.24, 0.13, 0.06, 'square'); tone(a, 520, i * 0.24 + 0.12, 0.13, 0.06, 'square'); });
+      else if (name === 'slam') { thump(a, 52, 0.5); noise(a, 0.18, 900, 160, 0.7); bell(a, 330, 0.02, 0.7, 0.07); }                                                              // song sắt sập
+      else if (name === 'unlock') { noise(a, 0.04, 3200, 1800, 0.5); bell(a, 1244, 0.05, 0.4, 0.05); }
+      else if (name === 'horn') [0, 0.2].forEach(function (t) { tone(a, 392, t, 0.14, 0.08, 'sawtooth'); tone(a, 494, t, 0.14, 0.06, 'sawtooth'); });                           // còi xe lam
       else if (name === 'shatter') [0, 1, 2, 3, 4].forEach(function (i) { tone(a, 2400 - i * 260 + Math.random() * 200, i * 0.035, 0.22, 0.05); });
     } catch (e) { /* âm thanh không bắt buộc */ }
   };
@@ -222,7 +236,7 @@
     btn.addEventListener('click', function () { set(!document.body.classList.contains('notes')); C.sfx('flip'); });
     set(false);
   };
-  // nhịp chung của mọi hoạt ảnh trong 3 game: số lớn hơn thì chậm hơn
+  // nhịp chung của mọi hoạt ảnh trong các game: số lớn hơn thì chậm hơn
   C.slow = 1.45;
   // dựng lại một vùng nhưng cho các lá trượt êm từ chỗ cũ sang chỗ mới thay vì nhảy cóc
   C.glide = function (sel, attr, draw) {
@@ -371,6 +385,7 @@
 
   /* ---------- báo cho trang chủ biết có ván đang chơi dở ---------- */
   let playing = false;
+  C.isPlaying = function () { return playing; };
   C.setPlaying = function (v) {
     playing = !!v;
     syncMusic();
@@ -381,28 +396,34 @@
   /* ---------- màn bắt đầu: chọn cấp độ rồi mới chơi ---------- */
   let lb = null;
   C.closeLobby = function () { if (lb) { lb.remove(); lb = null; } };
+  /* o.groups: nhóm chọn một (lựa chọn có thể có màu `color` hoặc ảnh `img`); o.toggles: các công tắc bật/tắt, help {on, off} là lời giải thích hiện khi rê chuột hoặc chọn bằng phím; o.onChange(val, id, set): set(id, bật) đổi một công tắc */
   C.lobby = function (o) {
     C.closeLobby();
     const val = { level: o.level || 'medium' };
-    (o.groups || []).forEach(function (gr) { val[gr.id] = gr.value; });
+    (o.groups || []).concat(o.toggles || []).forEach(function (gr) { val[gr.id] = gr.value; });
     lb = document.createElement('div'); lb.className = 'lby';
     const group = function (id, label, choices) {
       return '<fieldset class="lby-g" data-g="' + id + '"><legend>' + label + '</legend><div class="lby-ch" role="radiogroup" aria-label="' + label + '">' + choices.map(function (c) {
         const on = String(val[id]) === String(c.v);
-        return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-v="' + c.v + '"' + (c.color ? ' style="--sw:' + c.color + '" title="' + c.name + '" aria-label="' + c.name + '"><i class="sw"></i>' : '><b>' + c.name + '</b>') + (c.note ? '<small>' + c.note + '</small>' : '') + '</button>';
+        return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-v="' + c.v + '"' + (c.color ? ' style="--sw:' + c.color + '" title="' + c.name + '" aria-label="' + c.name + '"><i class="sw"></i>' : (c.title ? ' title="' + c.title + '"' : '') + '>' + (c.img ? '<img src="' + c.img + '" alt="">' : '') + '<b>' + c.name + '</b>') + (c.note ? '<small>' + c.note + '</small>' : '') + '</button>';
       }).join('') + '</div></fieldset>';
     };
     lb.innerHTML = '<div class="lby-box" role="dialog" aria-modal="true" aria-labelledby="lby-t"><div class="lby-hero"><h2 id="lby-t">' + o.title + '</h2>' + tr.switcher() + '</div>' +
       (o.groups || []).map(function (gr) { return group(gr.id, gr.label, gr.choices); }).join('') +
       group('level', tr('Cấp độ'), C.LEVELS.map(function (l) { return { v: l.id, name: l.name }; })) +
+      (o.toggles ? '<fieldset class="lby-g lby-t"><legend>' + tr('Luật thêm') + '</legend><div class="lby-sws">' + o.toggles.map(function (t) { return '<button type="button" role="switch" aria-checked="' + !!t.value + '" data-sw="' + t.id + '" aria-label="' + t.name + '"' + (t.help ? ' aria-describedby="sw-' + t.id + '"' : '') + '><i></i><span><b>' + t.name + '</b><small>' + t.note + '</small></span>' +
+        (t.help ? '<span class="lby-help" id="sw-' + t.id + '"><span><b>' + tr('Bật', 'on') + '</b>' + t.help.on + '</span><span><b>' + tr('Tắt', 'off') + '</b>' + t.help.off + '</span></span>' : '') + '</button>'; }).join('') + '</div></fieldset>' : '') +
       '<div class="lby-row"><button type="button" class="cbtn line" data-guide>' + C.icon('book') + tr('Hướng dẫn</button><button type="button" class="cbtn lby-go">Bắt đầu chơi</button></div></div>');
+    const flip = function (id, on) { val[id] = on; const s = lb.querySelector('[data-sw="' + id + '"]'); if (s) s.setAttribute('aria-checked', String(on)); };
     lb.addEventListener('click', function (e) {
+      const s = e.target.closest('[data-sw]');
+      if (s) { if (C.again(e)) return; flip(s.dataset.sw, !val[s.dataset.sw]); C.sfx('click'); if (o.onChange) o.onChange(val, s.dataset.sw, flip); return; }
       const b = e.target.closest('[data-v]');
       if (b) {
         const fs = b.closest('[data-g]'), id = fs.dataset.g;
         val[id] = b.dataset.v;
         fs.querySelectorAll('[data-v]').forEach(function (x) { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
-        C.sfx('click'); if (o.onChange) o.onChange(val);
+        C.sfx('click'); if (o.onChange) o.onChange(val, id, flip);
         return;
       }
       if (e.target.closest('[data-guide]')) { o.onGuide(); return; }

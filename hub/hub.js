@@ -1,4 +1,4 @@
-/* Trang chủ: ba game, mỗi lúc chỉ mở một game trong khung riêng; chuyển sang game khác thì khung cũ được gỡ hẳn (có hỏi trước nếu đang chơi dở) */
+/* Trang chủ: bốn game, mỗi lúc chỉ mở một game trong khung riêng; chuyển sang game khác thì khung cũ được gỡ hẳn (có hỏi trước nếu đang chơi dở) */
 (function () {
   'use strict';
   const $ = function (s, r) { return (r || document).querySelector(s); };
@@ -6,7 +6,8 @@
   const GAMES = [
     { id: 'ttr', file: 'games/ttr/index.html', name: tr('Tàu Xuyên Âu'), sub: tr('Xây đường sắt, kiểu Ticket to Ride Europe'), art: 'assets/art/eu.jpg', box: 'assets/art/box-ttr.jpg', bt: tr('Tàu<br>Xuyên Âu'), n: '2–5', min: '20–45', lv: tr('Vừa sức') },
     { id: 'loveletter', file: 'games/loveletter/index.html', name: tr('Thư Tình Hoàng Cung'), sub: tr('Đoán bài và đánh lừa, kiểu Love Letter'), art: 'assets/art/ll-bg.jpg', box: 'assets/art/box-ll.jpg', bt: tr('Thư Tình<br>Hoàng Cung'), n: '2–4', min: '5–15', lv: tr('Dễ học') },
-    { id: 'geisha', file: 'games/geisha/index.html', name: tr('Phố Geisha'), sub: tr('Lấy lòng Geisha, kiểu Hanamikoji'), art: 'assets/art/pho.jpg', box: 'assets/art/hk3.jpg', bt: tr('Phố<br>Geisha'), n: '2', min: '10–15', lv: tr('Dễ học') }
+    { id: 'geisha', file: 'games/geisha/index.html', name: tr('Phố Geisha'), sub: tr('Lấy lòng Geisha, kiểu Hanamikoji'), art: 'assets/art/pho.jpg', box: 'assets/art/hk3.jpg', bt: tr('Phố<br>Geisha'), n: '2', min: '10–15', lv: tr('Dễ học') },
+    { id: 'saigon', file: 'games/saigon/index.html', name: 'SaiGonMonopoly', sub: tr('Mua phố, xây nhà, kiểu cờ tỷ phú'), art: 'assets/art/sg-poster.jpg', box: 'assets/art/sg-card0.jpg', bt: 'SaiGon<br>Monopoly', n: '2–4', min: '25–60', lv: tr('Vừa sức') }
   ];
   const ic = function (d) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
   const IC = { people: ic('<circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.4-3.6 2.9-5.7 6.2-5.7s5.8 2.1 6.2 5.7M16 4.9a3.4 3.4 0 0 1 0 6.3M18 14.3c1.9.8 3 2.6 3.2 5.2"/>'), clock: ic('<circle cx="12" cy="12" r="8.2"/><path d="M12 7.3V12l3.2 2.2"/>'),

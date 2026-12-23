@@ -1,11 +1,12 @@
 // Kiểm tra luật trên giao diện thật: nút bấm, hướng dẫn, ảnh/SVG, tình huống đặc biệt và đóng/mở bảng kết quả.
 const { test, expect } = require('@playwright/test');
-const { prepare } = require('./helpers');
+const { prepare, youFirst } = require('./helpers');
 
-test('Cả 3 game: ảnh đều tải đủ, không trùng id SVG <defs>, hộp Hướng dẫn mở/duyệt/đóng bằng bàn phím', async ({ page }) => {
+test('Cả 4 game: ảnh đều tải đủ, không trùng id SVG <defs>, hộp Hướng dẫn mở/duyệt/đóng bằng bàn phím', async ({ page }) => {
   const errors = await prepare(page);
-  for (const id of ['ttr', 'loveletter', 'geisha']) {
+  for (const id of ['ttr', 'loveletter', 'geisha', 'saigon']) {
     await page.goto('games/' + id + '/index.html?fast');
+    if (id === 'loveletter') await youFirst(page);
     await page.locator('.lby-go').click();
     if (id === 'ttr') {
       await page.locator('#sheet [data-k]').nth(0).click();
@@ -162,15 +163,15 @@ test('Trang chủ: vào game ẩn thanh điều hướng, bấm Thoát hỏi xá
   expect(errors).toEqual([]);
 });
 
-for (const g of ['ttr', 'loveletter', 'geisha']) {
+for (const g of ['ttr', 'loveletter', 'geisha', 'saigon']) {
   test(g + ': mở game riêng (không qua trang chủ) thì Hủy ván cũng về trang chủ', async ({ page }) => {
     const errors = await prepare(page);
     await page.goto('games/' + g + '/index.html?fast');
     await page.locator('.lby-go').click();
-    await page.locator(g === 'ttr' ? '#sheet [data-k]' : '#deck').first().waitFor();
+    await page.locator({ ttr: '#sheet [data-k]', saigon: '.pl' }[g] || '#deck').first().waitFor();
     await page.locator('#bQuit').click();
     await page.locator('.cf-wrap [data-yes]').click();
-    await expect(page.locator('#grid article')).toHaveCount(3);
+    await expect(page.locator('#grid article')).toHaveCount(4);
     expect(errors).toEqual([]);
   });
 }

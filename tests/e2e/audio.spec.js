@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { prepare } = require('./helpers');
 
-for (const id of ['ttr', 'loveletter', 'geisha']) {
+for (const id of ['ttr', 'loveletter', 'geisha', 'saigon']) {
   test('Âm thanh và font ' + id, async ({ page, baseURL }) => {
     const errors = await prepare(page), outside = [], audio = [];
     page.on('request', (r) => { if (/^http/.test(r.url()) && !r.url().startsWith(baseURL)) outside.push(r.url()); });

@@ -3,10 +3,10 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 // biến toàn cục mà các file của trang dùng chung với nhau (mỗi file là một <script> thường)
-const shared = { tr: 'readonly', Common: 'readonly', TTR: 'readonly', TTRArt: 'readonly', TTRUI: 'readonly', LL: 'readonly', LLArt: 'readonly', LLUI: 'readonly', HK: 'readonly', HKArt: 'readonly', HKUI: 'readonly' };
+const shared = { tr: 'readonly', Common: 'readonly', TTR: 'readonly', TTRArt: 'readonly', TTRUI: 'readonly', LL: 'readonly', LLArt: 'readonly', LLUI: 'readonly', HK: 'readonly', HKArt: 'readonly', HKUI: 'readonly', SG: 'readonly', SGArt: 'readonly', SGUI: 'readonly', SGFx: 'readonly', SGFlat: 'readonly', SGBoard: 'readonly', SGModels: 'readonly', SGPanel: 'readonly', SGGuide: 'readonly', THREE: 'readonly' };
 
 module.exports = [
-  { ignores: ['node_modules/**', 'test-results/**', 'playwright-report/**', 'games/ttr/map-pos.js'] },
+  { ignores: ['node_modules/**', 'test-results/**', 'playwright-report/**', 'games/ttr/map-pos.js', 'shared/vendor/**', 'assets/**'] },
   js.configs.recommended,
   {
     files: ['games/**/*.js', 'shared/**/*.js', 'hub/**/*.js', 'tests/e2e/bots.js'],

@@ -12,7 +12,7 @@ const PLACES = /^(Cádiz|București|Athína)$/; // tên thành phố giữ nguy�
 const game = (id) => fs.readdirSync(path.join(ROOT, 'games', id)).filter((f) => f.endsWith('.js') && f !== 'en.js').map((f) => 'games/' + id + '/' + f);
 const SETS = [
   { name: 'trang chủ và phần dùng chung', dict: [], js: ['hub/hub.js', 'shared/common.js', 'shared/cards.js'], html: 'index.html' },
-  ...['ttr', 'loveletter', 'geisha'].map((id) => ({ name: id, dict: ['games/' + id + '/en.js'], js: game(id), html: 'games/' + id + '/index.html' }))
+  ...['ttr', 'loveletter', 'geisha', 'saigon'].map((id) => ({ name: id, dict: ['games/' + id + '/en.js'], js: game(id), html: 'games/' + id + '/index.html' }))
 ];
 
 // nạp lang.js như trình duyệt đang chọn tiếng Anh

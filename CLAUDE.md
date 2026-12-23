@@ -1,12 +1,13 @@
 # Phòng Board Game — ghi chú cho Claude
 
-Ba board game chơi với máy trên trình duyệt, **HTML/CSS/JS thuần, không build, không framework**. Chú thích, tài liệu và chữ gốc trong game bằng **tiếng Việt**; có bản tiếng Anh (xem mục Hai thứ tiếng).
+Bốn board game chơi với máy trên trình duyệt, **HTML/CSS/JS thuần, không build, không framework**. Chú thích, tài liệu và chữ gốc trong game bằng **tiếng Việt**; có bản tiếng Anh (xem mục Hai thứ tiếng).
 
 | id | Tên trong game | Kiểu luật | Số người |
 |---|---|---|---|
 | `ttr` | Tàu Xuyên Âu | Ticket to Ride: Europe (hầm, phà, nhà ga) | 2–5 |
 | `loveletter` | Thư Tình Hoàng Cung | Love Letter bản 16 lá | 2–4 |
 | `geisha` | Phố Geisha | Hanamikoji | 2 |
+| `saigon` | SaiGonMonopoly | Monopoly (có xúc xắc thứ ba, bàn 3D) | 2–4 |
 
 Tên, tranh (phạm vi công cộng, CC0 hoặc tạo bằng AI; nguồn ở `docs/CREDITS.md`) và bản đồ/vé là **của riêng dự án**. Không chép chữ, hình, bố cục của game gốc. Tên tiếng Việt là tên riêng; bản tiếng Anh dùng đúng tên game thật (Ticket to Ride, Love Letter, Hanamikoji) theo quyết định của chủ dự án, kèm ghi chú "không chính thức" ở phần nguồn tranh.
 
@@ -21,13 +22,15 @@ Chỉ tra web khi file đó không trả lời được. Tra xong thì **ghi k�
 
 ## Thư mục: điều cần biết
 - `games/ttr/map-pos.js`: toạ độ **SINH TỰ ĐỘNG**, đừng đọc hay sửa tay.
+- `games/saigon/`: luật `engine.js`, máy `ai.js`, bàn 3D `board3d.js` + `models3d.js` (quân cờ, khung, mặt bàn) + `town3d.js` (khu phố, sông, thuyền giữa bàn, dựng theo tranh `assets/art/sg-poster.jpg`; Three.js ở `shared/vendor/`) + `city3d.js` (phố mở rộng quanh bàn, chỉ dựng khi bật; đồ vật trên bàn gỗ), bàn phẳng `flat.js`. Hai bàn cùng một bộ hàm: thêm hàm ở bàn này thì thêm ở bàn kia. Phần nhìn do Gemini thiết kế, xem `docs/SAIGONOPOLY-PLAN.md`.
+- `assets/art/sg-local.js`: ảnh bàn cờ đóng gói cho lúc mở thẳng file, **SINH TỰ ĐỘNG** bằng `npm run embed-art`. Đổi `sg-board-*`, `sg-card*`, `sg-corner*` thì chạy lại.
 - `docs/`: MỌI tài liệu .md (README, ROADMAP, CREDITS, `rules/`). File .md mới đặt ở đây, trừ CLAUDE.md ở gốc và `.claude/skills/*/SKILL.md` (Claude Code chỉ đọc đúng chỗ đó).
 - Thêm font, nhạc, âm thanh, ảnh: tải về dự án (game phải chạy được khi không có mạng), chỉ CC0/phạm vi công cộng/OFL, ghi nguồn vào `docs/CREDITS.md`.
 
 ## Lệnh
 - `npm start` (hoặc `start.cmd`): chạy ở http://127.0.0.1:8080. **Khung xem thử file cục bộ không nạp được JS**: luôn mở qua máy chủ.
-- `npm test`: hàng trăm ván máy-đấu-máy + bất biến luật (`engines`), tình huống theo từng trang sách luật (`scenarios`), tính lại bằng cách khác rồi so (`deep`), máy không nhìn trộm (`fair`), 10 kiểu người chơi có trọng tài riêng soát từng nước (`players`), bản dịch (`i18n`); khoảng 10 giây. Chạy sau mọi lần sửa `engine.js`.
-- `npm run test:e2e`: bot bấm qua giao diện thật trên Chrome có sẵn (khoảng 2 phút). Chạy sau khi sửa `ui.js`/CSS/HTML.
+- `npm test`: hàng trăm ván máy-đấu-máy + bất biến luật (`engines`), tình huống theo từng trang sách luật (`scenarios`), tính lại bằng cách khác rồi so (`deep`), máy không nhìn trộm (`fair`), 10 kiểu người chơi có trọng tài riêng soát từng nước (`players`), SaiGonMonopoly (`saigon-rules`, `saigon-sim`, `saigon-matrix` quét 96 tổ hợp luật, `saigon-trade` đổi đất và ván ngẫu nhiên, `saigon-abuse`), bản dịch (`i18n`); khoảng 15 giây. Chạy sau mọi lần sửa `engine.js`.
+- `npm run test:e2e`: bot bấm qua giao diện thật trên Chrome có sẵn (khoảng 5 phút; chia ra chạy song song: `npx playwright test saigon`, `… buttons roles`). Chạy sau khi sửa `ui.js`/CSS/HTML.
 - Thêm `?fast` vào URL để tắt hoạt ảnh (bot và test dùng).
 
 ## Quy ước kiến trúc (giữ nguyên khi sửa)
@@ -42,10 +45,14 @@ Chỉ tra web khi file đó không trả lời được. Tra xong thì **ghi k�
 - Engine chạy được cả trên Node (`typeof window !== 'undefined' ? window : globalThis`).
 
 ## Bẫy đã gặp
+- Mở thẳng `index.html` (không qua máy chủ): ảnh vẽ lên canvas bị trình duyệt khoá, không đưa lên bàn 3D được, bản đồ thành màu đen. SaiGonMonopoly lấy ảnh từ `sg-local.js` trong trường hợp này; `SGUI.textureAudit()` cho biết ảnh đã lên bàn thật chưa.
+- Bàn 3D SaiGonMonopoly: bóng đổ chỉ tính lại khi gọi `shade()` (nhà cửa đổi, đang có hoạt ảnh). Mặt bàn có chữ dùng `toneMapped: false`, nếu không màu bị ngả. Khối nào dùng chất liệu có nhận sáng thì phải có `normal`, thiếu là đen thui. Các lớp bóng cố ý rất nhạt (`veil`, `UNDER`, `FOOT` trong `board3d.js`, một lớp trong `room()`): chồng nhau đậm lên là thành mảng đen, chủ dự án không chịu; test D8 khoá các số này.
+- Thanh nút vẽ lại liên tục lúc máy đi thì cú bấm rơi mất: chỉ thay dòng chữ, giữ nguyên nút (`bar()` trong `games/saigon/ui.js`).
 - Bản đồ Tàu Xuyên Âu (`#board`) là một SVG cả nghìn nét: phần tử nào có `transform`/`opacity`/`filter` riêng là thêm một mảnh Chrome phải sắp lại ở **mọi** khung hình có chuyển động. Trong `#board` thì tính sẵn toạ độ (`A.rrect`) và dùng `fill-opacity`/`stroke-opacity`; thứ chuyển động đặt ở `#anim`, chạy bằng `element.animate()`.
 - Bàn Tàu Xuyên Âu nghiêng 3D bằng CSS: **không dùng `getScreenCTM`**, đổi toạ độ bằng `toMap()`/`toScreen()` trong `games/ttr/ui.js`.
 - Nút đoán của Cận vệ không được `disabled` (luật cho đoán cả lá đã lộ hết; khoá lại sẽ làm kẹt ván 2 người).
 - Lá đã dùng hoặc đã bỏ mang lớp `.dead` (xám, `shared/common.css`) và nằm riêng ở góc; lá được dùng lại thì bỏ lớp này cho lên màu.
+- Test Thư Tình chờ tới lượt bạn: gọi `youFirst(page)` trước khi bấm bắt đầu, nếu không máy đi trước có thể loại bạn ngay lượt đầu và test chờ mãi.
 - Test ép thế bài: gọi `newGame()` và gán trạng thái trong **cùng một** `page.evaluate`, nếu không máy có thể đi xen vào giữa.
 - Hết ván phải gọi `Common.setPlaying(false)`, nếu không trang chủ vẫn tưởng đang chơi dở.
 - CSS mỗi game có nhiều lớp thiết kế chồng nhau (lớp sau ghi đè lớp trước): sửa ở **cuối file** hoặc tìm quy tắc thắng cuối cùng.

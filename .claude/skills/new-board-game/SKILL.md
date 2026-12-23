@@ -27,7 +27,7 @@ Nhạc nền: `assets/audio/music-<id>.mp3` (tự phát theo tên thư mục gam
 Ảnh đặt ở `assets/art/` (jpg, nén nhỏ, phạm vi công cộng/CC0 hoặc tạo cho dự án; ghi nguồn vào `docs/CREDITS.md` và phần chân trang chủ).
 
 ## 3. Nối vào trang chủ
-- `hub/hub.js`: thêm một mục trong `GAMES` (`id`, `file: 'games/<id>/index.html'`, `name`, `sub` một dòng mô tả, `art` cảnh nền, `box` mặt hộp, `bt` tên trên hộp, `n` số người, `min` số phút, `lv` độ khó) và màu hộp `.gc-<id>` trong `hub/hub.css`; lưới trang chủ đang chia 3 cột trong `hub/hub.css`.
+- `hub/hub.js`: thêm một mục trong `GAMES` (`id`, `file: 'games/<id>/index.html'`, `name`, `sub` một dòng mô tả, `art` cảnh nền, `box` mặt hộp, `bt` tên trên hộp, `n` số người, `min` số phút, `lv` độ khó) và màu hộp `.gc-<id>` trong `hub/hub.css`; lưới trang chủ đang chia 4 cột trong `hub/hub.css`.
 - `index.html`: thêm nút trong `#tabs` và một `<section class="view" id="v-<id>">` (chép từ game khác).
 
 ## 4. Test

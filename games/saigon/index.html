@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+/* Báo rõ khi file của game không tải được (vd: khung xem thử không đọc được file cục bộ, hoặc máy chủ đã tắt) thay vì đứng ở màn chờ */
+(function () {
+  var bad = [];
+  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') bad.push(t.getAttribute('src')); }, true);
+  addEventListener('load', function () {
+    if (!bad.length && window.Common) return;
+    var box = document.getElementById('boot');
+    if (!box) return;
+    box.querySelector('p').innerHTML = 'Không tải được file của game' + (bad.length ? ' (' + bad.join(', ') + ')' : '') + '. Hãy chạy bằng <b>start.cmd</b> (bấm đúp) hoặc lệnh <code>npm start</code> trong thư mục game, rồi mở lại trang.';
+    box.querySelectorAll('.bt-bar,.bt-pct,.bt-cards').forEach(function (x) { x.style.display = 'none'; });
+  });
+})();
+</script>
+<title>SaiGonMonopoly</title>
+<meta name="claude:search" content="SaiGonMonopoly: cờ tỷ phú Sài Gòn 197x cho 2 đến 4 người, chơi với máy ở ba mức độ dễ, trung bình, khó. Bàn cờ 3D 40 ô phố xưa, mua đất, đấu giá, xây nhà, giao dịch, Khám Chí Hòa, hướng dẫn từng bước bằng tiếng Việt.">
+<link rel="stylesheet" href="../../assets/fonts/fonts.css">
+<style>
+:root{--disp:"Playfair Display",Georgia,serif;--acc:#1f5c59;color-scheme:light;--page:#f2e7ce;--panel:#fdf8ee;--ink:#2b1d12;--line:#dccdb3;--mute:#6b5a49;--brand:#1f5c59;--hint:#e2a83b;--tipc:#8a5a00;--exc:#1f5c59;--warnc:#a92822}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="../../shared/common.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/lang.css">
+</head>
+<body>
+<div class="boot" id="boot" role="progressbar" aria-label="Đang tải SaiGonMonopoly" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bt-in"><div class="bt-cards"><i></i><i></i><i></i></div><b>SaiGonMonopoly</b><p>Đang trải bàn cờ và xếp nhà phố…</p><div class="bt-bar"><i></i></div><span class="bt-pct">0%</span></div></div>
+<header class="top">
+  <h1>SaiGonMonopoly<small><span class="lg">Sài Gòn Hoài Cổ 197x · </span><span id="round">Vòng 1</span></small></h1>
+  <div class="ctrls">
+    <span class="lockchip" id="lvChip" title="Cấp độ của máy và nhịp chơi">Cấp độ</span>
+    <button type="button" class="cbtn ghost" id="bResult" data-ic="trophy" hidden><span> Kết quả</span></button>
+    <button type="button" class="cbtn ghost sq" id="bGuide" data-ic="book" aria-label="Hướng dẫn" title="Hướng dẫn"></button>
+    <button type="button" class="cbtn ghost sq" id="bNote" data-ic="notes" aria-pressed="false" aria-label="Nhật ký ván" title="Nhật ký ván"></button>
+    <button type="button" class="cbtn ghost" id="bSnd"></button>
+    <button type="button" class="cbtn ghost sq" id="bSet" data-ic="gear" aria-controls="cam" aria-expanded="false" aria-label="Cài đặt bàn cờ" title="Cài đặt bàn cờ"></button>
+    <button type="button" class="cbtn ghost sq" id="bQuit" data-ic="exit" aria-label="Thoát về trang chủ" title="Thoát về trang chủ"></button>
+  </div>
+</header>
+<main class="stage" id="table" aria-label="Bàn chơi">
+  <div class="board" id="board"></div>
+  <div class="sum" id="sum" role="status" hidden></div>
+  <aside class="seats l" id="left"></aside>
+  <aside class="seats r" id="right"></aside>
+  <div class="cam" id="cam" role="group" aria-label="Cài đặt bàn cờ" hidden></div>
+  <div class="bank" id="bank"></div>
+  <div class="sheet" id="sheet"></div>
+  <div class="bar" id="bar" aria-live="polite"></div>
+</main>
+<aside class="side"><section class="card-p"><h2>Nhật ký</h2><ol class="log" id="log"></ol></section></aside>
+<div class="edge" id="edge" aria-hidden="true"></div>
+<div class="tip2" id="tip" aria-hidden="true" hidden></div>
+<div id="cardv" hidden></div>
+<div id="ov" hidden></div>
+<script src="../../shared/lang.js"></script>
+<script src="../../shared/en.js"></script>
+<script src="en.js"></script>
+<script src="../../shared/common.js"></script>
+<script src="../../shared/vendor/three.min.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="ai.js"></script>
+<script src="art.js"></script>
+<script src="fx.js"></script>
+<script src="flat.js"></script>
+<script src="models3d.js"></script>
+<script src="town3d.js"></script>
+<script src="city3d.js"></script>
+<script src="board3d.js"></script>
+<script src="panels.js"></script>
+<script src="guide.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

@@ -16,6 +16,7 @@ Thêm file mới thì **chỉ dùng CC0 / phạm vi công cộng / OFL** và ghi
 | `box-ll` | Mặt hộp Thư Tình ở trang chủ | Gấm đỏ, khung vàng, dấu sáp vẽ bằng SVG cho dự án này; chân dung là `ll8` |
 | `ttr-poster` | Bìa Tàu Xuyên Âu ở màn chọn ván | Chụp từ chính bàn chơi 3D của dự án |
 | `eu`, `ban`, `pho`, `ll-bg` | Cảnh nền | Vẽ cho dự án này |
+| `sg-*` | SaiGonMonopoly: bản đồ, tranh ô phố, nhân vật, quân cờ, nhà, bìa | Tạo bằng AI (Gemini) cho dự án này |
 
 ## Font (`assets/fonts/`, khai báo trong `fonts.css`)
 - Giao diện chung: Be Vietnam Pro; tiêu đề trang chủ: Playfair Display.
@@ -30,9 +31,16 @@ Mỗi font có 3 phần: `latin`, `latin-ext`, `vietnamese`.
 | `ttr` | Erik Satie, Gymnopédie số 1 | Teknopazzo | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg) |
 | `loveletter` | J. S. Bach, Aria (Biến tấu Goldberg), tiếng harpsichord | Membeth | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bach.Aria.Goldberg-Variationen.WerckmeisterIII.Harpsichord.Raumklang.ogg) |
 | `geisha` | Tyhosi Garden 3 (koto, shakuhachi) | Tozan | CC0 | [OpenGameArt](https://opengameart.org/content/tyhosi-garden-3) |
+| `saigon` | Serenade Guitar | Flixberry Entertainment | CC0 | [OpenGameArt](https://opengameart.org/content/serenade-guitar) |
 
 Đã cắt khoảng lặng, cân âm lượng, thêm fade và nén lại thành MP3.
 
 ## Tiếng bài (`deal-*`, `flip-*`, `place-*`, `piece-*`, `shuffle`)
 Casino Audio 1.1 của Kenney (kenney.nl), CC0, tải từ [OpenGameArt](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips).
-Các tiếng còn lại (`heart`, `win`, `out`, `train`, `click`, `note`, `bell`, `whistle`, `seal`, `clash`, `deny`, `shatter`) tổng hợp bằng Web Audio trong `shared/common.js`.
+Các tiếng còn lại (`heart`, `win`, `out`, `train`, `click`, `note`, `bell`, `whistle`, `seal`, `clash`, `deny`, `shatter`, `knock`…) tổng hợp bằng Web Audio trong `shared/common.js`.
+
+## Thư viện (`shared/vendor/`)
+Three.js, giấy phép MIT, vẽ bàn 3D của SaiGonMonopoly. Khối nhà, quân cờ, giàn giáo dựng bằng code cho dự án này.
+
+## Tên gọi
+SaiGonMonopoly là bản chơi không chính thức, viết lại từ đầu. "Monopoly" là nhãn hiệu của Hasbro; dự án không liên quan tới Hasbro.

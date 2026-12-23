@@ -139,7 +139,7 @@ for (const lang of LANGS) {
 }
 
 /* ---------- cả ván bằng tiếng Anh, hướng dẫn và nút đổi tiếng ---------- */
-for (const [game, bot] of [['ttr', '__ttrBot(3, "medium")'], ['loveletter', '__llBot(3, "medium")'], ['geisha', '__hkBot("medium")']]) {
+for (const [game, bot] of [['ttr', '__ttrBot(3, "medium")'], ['loveletter', '__llBot(3, "medium")'], ['geisha', '__hkBot("medium")'], ['saigon', '__sgBot({ mode: "fast", level: "medium" })']]) {
   test(game + ': chơi hết ván và đọc hết hướng dẫn bằng tiếng Anh, không sót chữ Việt', async ({ page }) => {
     const errors = await open(page, game, 'en');
     await page.locator('.lby').getByRole('button', { name: 'How to play' }).click();
@@ -155,9 +155,9 @@ for (const [game, bot] of [['ttr', '__ttrBot(3, "medium")'], ['loveletter', '__l
 test('Đổi tiếng ở trang chủ và ở màn bắt đầu: nhớ lựa chọn, mở lại đúng game', async ({ page }) => {
   const errors = await prepare(page);
   await page.goto('index.html');
-  await expect(page.locator('.gc h2')).toHaveText(['Tàu Xuyên Âu', 'Thư Tình Hoàng Cung', 'Phố Geisha']);
+  await expect(page.locator('.gc h2')).toHaveText(['Tàu Xuyên Âu', 'Thư Tình Hoàng Cung', 'Phố Geisha', 'SaiGonMonopoly']);
   await page.locator('.hd [data-lang="en"]').click();
-  await expect(page.locator('.gc h2')).toHaveText(['Ticket to Ride', 'Love Letter', 'Hanamikoji']);
+  await expect(page.locator('.gc h2')).toHaveText(['Ticket to Ride', 'Love Letter', 'Hanamikoji', 'SaiGonMonopoly']);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.locator('.gc-loveletter .btn').first().click();
   const f = page.frameLocator('#v-loveletter iframe');
