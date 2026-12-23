@@ -306,6 +306,14 @@
     );
   }
 
+  // p vừa nhận ô i đang thế chấp: xếp hàng chờ hỏi chuộc hay giữ. Ô đi vòng rồi quay lại thì chỉ hỏi một lần, hỏi người đang giữ
+  function askMort(G, p, i) {
+    G.mq = G.mq.filter(function (m) {
+      return m.i !== i;
+    });
+    G.mq.push({ p: p, i: i });
+  }
+
   /* ---------- Vòng điều khiển ---------- */
   function pump(G) {
     for (let guard = 0; guard < 400; guard++) {
@@ -330,7 +338,7 @@
         return OK;
       }
       if (G.mq.length) {
-        if (G.P[G.mq[0].p].out || G.owner[G.mq[0].i] !== G.mq[0].p) {
+        if (G.P[G.mq[0].p].out || G.owner[G.mq[0].i] !== G.mq[0].p || !G.mort[G.mq[0].i]) {
           G.mq.shift();
           continue;
         }
@@ -1066,7 +1074,7 @@
       G.P[d.to].free = G.P[d.to].free.concat(P.free);
       lots.forEach(function (i) {
         G.owner[i] = d.to;
-        if (G.mort[i]) G.mq.push({ p: d.to, i: i });
+        if (G.mort[i]) askMort(G, d.to, i);
       });
       lots.forEach(function (i, k) {
         if (
@@ -1160,7 +1168,7 @@
     const mv = function (lots, q) {
       lots.forEach(function (i) {
         G.owner[i] = q;
-        if (G.mort[i]) G.mq.push({ p: q, i: i });
+        if (G.mort[i]) askMort(G, q, i);
       });
     };
     mv(o.give.lots, o.to);

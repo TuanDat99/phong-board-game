@@ -171,13 +171,21 @@
       k.add(r, '#4a2412', 0, 0.345, 0);
     },
     boat: function (k, big) {
-      if (big)
-        k.box('#f4ecd8', 0.4, 0.06, 0.13, 0, 0.01, 0)
-          .box('#1e6f73', 0.41, 0.02, 0.135, 0, 0, 0)
-          .box('#fffaf0', 0.24, 0.07, 0.1, -0.02, 0.07, 0)
-          .box('#c43d2b', 0.28, 0.015, 0.12, -0.02, 0.14, 0)
-          .cyl('#f4ecd8', 0.001, 0.065, 0.12, 0.24, 0.0, 0, 6, 0, -PI / 2);
-      else
+      if (big) {
+        // thuyền buồm gỗ cổ Đông Dương 19xx (ghe bầu cánh buồm cánh dơi gọn gàng lướt trên sông trong bàn)
+        k.box('#5e3218', 0.36, 0.052, 0.13, 0, 0.014, 0)
+          .box('#a83424', 0.37, 0.016, 0.136, 0, 0.055, 0)
+          .box('#d8bc8a', 0.32, 0.012, 0.105, 0, 0.066, 0)
+          .cyl('#5e3218', 0.004, 0.06, 0.13, 0.22, 0.02, 0, 6, 0, -PI / 2)
+          .cyl('#5e3218', 0.008, 0.052, 0.1, -0.21, 0.025, 0, 6, 0, PI / 2)
+          .add(new H.CylinderGeometry(0.052, 0.052, 0.13, 8, 1, false, 0, PI), '#cfa968', -0.09, 0.066, 0, 0, 0, PI / 2)
+          // cột buồm gỗ & cánh buồm cánh dơi màu nâu đất có nan tre ngang
+          .cyl('#4a2612', 0.007, 0.011, 0.34, 0.05, 0.07, 0, 6)
+          .box('#c4763e', 0.19, 0.22, 0.012, 0.04, 0.14, 0.015, 0, 0.18, -0.08);
+        [0.18, 0.24, 0.3].forEach(function (by) {
+          k.box('#5a3218', 0.2, 0.007, 0.016, 0.04, by, 0.016, 0, 0.18, -0.08);
+        });
+      } else
         k.box(WOOD, 0.24, 0.035, 0.07)
           .cyl(WOOD, 0.001, 0.035, 0.08, 0.15, -0.01, 0, 5, 0, -PI / 2)
           .cyl(WOOD, 0.001, 0.035, 0.08, -0.15, -0.01, 0, 5, 0, PI / 2)
@@ -451,54 +459,149 @@
       plane = o.plane,
       keep = o.keep;
     const FLOOR = -0.62, // khung bàn cờ đặt sát mặt bàn
+      IN = 9.78, // mép mặt bàn gỗ gụ khi bật vòng phố cổ 19xx phía dưới
+      W = IN * 2,
       SIZE = 84,
-      oak = tex(A.oak(1024), o.aniso);
-    oak.wrapS = oak.wrapT = H.RepeatWrapping;
-    oak.repeat.set(SIZE / 11, SIZE / 11);
-    const desk = plane(SIZE, SIZE);
-    desk.rotateY(0.3);
-    add(desk, keep(new H.MeshBasicMaterial({ map: oak, toneMapped: false })), 0, FLOOR, 0).renderOrder = -4;
-    // một tấm phủ duy nhất: nắng xiên qua cửa sổ khoét ra những mảng sáng trên mặt gỗ hơi rợp, chân khung có một lớp bóng mềm. Giữ nhạt, đừng để thành mảng đen
-    const c = document.createElement('canvas'),
-      k = c.getContext('2d'),
-      N = 1024,
-      u = N / SIZE;
-    c.width = c.height = N;
-    k.fillStyle = 'rgba(66,36,12,.36)';
-    k.fillRect(0, 0, N, N);
-    k.translate(N / 2, N / 2);
-    k.scale(u, u);
-    k.save();
-    k.rotate(Math.atan2(-5.2, 8.5)); // theo đúng hướng đèn nắng trong board3d.js
-    k.globalCompositeOperation = 'destination-out';
-    k.filter = 'blur(6px)';
-    k.fillStyle = 'rgba(0,0,0,.95)';
-    [
-      [-30, -8.2, 21, 6.2],
-      [-30, -1.1, 17.5, 9.2],
-      [-7.6, -8.2, 17.2, 6.2],
-      [-11, -1.1, 21.4, 9.2],
-      [12, -8.2, 20, 6.2]
-    ].forEach(function (e) {
-      k.fillRect(e[0], e[1], e[2], e[3]);
-    });
-    k.restore();
-    const v = k.createRadialGradient(0, 0, 9, 0, 0, SIZE / 2);
-    v.addColorStop(0, 'rgba(46,24,8,0)');
-    v.addColorStop(0.3, 'rgba(66,36,14,.26)');
-    v.addColorStop(1, 'rgba(60,34,16,1)');
-    k.fillStyle = v;
-    k.fillRect(-SIZE / 2, -SIZE / 2, SIZE, SIZE);
-    k.filter = 'blur(10px)';
-    k.fillStyle = 'rgba(48,24,8,.42)';
-    k.fillRect(-6.95, -6.95, 13.9, 13.9);
+      hasDesk = o.desk && (o.desk.naturalWidth || o.desk.width) > 0,
+      oakCv = A.oak(1024),
+      oakIn = hasDesk ? tex(o.desk, o.aniso) : tex(oakCv, o.aniso),
+      oakOut = tex(oakCv, o.aniso);
+    if (!hasDesk) {
+      oakIn.wrapS = oakIn.wrapT = H.RepeatWrapping;
+      oakIn.repeat.set(W / 10.5, W / 10.5);
+    }
+    oakOut.wrapS = oakOut.wrapT = H.RepeatWrapping;
+    oakOut.repeat.set(SIZE / 11, SIZE / 11);
+    // mặt bàn gỗ gụ Đông Dương vẽ tay (Nano Banana) có vân gỗ, nẹp đồng 4 góc & ánh sáng sáng-tối hài hoà
+    const woodMat = keep(
+      new H.MeshStandardMaterial({
+        map: oakIn,
+        color: hasDesk ? '#fff6e8' : '#a9764a',
+        roughness: 0.54,
+        metalness: 0.07,
+        envMap: o.env,
+        envMapIntensity: 0.68
+      })
+    );
+    const innerDesk = add(plane(W, W), woodMat, 0, FLOOR, 0);
+    innerDesk.renderOrder = -4;
+    // tấm nắng xiên + bóng mềm chân khung + quầng đèn bàn đồng + bóng tiếp xúc dưới các đạo cụ (polygonOffset chống nhấp nháy layer)
+    const mkShade = function (span, withLamp) {
+      const c = document.createElement('canvas'),
+        k = c.getContext('2d'),
+        N = 1024,
+        u = N / span;
+      c.width = c.height = N;
+      k.fillStyle = withLamp ? 'rgba(42,20,8,.18)' : 'rgba(66,36,12,.28)';
+      k.fillRect(0, 0, N, N);
+      k.translate(N / 2, N / 2);
+      k.scale(u, u);
+      k.save();
+      k.rotate(Math.atan2(-5.2, 8.5)); // theo đúng hướng đèn nắng trong board3d.js
+      k.globalCompositeOperation = 'destination-out';
+      k.filter = 'blur(7px)';
+      k.fillStyle = 'rgba(0,0,0,.92)';
+      [
+        [-30, -8.2, 21, 6.2],
+        [-30, -1.1, 17.5, 9.2],
+        [-7.6, -8.2, 17.2, 6.2],
+        [-11, -1.1, 21.4, 9.2],
+        [12, -8.2, 20, 6.2]
+      ].forEach(function (e) {
+        k.fillRect(e[0], e[1], e[2], e[3]);
+      });
+      k.restore();
+      const v = k.createRadialGradient(-span * 0.08, -span * 0.08, span * 0.25, 0, 0, span * 0.72);
+      v.addColorStop(0, 'rgba(46,24,8,0)');
+      v.addColorStop(0.55, 'rgba(44,22,8,.14)');
+      v.addColorStop(1, withLamp ? 'rgba(38,18,6,.34)' : 'rgba(52,28,12,.92)');
+      k.fillStyle = v;
+      k.fillRect(-span / 2, -span / 2, span, span);
+      k.filter = 'blur(10px)';
+      k.fillStyle = 'rgba(38,18,6,.42)';
+      k.fillRect(-6.95, -6.95, 13.9, 13.9);
+      k.filter = 'none';
+      if (withLamp) {
+        // vùng sáng vàng ấm tỏa ra từ chao đèn đồng xanh ngọc phía trên phải
+        const g = k.createRadialGradient(8.05, -3.35, 0.1, 8.05, -3.35, 2.55);
+        g.addColorStop(0, 'rgba(255,228,140,.46)');
+        g.addColorStop(0.42, 'rgba(255,212,115,.2)');
+        g.addColorStop(1, 'rgba(255,212,115,0)');
+        k.fillStyle = g;
+        k.fillRect(5.2, -6.1, 5.6, 5.6);
+        // bóng tiếp xúc nhạt giữ chân 5 cụm đạo cụ bám chặt mặt gỗ
+        [
+          [-8.38, -4.85, 0.95],
+          [-8.1, -3.5, 0.42],
+          [-8.15, 2.7, 1.05],
+          [-8.48, 5.15, 1.15],
+          [8.35, -3.55, 0.72],
+          [8.32, 3.85, 1.15],
+          [8.32, 2.38, 1.0]
+        ].forEach(function (p) {
+          const ao = k.createRadialGradient(p[0], p[1], 0.05, p[0], p[1], p[2]);
+          ao.addColorStop(0, 'rgba(38,18,6,.32)');
+          ao.addColorStop(1, 'rgba(38,18,6,0)');
+          k.fillStyle = ao;
+          k.beginPath();
+          k.arc(p[0], p[1], p[2], 0, PI * 2);
+          k.fill();
+        });
+      }
+      return c;
+    };
     add(
-      plane(SIZE, SIZE),
-      keep(new H.MeshBasicMaterial({ map: tex(c), transparent: true, depthWrite: false, toneMapped: false })),
+      plane(W, W),
+      keep(
+        new H.MeshBasicMaterial({
+          map: tex(mkShade(W, true)),
+          transparent: true,
+          depthWrite: false,
+          toneMapped: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        })
+      ),
       0,
-      FLOOR + 0.02,
+      FLOOR + 0.01,
       0
     ).renderOrder = -3;
+    // phần mặt gỗ trải rộng ngoài bàn: chỉ hiện khi người chơi tắt "Phố mở rộng"
+    const wide = new H.Group();
+    const s = new H.Shape();
+    s.moveTo(-SIZE / 2, -SIZE / 2)
+      .lineTo(SIZE / 2, -SIZE / 2)
+      .lineTo(SIZE / 2, SIZE / 2)
+      .lineTo(-SIZE / 2, SIZE / 2)
+      .closePath();
+    const hole = new H.Path();
+    hole.moveTo(-IN, -IN).lineTo(-IN, IN).lineTo(IN, IN).lineTo(IN, -IN).closePath();
+    s.holes.push(hole);
+    const outerGeo = new H.ShapeGeometry(s),
+      op = outerGeo.attributes.position,
+      ou = outerGeo.attributes.uv;
+    for (let i = 0; i < op.count; i++) ou.setXY(i, op.getX(i) / SIZE + 0.5, op.getY(i) / SIZE + 0.5);
+    outerGeo.rotateX(-PI / 2);
+    const outerMesh = add(outerGeo, keep(new H.MeshBasicMaterial({ map: oakOut, toneMapped: false })), 0, FLOOR, 0, wide);
+    outerMesh.renderOrder = -4;
+    const outerSh = outerGeo.clone();
+    add(
+      outerSh,
+      keep(
+        new H.MeshBasicMaterial({
+          map: tex(mkShade(SIZE, false)),
+          transparent: true,
+          depthWrite: false,
+          toneMapped: false
+        })
+      ),
+      0,
+      FLOOR + 0.014,
+      0,
+      wide
+    ).renderOrder = -3;
+    o.addGroup && o.addGroup(wide);
     // thanh khung: mặt cắt [cách tâm, cao] kéo dọc bốn cạnh, ghép chéo ở góc
     const cut = [
         [6.0, 0],
@@ -613,6 +716,7 @@
         })
       )
     );
+    return { wide: wide };
   }
 
   g.SGModels = { Kit: Kit, BLD: BLD, TOK: TOK, BRASS: BRASS, room: room, sign: sign }; // town3d.js thêm TOWN

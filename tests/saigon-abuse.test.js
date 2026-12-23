@@ -170,7 +170,7 @@ test('Sài Gòn S17: bấm lệch pha hoặc bấm hộ người khác đều b�
     else assert.ok(SG.aiStep(G, p));
   };
   for (let seed = 1; seed <= 40; seed++) {
-    const G = SG.newGame({ seed, mode: 'last', fest: true, levels: LEVELS });
+    const G = SG.newGame({ seed, mode: 'last', speed: true, fest: true, levels: LEVELS });
     play(G, { step, tag: 'S17 #' + seed });
     const end = moves(G, 0);
     Object.keys(end).forEach((k) => refused(G, 'hết ván: ' + k, end[k]));

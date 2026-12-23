@@ -43,7 +43,7 @@
     cam: store.get('sg-cam', true),
     city: store.get('sg-city', true)
   };
-  const IM = { card: [], corner: [], face: [] },
+  const IM = { card: [], corner: [], face: [], crest: [] },
     LOCAL = {};
   const snap = function () {
     return JSON.parse(JSON.stringify(G));
@@ -95,7 +95,7 @@
             '"><span class="pf"><img src="' +
             A.face(G.P[p].ch) +
             '" alt=""><img class="tk" src="' +
-            A.tok(G.P[p].ch) +
+            A.crest(G.P[p].ch) +
             '" alt=""><i class="em" aria-hidden="true"></i></span><span class="pi"><b>' +
             (p ? X.short + '<small>' + LEVEL[G.P[p].lv] + '</small>' : tr('Bạn')) +
             '</b><span class="mon"><i></i><span class="cash" data-n="0"></span></span></span>' +
@@ -171,7 +171,15 @@
                 '">' +
                 own
                   .map(function (i) {
-                    return '<i style="--g:' + P.gcolor(i) + '" class="' + (V.mort[i] ? 'mt' : '') + '"></i>';
+                    return (
+                      '<i data-i="' +
+                      i +
+                      '" style="--g:' +
+                      P.gcolor(i) +
+                      '" class="' +
+                      (V.mort[i] ? 'mt' : '') +
+                      '"></i>'
+                    );
                   })
                   .join('') +
                 '</span>'
@@ -1114,6 +1122,7 @@
     e.classList.toggle('mine', mineNow() && !!h);
   }
   function dialog() {
+    tip(-1);
     const e = $('#ov'),
       was = e.querySelector('.scr'),
       top = was ? was.scrollTop : 0;
@@ -1301,7 +1310,18 @@
     const kind = force || kindOf();
     if (view && view.kind === kind) return;
     if (view) view.destroy();
-    const o = { im: { map: IM[pref.map], card: IM.card, corner: IM.corner, face: IM.face }, follow: pref.cam };
+    const o = {
+      im: {
+        map: IM[pref.map],
+        card: IM.card,
+        corner: IM.corner,
+        face: IM.face,
+        crest: IM.crest,
+        desk: IM.desk,
+        cityArt: IM.cityArt
+      },
+      follow: pref.cam
+    };
     view = null;
     document.body.dataset.view = kind;
     if (kind === '3d') {
@@ -1395,24 +1415,47 @@
     C.sfx('flip');
   }
   let tipT = 0;
-  function tip(i) {
+  // Sổ Đỏ nhỏ khi rê chuột: cạnh ô trên bàn, hoặc cạnh thẻ nhân vật hay hộp Giao dịch nếu có el
+  function tip(i, el) {
     clearTimeout(tipT);
     const e = $('#tip');
-    if (i < 0 || modal || !V || !$('#cardv').hidden) {
+    if (i < 0 || (modal && !el) || !V || !$('#cardv').hidden) {
       e.hidden = true;
       return;
     }
-    tipT = setTimeout(function () {
-      if (modal || !view) return;
-      e.innerHTML = P.tip(V, i);
-      e.hidden = false;
-      const s = view.spot(i),
-        w = e.offsetWidth,
-        h = e.offsetHeight,
-        c = view.center();
-      e.style.left = Math.max(6, Math.min(innerWidth - w - 6, s.x < c.x ? s.x + 46 : s.x - 46 - w)) + 'px';
-      e.style.top = Math.max(50, Math.min(innerHeight - h - 6, s.y - h / 2)) + 'px';
-    }, 160);
+    tipT = setTimeout(
+      function () {
+        if ((modal && !el) || !view || (el && !el.isConnected)) return;
+        e.innerHTML = P.tip(V, i);
+        e.hidden = false;
+        const w = e.offsetWidth,
+          h = e.offsetHeight;
+        let x, y;
+        if (el) {
+          const box = el.closest('.pl,.md').getBoundingClientRect(),
+            r = el.getBoundingClientRect(),
+            left = r.left + r.width / 2 < innerWidth / 2;
+          // thẻ ở mép trái thì mở sang phải; trong hộp thoại thì mở ra phía ngoài hộp
+          x = left === !!el.closest('.md') ? box.left - w - 10 : box.right + 10;
+          y = r.top + r.height / 2;
+        } else {
+          const s = view.spot(i);
+          x = s.x < view.center().x ? s.x + 46 : s.x - 46 - w;
+          y = s.y;
+        }
+        e.style.left = Math.max(6, Math.min(innerWidth - w - 6, x)) + 'px';
+        e.style.top = Math.max(50, Math.min(innerHeight - h - 6, y - h / 2)) + 'px';
+      },
+      el ? 110 : 160
+    );
+  }
+  // đất đang được soi sáng trên bàn: cả đất của người p, hoặc chỉ ô i
+  let lit = '';
+  function shine(p, i) {
+    const k = p + ':' + i;
+    if (!view || k === lit) return;
+    lit = k;
+    view.lands(p, i);
   }
 
   /* ---------- bấm nút ---------- */
@@ -1799,15 +1842,24 @@
 
   function bind() {
     document.addEventListener('click', click);
-    // rê chuột lên thẻ nhân vật: mọi ô đất của người đó sáng lên trên bàn
+    // rê chuột lên thẻ nhân vật: mọi ô đất của người đó sáng lên trên bàn; lên một mảnh đất trong khay: chỉ ô đó sáng, kèm Sổ Đỏ
     ['#left', '#right'].forEach(function (s) {
       $(s).addEventListener('pointerover', function (e) {
-        const b = e.target.closest('.pl');
-        if (view && e.pointerType === 'mouse') view.lands(b ? +b.dataset.v : -1);
+        if (e.pointerType !== 'mouse') return;
+        const b = e.target.closest('.pl'),
+          x = e.target.closest('.pips [data-i]');
+        shine(b ? +b.dataset.v : -1, x ? +x.dataset.i : -1);
+        tip(x ? +x.dataset.i : -1, x);
       });
       $(s).addEventListener('pointerleave', function () {
-        if (view) view.lands(-1);
+        shine(-1, -1);
+        tip(-1);
       });
+    });
+    // hộp Giao dịch: rê chuột lên thẻ đất nào thì xem Sổ Đỏ của ô đó
+    $('#ov').addEventListener('pointerover', function (e) {
+      const x = e.pointerType === 'mouse' ? e.target.closest('.trade .lotc[data-i]') : null;
+      tip(x ? +x.dataset.i : -1, x);
     });
     document.addEventListener('input', function (e) {
       if (e.target.id !== 'tRange' || !tm) return;
@@ -1907,10 +1959,15 @@
     };
     IM.sepia = has('board-sepia');
     IM.wood = has('board-wood');
+    IM.desk = has('desk-wood');
+    IM.cityArt = has('city-19xx');
     if (IM.wood) IM.wood.dataset.river = 'wood';
     for (let k = 0; k < 24; k++) IM.card.push(has('card' + k));
     for (let k = 0; k < 4; k++) IM.corner.push(has('corner' + k));
-    for (let k = 0; k < 6; k++) IM.face.push(has('char' + k));
+    for (let k = 0; k < 6; k++) {
+      IM.face.push(has('char' + k));
+      IM.crest.push(has('crest' + k));
+    }
     bind();
     F.init();
     ensureView();
@@ -2005,9 +2062,9 @@
       return r;
     }
   };
-  const imgs = ['board-sepia', 'board-wood', 'house', 'hotel', 'poster'];
+  const imgs = ['board-sepia', 'board-wood', 'desk-wood', 'city-19xx', 'house', 'hotel', 'poster'];
   for (let k = 0; k < 24; k++) imgs.push('card' + k);
-  for (let k = 0; k < 6; k++) imgs.push('char' + k, 'tok' + k);
+  for (let k = 0; k < 6; k++) imgs.push('char' + k, 'tok' + k, 'crest' + k);
   for (let k = 0; k < 4; k++) imgs.push('corner' + k);
   // chữ trên bàn vẽ bằng canvas nên phông phải có sẵn trước khi vẽ
   const fonts = document.fonts

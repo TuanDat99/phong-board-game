@@ -217,7 +217,7 @@
           ';top:' +
           pct(q.y) +
           '"><b style="background-image:url(' +
-          A.face(V.P[o].ch) +
+          A.crest(V.P[o].ch) +
           ')"></b></i>' +
           (m
             ? '<i class="mtg" style="left:' +
@@ -486,10 +486,10 @@
         e.classList.toggle('no', !!list && cls !== 'aim' && list.indexOf(i) < 0);
       });
     };
-    // soi toàn bộ đất của người p; p = −1 thì tắt
-    B.lands = function (p) {
+    // soi toàn bộ đất của người p, hoặc chỉ ô only; p = −1 thì tắt
+    B.lands = function (p, only) {
       [].forEach.call(tiles.children, function (e, i) {
-        const on = p >= 0 && !!V && V.owner[i] === p;
+        const on = p >= 0 && !!V && V.owner[i] === p && !(only >= 0 && only !== i);
         e.classList.toggle('lnd', on);
         if (on) e.style.setProperty('--c', color(p));
       });

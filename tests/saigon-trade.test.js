@@ -303,3 +303,30 @@ test('Sài Gòn: phải chọn ô Lễ Hội xong mới được thế chấp', 
   is(SG.setFest(G, 5).ok);
   eq(G.fest, 5);
 });
+
+test('Sài Gòn S24: lô thế chấp đi vòng rồi quay lại thì chỉ hỏi chuộc một lần, trả tiền một lần', () => {
+  // người 2 đang nợ người 0; người 0 đang chờ trả lời lô 14 thì đổi lô đó sang người 2, rồi người 2 phá sản trả hết về
+  const G = SG.newGame({ n: 3, seed: 4, mode: 'last', speed: false, fest: false });
+  G.ev = [];
+  G.owner[14] = 0;
+  G.mort[14] = true;
+  G.mq = [{ p: 0, i: 14 }];
+  G.cur = 2;
+  G.phase = 'debt';
+  G.then = 'after';
+  G.P[2].cash = 300;
+  G.debts = [{ p: 2, to: 0, amt: 9000, why: 'rent', i: 14 }];
+  const bag = (cash, lots) => ({ cash, lots, free: 0 });
+  assert.ok(SG.propose(G, { from: 2, to: 0, give: bag(100, []), get: bag(0, [14]) }).wait);
+  assert.ok(SG.answer(G, true).ok);
+  assert.strictEqual(G.owner[14], 2);
+  assert.ok(SG.bankrupt(G).ok);
+  assert.strictEqual(G.owner[14], 0);
+  assert.strictEqual(G.phase, 'mort');
+  assert.deepStrictEqual(G.mq, [{ p: 0, i: 14 }]);
+  const before = G.P[0].cash;
+  assert.ok(SG.keepMort(G, true).ok);
+  assert.strictEqual(before - G.P[0].cash, 880);
+  assert.notStrictEqual(G.phase, 'mort');
+  assert.strictEqual(SG.keepMort(G, true).ok, false);
+});

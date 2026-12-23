@@ -814,9 +814,41 @@
           .box(R, 0.018, 0.006, 0.05, -0.05, 0.109, 0)
           .box(R, 0.016, 0.016, 0.05, 0.03, 0.109, 0);
       },
+      // dinh thự Pháp cổ 19xx tường vàng kem mái ngói đỏ (thay cho chung cư xám hiện đại!)
       apt: function (k, h) {
-        k.block({ w: 0.86, d: 0.36, h: h, f: 'apt', n: 5, roof: 'flat', rc: '#bdb8aa', trim: '#dedacb' });
-        k.box('#a9a496', 0.2, 0.1, 0.16, -0.18, h, 0).cyl('#8f9a98', 0.06, 0.06, 0.12, 0.2, h, 0.03, 10);
+        const bh = Math.min(0.58, h * 0.72);
+        k.box('#d8cbb0', 0.92, 0.03, 0.44, 0, 0, 0).block({
+          y: 0.028,
+          w: 0.86,
+          d: 0.38,
+          h: bh,
+          f: 'villa',
+          n: 5,
+          s: 'villaSide',
+          m: 2,
+          roof: 'hip',
+          rh: 0.22,
+          over: 0.06,
+          rc: TILE,
+          trim: '#fff6de'
+        });
+        k.block({
+          y: bh + 0.02,
+          w: 0.24,
+          d: 0.16,
+          h: 0.14,
+          z: 0.12,
+          f: 'villa',
+          n: 1,
+          s: 'yellow',
+          m: 1,
+          roof: 'cross',
+          rh: 0.1,
+          over: 0.04,
+          rc: TILE,
+          trim: '#fff6de'
+        });
+        k.cyl('#c69a4e', 0.006, 0.01, 0.12, 0, bh + 0.24, 0.04, 5);
       },
       // nhà thờ Đức Bà: hai tháp chuông mái nhọn, thân dài, cánh ngang, hậu cung tròn
       cathedral: function (k) {
@@ -1732,7 +1764,7 @@
             now = [a.x + nx * w0, a.z + nz * w0, a.x + nx * w1, a.z + nz * w1],
             out = Math.abs(now[0]) > LIM || Math.abs(now[1]) > LIM || Math.abs(now[2]) > LIM || Math.abs(now[3]) > LIM;
           if (was && !out && !wet((was[0] + now[0]) / 2, (was[1] + now[1]) / 2, -0.03, 1 - s)) {
-            const y = 0.055,
+            const y = 0.09,
               A0 = q > 0 ? was : now,
               B0 = q > 0 ? now : was,
               W0 = [0.98, 0.02, 0.99, 0.03];
@@ -1919,11 +1951,13 @@
     ].forEach(function (p) {
       if (!wet(p[0], p[1], 0.05) && !inSite(p[0], p[1], 0.02) && !onLane(p[0], p[1], 0.1)) lamps.push(p);
     });
-    const dark = SITE.map(function (s) {
-      return [s[1], s[2], Math.max(s[5], s[6]) * s[4] * 1.35];
+    const dark = SITE.filter(function (s) {
+      return !wet(s[1], s[2], -0.02);
+    }).map(function (s) {
+      return [s[1], s[2], Math.max(s[5], s[6]) * s[4] * 1.28];
     });
     trees.forEach(function (t) {
-      dark.push([t[0], t[1], 0.34 * t[2]]);
+      if (!wet(t[0], t[1], -0.02)) dark.push([t[0], t[1], 0.34 * t[2]]);
     });
     return { trees: trees, lamps: lamps, dark: dark };
   }

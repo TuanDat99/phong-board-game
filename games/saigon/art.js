@@ -1197,9 +1197,9 @@
       '</div>'
     );
   };
-  /* huy hiệu tròn của chủ đất: 6 cột nhân vật × 3 hàng (đất lẻ viền đồng, đủ bộ viền vàng, thế chấp xám có ổ khoá).
+  /* huy hiệu tròn men sứ viền đồng của chủ đất: 6 cột nhân vật × 3 hàng (đất lẻ viền đồng, đủ bộ viền vàng, thế chấp xám có ổ khoá).
      Góc dưới bên trái mỗi ô là một miếng màu trơn để tô trụ và cạnh biển */
-  A.badges = function (faces) {
+  A.badges = function (crests) {
     const N = 192,
       c = sheet(N * 6, N * 3),
       k = c.getContext('2d'),
@@ -1212,7 +1212,7 @@
     SG.CHARS.forEach(function (X, ch) {
       [
         ['#f3d48c', '#a9772f', '#6d4817'],
-        ['#fff3b8', '#f2b92c', '#a8700f'],
+        ['#fff5bf', '#f6c333', '#b37a10'],
         ['#cfc8ba', '#8f887b', '#5f594f']
       ].forEach(function (m, row) {
         k.save();
@@ -1224,20 +1224,19 @@
         q.addColorStop(0, m[0]);
         q.addColorStop(0.5, m[1]);
         q.addColorStop(1, m[2]);
-        disc(94, q);
-        disc(80, m[2]);
-        disc(77, row === 2 ? '#7d766a' : X.a);
+        disc(95, q);
+        disc(83, m[2]);
         k.save();
         k.beginPath();
-        k.arc(0, 0, 64, 0, 7);
+        k.arc(0, 0, 81, 0, 7);
         k.clip();
-        k.fillStyle = '#efe0bd';
-        k.fillRect(-64, -64, 128, 128);
-        const im = faces[ch];
+        k.fillStyle = row === 2 ? '#7d766a' : X.a;
+        k.fillRect(-82, -82, 164, 164);
+        const im = crests[ch];
         if (im) {
           const s = im.naturalWidth || im.width;
-          k.filter = row === 2 ? 'grayscale(1) sepia(.3) brightness(.85)' : 'none';
-          draw(k, im, s * 0.14, s * 0.03, s * 0.72, s * 0.72, -64, -64, 128, 128);
+          k.filter = row === 2 ? 'grayscale(1) sepia(.3) brightness(.85)' : row === 1 ? 'brightness(1.06) saturate(1.1)' : 'none';
+          draw(k, im, s * 0.02, s * 0.02, s * 0.96, s * 0.96, -82, -82, 164, 164);
           k.filter = 'none';
         }
         k.restore();
@@ -1262,5 +1261,8 @@
   };
   A.tok = function (ch) {
     return ART + 'tok' + ch + '.jpg';
+  };
+  A.crest = function (ch) {
+    return ART + 'crest' + ch + '.jpg';
   };
 })(window);

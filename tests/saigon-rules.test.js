@@ -472,13 +472,13 @@ test('Sài Gòn luật: người cuối cùng còn vốn thắng ngay', () => {
 });
 test('Sài Gòn luật: xúc xắc Xe Lam', () => {
   // mặt 4 = Phú Hộ, 6 = Xe Lam
-  let G = table({ mode: 'fast' }, [1, 2, 4]);
+  let G = table({ mode: 'fast', speed: true }, [1, 2, 4]);
   G.owner = G.owner.map(() => -1);
   G.P[0].cash = 15000;
   SG.roll(G);
   eq(G.dice[2], null, 'vòng 1 chưa dùng');
   const go = (d, f) => {
-    const g = table({ mode: 'fast' }, d);
+    const g = table({ mode: 'fast', speed: true }, d);
     g.owner = g.owner.map(() => -1);
     g.P[0].cash = 15000;
     g.round = 2;
@@ -525,7 +525,7 @@ test('Sài Gòn luật: xúc xắc Xe Lam', () => {
    Đất của người đi hết để khỏi vướng mua bán; chỉ ô nào cần mới bỏ trống. */
 test('Sài Gòn luật: bảng tung thêm khi ra đôi, ba đôi, ra khám và ba mặt giống nhau', () => {
   const start = (dice, o) => {
-    const G = table({ mode: 'fast' }, dice);
+    const G = table({ mode: 'fast', speed: true }, dice);
     G.owner = G.owner.map((x) => (x === null ? null : -1));
     SG.LOTS.forEach((i) => own(G, 0, i));
     G.P[0].cash = 15000;
@@ -793,13 +793,11 @@ test('Sài Gòn luật: ba nhịp chơi', () => {
     l = SG.newGame({ seed: 1, mode: 'last' }),
     l2 = SG.newGame({ seed: 1, mode: 'last', speed: false });
   assert.deepStrictEqual([f.cap, c.cap, l.cap, l2.cap], [45, 80, 0, 0]);
+  // số ô chia sẵn và xúc xắc mặc định của từng nhịp: xem S27 trong saigon-money.test.js
+  assert.deepStrictEqual([c.rule.speed, l2.rule.speed], [false, false]);
   assert.deepStrictEqual(
-    [f, c, l, l2].map((G) => G.owner.filter((x) => x >= 0).length),
-    [8, 0, 8, 0]
-  );
-  assert.deepStrictEqual(
-    [f, c, l, l2].map((G) => G.rule.speed),
-    [true, false, true, false]
+    [c, l2].map((G) => G.owner.filter((x) => x >= 0).length),
+    [0, 0]
   );
   l2.round = 5000;
   l2.cur = 3;

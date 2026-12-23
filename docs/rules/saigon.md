@@ -8,6 +8,25 @@ Code: luật ở `games/saigon/engine.js`, máy chơi ở `games/saigon/ai.js`, 
 - Ngân hàng có **32 nhà phố, 12 biệt thự** (`G.bank`). Hết là hết, không làm thêm.
 - 16 lá Cơ Hội, 16 lá Xổ Số, thêm 4 lá Lễ Hội khi bật gói mở rộng. Lá dùng xong xuống đáy chồng; giấy bảo lãnh thì người rút giữ (`P.free`).
 
+## Tiền: một hệ số duy nhất, gốc × 10
+Chủ dự án chốt 23/12/2026: theo Monopoly và cờ tỉ phú Việt Nam, **chỉ hai xúc xắc**, không phát thêm tiền.
+
+| Khoản | Gốc ($) | Game (đ) |
+|---|---|---|
+| Vốn mỗi người | 1.500 | 15.000 |
+| Qua hoặc dừng ở ô xuất phát | 200 | 2.000 |
+| Thuế Môn Bài / Thuế Xa Xỉ | 200 / 100 | 2.000 / 1.000 |
+| Nộp phạt ra khám | 50 | 500 |
+| Bến: có 1 / 2 / 3 / 4 | 25 / 50 / 100 / 200 | 250 / 500 / 1.000 / 2.000 |
+| Tiện ích: có 1 / 2 | 4 / 10 × điểm xúc xắc | 40 / 100 × điểm xúc xắc |
+| Đủ bộ, chưa xây | thuê đất × 2 | như gốc |
+| Thế chấp / chuộc / bán nhà | nửa giá / +10% / nửa giá xây | như gốc |
+
+- Giá và tiền thuê 22 ô phố: bảng `STD` trong `tests/saigon-money.test.js` (đã so với hai bảng giá ngoài, khớp hết). Đừng sửa lẻ một số nào trong `data.js`; đổi mệnh giá thì đổi hệ số `K` trong test trước.
+- Thẻ theo bộ của Mỹ từ 2008, cùng đời với hai ô thuế: học phí 50, thừa kế 100. Bộ trước 2008 là học phí 150 và thu mỗi người 50 (đêm nhạc kịch).
+- Luật giấy của xúc xắc thứ ba phát thêm 1.000$ mỗi người. Game không phát, nên khi dùng viên thứ ba thì tiền không còn đúng tỉ lệ gốc.
+- "Chơi hẹn giờ" của bản gốc chia sẵn 2 ô mỗi người và **trừ đúng giá mua**. "Chơi ngắn" của bản gốc cũng chia 2 ô nhưng miễn phí, và lên khách sạn sau 3 nhà; game không dùng kiểu này.
+
 ## Lượt (`G.phase`)
 | phase | Người phải quyết định làm gì | Hàm |
 |---|---|---|
@@ -44,6 +63,7 @@ Code: luật ở `games/saigon/engine.js`, máy chơi ở `games/saigon/ai.js`, 
 - **Phá sản vì nợ người khác**: nhà bán nửa giá, tiền, đất và giấy bảo lãnh về chủ nợ. **Vì nợ ngân hàng**: gỡ thế chấp rồi đấu giá từng ô.
 - **Lùi 3 ô** hay **bị bắt vào khám** không được tiền qua Bến Thành.
 - **Giao dịch**: tiền, đất, giấy bảo lãnh. Cụm còn nhà thì phải bán hết nhà mới được đổi.
+- **Nhận đất đang thế chấp**: chuộc ngay 110% hoặc nộp 10% rồi giữ. Lô đi vòng rồi quay lại trong lúc chờ hỏi thì chỉ hỏi một lần (`askMort`).
 
 ## Ba nhịp chơi (`G.mode`)
 - **Tới Cùng** (`last`, mặc định): như Nhanh nhưng **không giới hạn vòng** (`G.cap = 0`), chơi tới khi còn một người.
@@ -76,11 +96,18 @@ Chỉ dùng thông tin công khai, không đọc `G.decks`, `G.dseed`. Xúc xắ
 
 ## Test
 - `tests/saigon-rules.test.js`: từng tình huống theo sách luật, cả bảng tung thêm ở trên, xúc xắc công bằng, máy không nhìn trộm.
+- `tests/saigon-money.test.js` (S26, S27): mọi khoản tiền, kể cả số ghi trên Sổ Đỏ, thẻ và hướng dẫn ở hai thứ tiếng, bằng bảng gốc nhân hệ số.
 - `tests/saigon-sim.test.js`: ván máy đấu máy, có trọng tài riêng (`tests/saigon-referee.js`) soát từng nước.
 - `tests/saigon-matrix.test.js` (S21): 1.056 ván quét 96 tổ hợp luật. `tests/saigon-trade.test.js` (S22, S23): bảy thế đổi đất chơi tới cùng, 400 ván ngẫu nhiên có người bấm bừa.
+- `tests/saigon-edge.test.js` (S25): 600 ván ngẫu nhiên, nửa số ván từ thế dị (hết tiền, thế chấp gần hết, kho cạn nhà, cả bàn trong khám). Sau mỗi nước, `tests/saigon-shadow.js` tính lại từng đồng chỉ từ các sự kiện `G.ev`.
+- `npm run soak 10`: như trên nhưng 10 phút với ván mới mỗi lần; gặp lỗi thì in lệnh dựng lại đúng ván đó. `SOAK=10 npx playwright test monkey`: bấm bừa trên giao diện thật.
 - `tests/saigon-abuse.test.js`: số âm, số lẻ, bấm sai lượt, giao dịch gian lận.
 - `tests/e2e/saigon.spec.js`: giao diện thật, ảnh bản đồ, giàn giáo, emoji, mất đồ hoạ 3D.
 
 ## Nguồn
 - Hasbro, sách luật Monopoly C1009: https://consumercare.hasbro.com/api/download/C1009_en-us
 - Xúc xắc thứ ba: https://en.wikibooks.org/wiki/Monopoly/The_Speed_Die · Luật chung: https://en.wikibooks.org/wiki/Monopoly/Official_Rules
+- Giá và tiền thuê từng ô: https://en.wikibooks.org/wiki/Monopoly/Properties_reference · https://falstad.com/monopoly.html
+- Thẻ, bản 2008–2021: https://www.monopolyland.com/list-monopoly-chance-community-chest-cards/
+- Luật giấy của xúc xắc thứ ba (chép lại): https://www.buffalolib.org/sites/default/files/gaming-unplugged/desc/42%20Monopoly%20with%20Speed%20Dice%20Description.pdf
+- Cờ tỉ phú Việt Nam (vốn 1.500, lương 200, phạt 50, chuộc +10%, bán nhà nửa giá): https://cotyphuvietnam.wordpress.com/ · https://luatchoi.edu.vn/co-ty-phu

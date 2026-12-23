@@ -307,6 +307,7 @@ test('Sài Gòn S15: 4 người bấm nước hợp lệ ngẫu nhiên', () => {
       const G = SG.newGame({
         seed: s,
         mode: ['fast', 'classic', 'last'][s % 3],
+        speed: s % 3 !== 1,
         pot: !!(s & 1),
         go2: !!(s & 2),
         noAuc: !!(s & 4),

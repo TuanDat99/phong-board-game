@@ -207,7 +207,7 @@ test.describe('SaiGonMonopoly', () => {
   test('D4: đủ ảnh sg-*.jpg và bản đóng gói cho máy mở thẳng file còn khớp', async ({ page }) => {
     const errors = await open(page);
     const files = fs.readdirSync(path.join(ROOT, 'assets/art')).filter((f) => /^sg-.*\.jpg$/.test(f));
-    expect(files.length).toBe(45);
+    expect(files.length).toBe(53);
     const bad = await page.evaluate(
       (list) =>
         Promise.all(
@@ -239,7 +239,7 @@ test.describe('SaiGonMonopoly', () => {
       const seen = [];
       for (let k = 0; k < 2; k++) {
         const a = await page.evaluate(() => SGUI.textureAudit());
-        expect(a.images).toEqual({ total: 45, loaded: 45 });
+        expect(a.images).toEqual({ total: 53, loaded: 53 });
         expect(a.center.dev, kind + ': giữa bàn phải có nét bản đồ').toBeGreaterThan(12);
         a.tiles.forEach((t) => expect(t.dev, kind + ' ô ' + t.i).toBeGreaterThan(20));
         // tranh phủ kín ô phố: sát mép trái và mép phải cũng là tranh, không còn lề giấy trống
@@ -1068,6 +1068,67 @@ test.describe('SaiGonMonopoly', () => {
     expect(r[3]).toEqual(plain);
     expect(errors).toEqual([]);
   });
+
+  for (const kind of ['3d', 'flat'])
+    test(
+      'Rê chuột lên mảnh đất trong khay và trong hộp Giao dịch thì hiện đúng Sổ Đỏ, bàn ' + kind,
+      async ({ page }) => {
+        const errors = await prepare(page);
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('games/saigon/index.html?fast&view=' + kind);
+        await page.locator('.lby-go').waitFor();
+        await put(page, (G) => {
+          [1, 3, 5].forEach((i) => (G.owner[i] = 0));
+          [6, 8, 9, 37, 39].forEach((i) => (G.owner[i] = 1));
+          [16, 18, 35].forEach((i) => (G.owner[i] = 3));
+          G.h[37] = G.h[39] = 3;
+          G.bank.house -= 6;
+          G.mort[18] = true;
+        });
+        await idle(page);
+        const tip = page.locator('#tip'),
+          lit = () => page.evaluate(() => SGUI.view().signs().lit),
+          inside = async () => {
+            const b = await tip.boundingBox();
+            expect(b.x).toBeGreaterThanOrEqual(0);
+            expect(b.y).toBeGreaterThanOrEqual(46);
+            expect(b.x + b.width).toBeLessThanOrEqual(1280);
+            expect(b.y + b.height).toBeLessThanOrEqual(800);
+          };
+        // ba nhà: tô đúng dòng 3 nhà phố, chỉ mình ô đó sáng trên bàn, Sổ Đỏ không đè lên thẻ
+        await page.locator('#pl1 .pips [data-i="39"]').hover();
+        await expect(tip).toBeVisible();
+        await expect(tip).toContainText(await page.evaluate(() => SG.TILES[39].name));
+        await expect(tip.locator('tr.on')).toHaveText(/^3 nhà phố/);
+        await expect.poll(lit).toBe(1);
+        await inside();
+        const card = await page.locator('#pl1').boundingBox(),
+          deed = await tip.boundingBox();
+        expect(deed.x >= card.x + card.width || deed.x + deed.width <= card.x, 'Sổ Đỏ che thẻ').toBe(true);
+        // rời mảnh đất nhưng còn trên thẻ: Sổ Đỏ tắt, cả năm lô cùng sáng
+        await page.locator('#pl1 .cash').hover();
+        await expect(tip).toBeHidden();
+        await expect.poll(lit).toBe(5);
+        await page.locator('#pl3 .pips [data-i="18"]').hover();
+        await expect(tip.locator('.mort')).toBeVisible();
+        await inside();
+        await page.mouse.move(640, 60);
+        await expect(tip).toBeHidden();
+        await expect.poll(lit).toBe(0);
+        // hộp Giao dịch: Sổ Đỏ mở ra phía ngoài, bấm chọn thì tắt
+        await page.locator('[data-do="trade"]').first().click();
+        const lot = page.locator('.trade [data-do="pick-give"][data-i="5"]');
+        await lot.hover();
+        await expect(tip).toBeVisible();
+        await expect(tip).toContainText(await page.evaluate(() => SG.TILES[5].name));
+        await inside();
+        await lot.click();
+        await expect(page.locator('.trade [data-do="pick-give"][data-i="5"]')).toHaveAttribute('aria-pressed', 'true');
+        await page.keyboard.press('Escape');
+        await expect(tip).toBeHidden();
+        expect(errors).toEqual([]);
+      }
+    );
 
   // dò hạt giống để được đúng mặt xúc xắc cần xem
   const dealt = (page, want) =>

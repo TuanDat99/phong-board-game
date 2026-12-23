@@ -11,6 +11,9 @@ Bốn board game chơi với máy trên trình duyệt, **HTML/CSS/JS thuần, k
 
 Tên, tranh (phạm vi công cộng, CC0 hoặc tạo bằng AI; nguồn ở `docs/CREDITS.md`) và bản đồ/vé là **của riêng dự án**. Không chép chữ, hình, bố cục của game gốc. Tên tiếng Việt là tên riêng; bản tiếng Anh dùng đúng tên game thật (Ticket to Ride, Love Letter, Hanamikoji) theo quyết định của chủ dự án, kèm ghi chú "không chính thức" ở phần nguồn tranh.
 
+## Đang chia việc với Gemini
+Gemini viết code, Claude Code review và test: xem `docs/HANDOFF.md` trước khi sửa gì, ghi kết quả review vào mục 6 của file đó.
+
 ## Hai thứ tiếng (`shared/lang.js`)
 - Chữ hiện ra màn hình luôn bọc `tr('…')` bằng tiếng Việt, kể cả chữ không dấu (`tr('Cam')`), rồi thêm bản Anh vào `shared/en.js` hoặc `games/<id>/en.js`. Đoạn dài hoặc chữ trùng nghĩa khác: `tr('…', 'mã')`.
 - `npm test` báo chữ chưa bọc hoặc chưa dịch (chỉ nhận ra chữ có dấu). Đừng đặt tên biến cục bộ là `tr`.
@@ -29,7 +32,8 @@ Chỉ tra web khi file đó không trả lời được. Tra xong thì **ghi k�
 
 ## Lệnh
 - `npm start` (hoặc `start.cmd`): chạy ở http://127.0.0.1:8080. **Khung xem thử file cục bộ không nạp được JS**: luôn mở qua máy chủ.
-- `npm test`: hàng trăm ván máy-đấu-máy + bất biến luật (`engines`), tình huống theo từng trang sách luật (`scenarios`), tính lại bằng cách khác rồi so (`deep`), máy không nhìn trộm (`fair`), 10 kiểu người chơi có trọng tài riêng soát từng nước (`players`), SaiGonMonopoly (`saigon-rules`, `saigon-sim`, `saigon-matrix` quét 96 tổ hợp luật, `saigon-trade` đổi đất và ván ngẫu nhiên, `saigon-abuse`), bản dịch (`i18n`); khoảng 15 giây. Chạy sau mọi lần sửa `engine.js`.
+- `npm test`: hàng trăm ván máy-đấu-máy + bất biến luật (`engines`), tình huống theo từng trang sách luật (`scenarios`), tính lại bằng cách khác rồi so (`deep`), máy không nhìn trộm (`fair`), 10 kiểu người chơi có trọng tài riêng soát từng nước (`players`), SaiGonMonopoly (`saigon-rules`, `saigon-money` mọi khoản tiền = Monopoly gốc × 10, `saigon-sim`, `saigon-matrix` quét 96 tổ hợp luật, `saigon-trade` đổi đất, `saigon-edge` ván ngẫu nhiên từ thế dị, `saigon-abuse`), bản dịch (`i18n`); khoảng 20 giây. Chạy sau mọi lần sửa `engine.js`.
+- `npm run soak 10`: SaiGonMonopoly chạy ván ngẫu nhiên mới trong 10 phút, có bàn cờ bóng soát từng đồng; lỗi nào cũng kèm lệnh dựng lại. Thêm sự kiện hay luật mới thì sửa cả `tests/saigon-shadow.js`. Trên giao diện thật: `SOAK=10 npx playwright test monkey`.
 - `npm run test:e2e`: bot bấm qua giao diện thật trên Chrome có sẵn (khoảng 5 phút; chia ra chạy song song: `npx playwright test saigon`, `… buttons roles`). Chạy sau khi sửa `ui.js`/CSS/HTML.
 - Thêm `?fast` vào URL để tắt hoạt ảnh (bot và test dùng).
 

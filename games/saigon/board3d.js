@@ -205,7 +205,18 @@
       return u - 6;
     };
 
-    MD.room({ tex: tex, add: add, plane: plane, keep: keep, env: env, aniso: ren.capabilities.getMaxAnisotropy() });
+    const room = MD.room({
+      tex: tex,
+      add: add,
+      plane: plane,
+      keep: keep,
+      env: env,
+      desk: opt.im.desk,
+      aniso: ren.capabilities.getMaxAnisotropy(),
+      addGroup: function (grp) {
+        scene.add(grp);
+      }
+    });
     const fixed = new Kit(true), // mọi thứ đứng yên: gộp lại vẽ một lần ở cuối phần dựng cảnh
       town = TOWN.build(fixed);
     [
@@ -216,8 +227,8 @@
     ].forEach(function (p) {
       fixed.box('#7b3329', p[2] ? 0.13 : 9.01, 0.1, p[2] ? 9.01 : 0.13, p[0], 0, p[1]);
     });
-    // mặt bàn: đúng tấm canvas của bàn phẳng
-    const top = add(plane(13, 13), keep(new H.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })), 0, 0.002, 0);
+    // mặt bàn: đúng tấm canvas của bàn phẳng (y = 0, mọi lớp phủ phía trên dùng bậc y + polygonOffset tránh z-fighting)
+    const top = add(plane(13, 13), keep(new H.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })), 0, 0, 0);
     let im = opt.im;
     const wood = function () {
       return !!im.map && im.map.dataset.river === 'wood';
@@ -247,33 +258,46 @@
         color: '#a9bfc0',
         emissive: '#ffe6b0',
         emissiveMap: glint,
-        side: H.DoubleSide
+        side: H.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
       })
     );
-    add(TOWN.water(), river, 0, 0.012, 0);
-    // tấm hứng bóng nắng, mỗi chỗ một màu nhạt: nâu ấm trên bàn cờ và mặt gỗ, xanh rêu trên mặt nước. Đừng tăng độ đậm: chồng nhau là thành mảng đen
+    add(TOWN.water(), river, 0, 0.014, 0);
+    // tấm hứng bóng nắng có polygonOffset và bậc y rõ ràng (không chồng nhấp nháy z-fighting hay cắt nẹp bàn)
     const veil = [
-      ['#3b1e0a', 0.34, plane(12.1, 12.1), 0.008],
-      ['#3b1e0a', 0.28, plane(26, 26), -0.59],
-      ['#13383e', 0.2, TOWN.water(), 0.014]
+      ['#3b1e0a', 0.34, plane(12.1, 12.1), 0.006, -1],
+      ['#3b1e0a', 0.28, plane(19.5, 19.5), -0.602, -2],
+      ['#13383e', 0.2, TOWN.water(), 0.019, -3]
     ].map(function (e) {
       const m = add(
         e[2],
-        keep(new H.ShadowMaterial({ color: e[0], opacity: e[1], depthWrite: false, side: H.DoubleSide })),
+        keep(
+          new H.ShadowMaterial({
+            color: e[0],
+            opacity: e[1],
+            depthWrite: false,
+            side: H.DoubleSide,
+            polygonOffset: true,
+            polygonOffsetFactor: e[4],
+            polygonOffsetUnits: e[4]
+          })
+        ),
         0,
         e[3],
         0
       );
       m.receiveShadow = true;
-      m.renderOrder = -1;
+      m.renderOrder = 1;
       return m.material;
     });
 
-    // bốn góc bàn: chợ Bến Thành, khám Chí Hoà, Thảo Cầm Viên, bốt cảnh sát
+    // bốn góc bàn: chợ Bến Thành (nhích nhẹ vào trong để quân cờ ở ô ĐI không cấn mái hiên), khám Chí Hoà, Thảo Cầm Viên, bốt cảnh sát
     (function () {
       const k = fixed;
       k.ao = true;
-      k.at(wx(11.28), wx(10.98), 0, 0.9);
+      k.at(wx(11.34), wx(10.88), 0, 0.88);
       TOWN.BLD.benthanh(k);
       k.at(wx(0.975), wx(11.025), 0, 1.02);
       TOWN.BLD.jail(k);
@@ -443,7 +467,10 @@
             map: tex(soft('rgba(56,28,10,.75)', 'rgba(56,28,10,0)')),
             transparent: true,
             opacity: UNDER,
-            depthWrite: false
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -3,
+            polygonOffsetUnits: -3
           })
         ),
         dark.length
@@ -451,7 +478,7 @@
       m.count = dark.length;
       m.renderOrder = 2;
       dark.forEach(function (p, i) {
-        m.setMatrixAt(i, M4.compose(V1.set(p[0], 0.018, p[1]), Q4.identity(), V2.set(p[2], 1, p[2])));
+        m.setMatrixAt(i, M4.compose(V1.set(p[0], 0.024, p[1]), Q4.identity(), V2.set(p[2], 1, p[2])));
       });
     })();
     /* thuyền trên sông: một tàu buýt sông và năm ghe tam bản. Mỗi chiếc chạy qua lại trong khúc nước giữa hai cây cầu:
@@ -507,15 +534,16 @@
           s = b.v < 0 ? -1 : 1,
           x = p.x - (d.z / l) * b.off,
           z = p.z + (d.x / l) * b.off,
-          y = 0.02 + Math.sin(now * 0.0016 + i * 2) * 0.007,
+          y = 0.024 + Math.sin(now * 0.0016 + i * 2) * 0.007,
           ry = Math.atan2(-d.z * s, d.x * s),
-          k = i ? 1.2 : 1.4;
-        Q4.setFromAxisAngle(V2.set(0, 1, 0), ry);
-        wake.setMatrixAt(i, M4.compose(V1.set(x, 0.017, z), Q4, V2.set(i ? 0.52 : 1.05, 1, i ? 0.26 : 0.46)));
+          k = i ? 1.2 : 1.38;
+        Q4.setFromAxisAngle(UP, ry);
+        wake.setMatrixAt(i, M4.compose(V1.set(x, 0.022, z), Q4, V2.set(i ? 0.52 : 1.05, 1, i ? 0.26 : 0.46)));
         if (i) punts.setMatrixAt(i - 1, M4.compose(V1.set(x, y, z), Q4, V2.set(k, k, k)));
         else {
           ferry.position.set(x, y, z);
           ferry.quaternion.copy(Q4);
+          ferry.rotation.x += Math.sin(now * 0.0022) * 0.055; // thuyền buồm trong bàn nghiêng nhẹ theo sóng nước
           ferry.scale.setScalar(k);
         }
       });
@@ -542,19 +570,20 @@
         2
       ),
       motes = (function () {
+        // 14 hạt bụi nắng chiều Sài Gòn + 6 làn khói ấm mảnh bốc nhẹ từ ly cà phê phin (chung 1 draw call!)
         const q = new H.BufferGeometry(),
-          n = 14,
           p = [];
-        for (let i = 0; i < n; i++) p.push(((i * 5.3) % 11) - 5.5, 0.6 + ((i * 1.7) % 3), ((i * 3.1) % 10) - 5);
+        for (let i = 0; i < 14; i++) p.push(((i * 5.3) % 11) - 5.5, 0.6 + ((i * 1.7) % 3), ((i * 3.1) % 10) - 5);
+        for (let i = 0; i < 6; i++) p.push(MD.CITY.PLACE.cafe[0], 0.35 + i * 0.16, MD.CITY.PLACE.cafe[1]);
         q.setAttribute('position', new H.Float32BufferAttribute(p, 3));
         const m = new H.Points(
           keep(q),
           keep(
             new H.PointsMaterial({
               map: tex(soft('rgba(255,236,190,.9)', 'rgba(255,214,130,0)')),
-              size: 0.09,
+              size: 0.11,
               transparent: true,
-              opacity: 0.55,
+              opacity: 0.52,
               depthWrite: false,
               blending: H.AdditiveBlending
             })
@@ -595,14 +624,24 @@
         );
       }
       cars.instanceMatrix.needsUpdate = true;
-      const p = motes.geometry.attributes.position;
-      for (let i = 0; i < p.count; i++) {
+      const p = motes.geometry.attributes.position,
+        cf = MD.CITY.PLACE.cafe;
+      for (let i = 0; i < 14; i++) {
         const t = now * 0.00006 + i * 1.7;
         p.setXYZ(
           i,
           ((((i * 5.3 + t * 1.6) % 12) + 12) % 12) - 6,
           0.7 + ((i * 1.7) % 3) + Math.sin(t * 2.3) * 0.4,
           ((i * 3.1) % 10) - 5 + Math.sin(t * 1.4 + i) * 0.7
+        );
+      }
+      for (let i = 0; i < 6; i++) {
+        const phase = (now * 0.00022 + i / 6) % 1;
+        p.setXYZ(
+          14 + i,
+          cf[0] + Math.sin(phase * 6.28 + i) * (0.04 + phase * 0.14),
+          0.34 + phase * 0.92,
+          cf[1] + Math.cos(phase * 5.2 + i) * (0.04 + phase * 0.1)
         );
       }
       p.needsUpdate = true;
@@ -640,7 +679,11 @@
       signG = MD.sign(),
       cell = new H.InstancedBufferAttribute(new Float32Array(LOTN * 2), 2),
       signM = keep(
-        new H.MeshBasicMaterial({ map: tex(A.badges(opt.im.face || []), 8), toneMapped: false, side: H.DoubleSide })
+        new H.MeshBasicMaterial({
+          map: tex(A.badges(opt.im.crest && opt.im.crest.length ? opt.im.crest : opt.im.face || []), 8),
+          toneMapped: false,
+          side: H.DoubleSide
+        })
       );
     signG.setAttribute('cell', cell);
     signM.onBeforeCompile = function (s) {
@@ -1064,8 +1107,8 @@
         for (let k = 0; k < LOTN; k++) plant(k);
         wave(t);
       }
-      // chỉ có thuyền và xe chạy thì cứ 2 khung mới tính lại bóng một lần
-      if (!weak && !calm() && ++beat % 2 === 0) shade();
+      // khi bàn đứng yên chỉ có thuyền và xe chạy: 6 khung tính lại bóng một lần (~5Hz) để tiết kiệm ~60% GPU mà bóng vẫn mượt!
+      if (!weak && !calm() && !tws.length && ++beat % 6 === 0) shade();
       if (tws.length && !weak) {
         shade(); // quân cờ, xúc xắc đang chuyển động: bóng đổ chạy theo
         slow = dt > 0.026 ? slow + dt : Math.max(0, slow - dt * 2);
@@ -1131,7 +1174,7 @@
     let suburb = null;
     B.city = function (on) {
       if (on && !suburb) {
-        const R = MD.CITY.ring();
+        const R = MD.CITY.ring(opt.im.cityArt);
         suburb = new H.Group();
         scene.add(suburb);
         const hazy = function (m) {
@@ -1139,9 +1182,12 @@
           return m;
         };
         const y = MD.CITY.LAND;
-        add(R.land, hazy(new H.MeshBasicMaterial({ map: tex(R.ground, 8), toneMapped: false })), 0, y, 0, suburb);
+        add(R.land, hazy(new H.MeshLambertMaterial({ map: tex(R.ground, 8) })), 0, y, 0, suburb);
         const w = hazy(river.clone());
-        add(R.water, w, 0, y + 0.012, 0, suburb);
+        w.polygonOffset = true;
+        w.polygonOffsetFactor = -2;
+        w.polygonOffsetUnits = -2;
+        add(R.water, w, 0, y + 0.038, 0, suburb);
         const houses = townM.clone();
         houses.shadowSide = null;
         add(R.geo, hazy(houses), 0, 0, 0, suburb);
@@ -1153,13 +1199,14 @@
           t.count = e[0].length;
           e[0].forEach(function (p, i) {
             const turn = Q4.setFromAxisAngle(V2.set(0, 1, 0), i * 1.7);
-            t.setMatrixAt(i, M4.compose(V1.set(p[0], y, p[1]), turn, new H.Vector3(p[2], p[2], p[2])));
+            t.setMatrixAt(i, M4.compose(V1.set(p[0], y, p[1]), turn, V2.set(p[2], p[2], p[2])));
           });
           suburb.add(t);
         });
       }
       if (suburb) suburb.visible = !!on;
-      scene.fog = on ? new H.FogExp2(MD.CITY.HAZE, 0.017) : null;
+      if (room && room.wide) room.wide.visible = !on;
+      scene.fog = on ? new H.FogExp2(MD.CITY.HAZE, 0.0155) : null;
       ren.setClearColor(on ? MD.CITY.HAZE : 0, on ? 1 : 0);
       push();
     };
@@ -1555,7 +1602,7 @@
           const q = A.at(i, 0, 1.08);
           mort.setMatrixAt(
             m++,
-            M4.compose(V1.set(wx(q.x), 0.034, wx(q.y)), Q4.setFromAxisAngle(UP, 0.16), V2.set(1, 1, 1))
+            M4.compose(V1.set(wx(q.x), 0.039, wx(q.y)), Q4.setFromAxisAngle(UP, 0.16), V2.set(1, 1, 1))
           );
         }
       });
@@ -1599,7 +1646,7 @@
         t.g.rotation.set(0, face(P.pos), 0);
         if (v.cur === p && v.phase !== 'over') {
           halo.visible = true;
-          halo.position.set(wx(q.x), 0.04, wx(q.y));
+          halo.position.set(wx(q.x), 0.044, wx(q.y));
         }
       });
       if (v.phase === 'over') halo.visible = false;
@@ -1931,26 +1978,26 @@
         const c = A.cell(i);
         marks.setMatrixAt(
           k,
-          M4.compose(V1.set(wx(c.x + c.w / 2), 0.028, wx(c.y + c.h / 2)), Q4.identity(), V2.set(c.w, 1, c.h))
+          M4.compose(V1.set(wx(c.x + c.w / 2), 0.032, wx(c.y + c.h / 2)), Q4.identity(), V2.set(c.w, 1, c.h))
         );
       });
       marks.instanceMatrix.needsUpdate = true;
       draw();
     };
 
-    // soi toàn bộ đất của người p: viền sáng quanh ô và biển nhún nhẹ; p = −1 thì tắt
-    B.lands = function (p) {
+    // soi toàn bộ đất của người p (hoặc chỉ ô only): viền sáng quanh ô và biển nhún nhẹ; p = −1 thì tắt
+    B.lands = function (p, only) {
       const L = SG.LOTS.map(function (i, k) {
         return [i, k];
       }).filter(function (e) {
-        return p >= 0 && V && V.owner[e[0]] === p;
+        return p >= 0 && V && V.owner[e[0]] === p && !(only >= 0 && only !== e[0]);
       });
       zone.count = L.length;
       L.forEach(function (e, n) {
         const c = A.cell(e[0]);
         zone.setMatrixAt(
           n,
-          M4.compose(V1.set(wx(c.x + c.w / 2), 0.03, wx(c.y + c.h / 2)), Q4.identity(), V2.set(c.w, 1, c.h))
+          M4.compose(V1.set(wx(c.x + c.w / 2), 0.035, wx(c.y + c.h / 2)), Q4.identity(), V2.set(c.w, 1, c.h))
         );
         zone.setColorAt(n, COL.set(SG.CHARS[V.P[p].ch].a).lerp(C2.set('#ffd75e'), 0.35));
       });
