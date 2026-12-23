@@ -1,0 +1,15 @@
+# Trang web chỉ cần index.html, assets, games, hub, shared
+.claude
+.git
+docs
+tests
+tools
+node_modules
+test-results
+playwright-report
+CLAUDE.md
+package.json
+package-lock.json
+eslint.config.js
+playwright.config.js
+start.cmd
