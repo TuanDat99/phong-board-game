@@ -23,7 +23,7 @@
 
   T.COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'black', 'white'];
   T.COLOR_NAME = { red: tr('Đỏ'), orange: tr('Cam'), yellow: tr('Vàng'), green: tr('Xanh lá'), blue: tr('Xanh dương'), purple: tr('Tím'), black: tr('Đen'), white: tr('Trắng'), loco: tr('Đầu máy'), gray: tr('Màu bất kỳ') };
-  T.HEX = { red: '#c6362d', orange: '#e57b1e', yellow: '#eec12b', green: '#3d8b45', blue: '#2670bd', purple: '#b5559d', black: '#33302e', white: '#f4f0e6', gray: '#a9a79f' };
+  T.HEX = { red: '#a92c24', orange: '#cf6c1e', yellow: '#dca928', green: '#337541', blue: '#235e96', purple: '#94437e', black: '#2a2623', white: '#f2ead6', gray: '#9d9483' };
   T.SYM = { red: '●', orange: '◎', yellow: '▲', green: '✚', blue: '☾', purple: '♣', black: '◆', white: '❄', loco: '★' };
 
   // [a, b, màu | [màu1, màu2], số ô, độ cong, 't' = đường hầm | số = phà (số ô phải trả bằng Đầu máy)]

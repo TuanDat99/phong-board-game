@@ -63,17 +63,18 @@
       routes += '<g class="rt" data-r="' + r.id + tr('" tabindex="0" role="button" aria-label="Tuyến ') + cityName(r.a) + tr(' đến ') + cityName(r.b) + ', ' + r.len + tr(' ô, ') + T.COLOR_NAME[r.color] + (r.tunnel ? tr(', đường hầm') : '') + (r.ferry ? tr(', phà') : '') + '">' +
         '<path class="glow" d="' + r.path + '"/><g class="slots">' + slots + '</g><path class="hit" d="' + r.path + '"/></g>';
     });
-    let s = '<defs><linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4cf" stop-opacity=".2"/><stop offset=".5" stop-color="#fff4cf" stop-opacity="0"/><stop offset="1" stop-color="#170c04" stop-opacity=".28"/></linearGradient></defs>' +
+    let s = '<defs><linearGradient id="sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c4" stop-opacity=".16"/><stop offset=".5" stop-color="#fff0c4" stop-opacity="0"/><stop offset="1" stop-color="#1c0f06" stop-opacity=".3"/></linearGradient></defs>' +
       '<image href="../../assets/art/eu.jpg" width="1600" height="1100"/><rect width="1600" height="1100" fill="url(#sun)" pointer-events="none"/>' +
+      A.mapDecor() +
       '<g id="shadows">' + shadows + '</g><g id="halo"></g><g id="routes">' + routes;
     s += '</g><g id="owned"></g><g id="ends"></g><g id="trains"></g><g id="cities">';
     let labels = '';
     Object.keys(T.CITIES).forEach(function (id) {
       const c = T.CITIES[id];
-      // chốt thành phố hình trụ: bóng đổ, thân tối, mặt trên sáng
+      // chốt thành phố kiểu đinh tán đồng cổ: bóng đổ, chân đồng sẫm, vành đồng thau, tâm sơn mài đỏ đô
       const dot = function (dx, dy, r, rest) { return '<circle cx="' + (c.x + dx).toFixed(1) + '" cy="' + (c.y + dy).toFixed(1) + '" r="' + r + '" ' + rest + '/>'; };
       s += '<g class="city" data-c="' + id + tr('" tabindex="0" role="button" aria-label="Thành phố ') + c.name + '"><ellipse class="csh" cx="' + (c.x + 5).toFixed(1) + '" cy="' + (c.y + 9).toFixed(1) + '" rx="16" ry="12"/>' +
-        dot(0, 5, 13.7, 'fill="#4f1209"') + dot(0, 0, 12, 'fill="#a8301f" stroke="#f8eed3" stroke-width="3.5"') + dot(-3, -3, 5, 'fill="#fff" fill-opacity=".22"') + dot(0, 0, 4, 'fill="#f8eed3"') + '</g>';
+        dot(0, 5, 13.8, 'fill="#3b200d"') + dot(0, 0, 12.6, 'fill="#d9b15c" stroke="#3b200d" stroke-width="1.6"') + dot(0, 0, 8.6, 'fill="#94261c" stroke="#f7e8c4" stroke-width="1.6"') + dot(-2.6, -2.6, 3.6, 'fill="#fff" fill-opacity=".28"') + dot(0, 0, 2.8, 'fill="#f8ecd0"') + '</g>';
       labels += '<b data-l="' + id + '">' + c.name + '</b>';
     });
     s += '</g><g id="stations"></g>';
@@ -199,9 +200,10 @@
     trk = { W: W, H: H, b: b, A: A, cw: (W - 2 * b) / (A - 1), ch: (H - 2 * b) / (49 - A) };
     let cells = '', nums = '';
     for (let n = 1; n <= 100; n++) {
-      const c = cellAt(n), five = n % 5 === 0;
-      cells += '<rect class="' + (n === 100 ? 'st' : five ? 'fv' : '') + '" x="' + (c.x - c.w / 2 + 0.5).toFixed(1) + '" y="' + (c.y - c.h / 2 + 0.5).toFixed(1) + '" width="' + (c.w - 1).toFixed(1) + '" height="' + (c.h - 1).toFixed(1) + '" rx="2"/>';
-      if (five) nums += '<text x="' + c.x.toFixed(1) + '" y="' + c.y.toFixed(1) + '">' + n + '</text>';
+      const c = cellAt(n), ten = n % 10 === 0, five = n % 5 === 0;
+      const cls = n === 100 ? 'st' : ten ? 'tn' : five ? 'fv' : (n % 2 ? 'od' : '');
+      cells += '<rect class="' + cls + '" x="' + (c.x - c.w / 2 + 0.5).toFixed(1) + '" y="' + (c.y - c.h / 2 + 0.5).toFixed(1) + '" width="' + (c.w - 1).toFixed(1) + '" height="' + (c.h - 1).toFixed(1) + '" rx="2.5"/>';
+      if (five) nums += '<text class="' + (ten ? 'lt' : '') + '" x="' + c.x.toFixed(1) + '" y="' + c.y.toFixed(1) + '">' + n + '</text>';
     }
     track.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     track.innerHTML = '<g class="tk-c">' + cells + '</g><g class="tk-n" font-size="' + Math.min(11, b * 0.56, trk.cw * 0.62).toFixed(1) + '">' + nums + '</g><g class="tk-m"></g>';
@@ -946,14 +948,14 @@
   function placeNames() {
     const list = $$('#names [data-l]');
     if (!list.length || !wrap.clientWidth) return;
-    const g = geom(), fs = Math.max(10, Math.min(15.5, 23 * g.s)), at = {}, L = g.cx - wrap.clientWidth / 2, R = g.cx + wrap.clientWidth / 2;
+    const g = geom(), fs = Math.max(11.5, Math.min(17.5, 28 * g.s)), at = {}, L = g.cx - wrap.clientWidth / 2, R = g.cx + wrap.clientWidth / 2;
     const lead = toScreen(vb.x, vb.y + viewH(), g), end = toScreen(vb.x + vb.w, vb.y + viewH(), g);
     list.forEach(function (e) { const c = T.CITIES[e.dataset.l]; at[e.dataset.l] = toScreen(c.x, c.y, g); });
     const box = function (id, k, w) { const p = at[id], q = SPOT[k], x = p.x + q[0] * p.s + q[2] * w, y = p.y + q[1] * p.s * (q[1] ? Math.max(1, 0.5 / p.s) : 1); return { x: x, y: y, l: x - 1, r: x + w + 1, t: y - fs * 0.56, b: y + fs * 0.56 }; };
     const key = [Math.round(vb.w), Math.round(g.s * 500), d3, list.map(function (e) { return e.classList.contains('want') ? 1 : 0; }).join('')].join('|');
     const width = {};
-    pen.font = '600 100px "Be Vietnam Pro",sans-serif';
-    list.forEach(function (e) { width[e.dataset.l] = pen.measureText(e.textContent).width * fs / 100 + (e.classList.contains('want') ? fs * 0.7 : 0); });
+    pen.font = '800 100px "EB Garamond",Georgia,serif';
+    list.forEach(function (e) { width[e.dataset.l] = pen.measureText(e.textContent).width * fs * 1.06 / 100 + (e.classList.contains('want') ? fs * 0.8 : 0); });
     if (key !== nameKey) {
       // tên của vé đặt trước; tên nào đụng tên khác hoặc đụng chốt khác thì thử ba phía còn lại, hết chỗ thì ẩn đến khi phóng to
       nameKey = key; nameAt = {};

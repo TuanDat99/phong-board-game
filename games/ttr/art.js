@@ -70,25 +70,52 @@
     return s;
   }
   function badge(x, y, color, sym) {
-    return circ(x, y, 11, '#fff8e6', color, 3) + '<text x="' + x + '" y="' + (y + 4.6) + '" text-anchor="middle" font-size="13" font-weight="700" fill="' + (color === '#f4f0e6' ? '#55504a' : color) + '">' + sym + '</text>';
+    const fg = color === '#f2ead6' || color === '#f4f0e6' ? '#584e43' : color;
+    return circ(x, y, 12.2, '#2a1a0e', '#d9b15c', 1.2) + circ(x, y, 10.2, '#f8edd2', color, 2.6) +
+      '<text x="' + x + '" y="' + (y + 4.4) + '" text-anchor="middle" font-size="12.5" font-weight="700" fill="' + fg + '">' + sym + '</text>';
   }
+  // hoa văn góc kiểu Belle Époque (4 góc đối xứng trên khung thẻ toa tàu cổ)
+  const cornerScroll = '<path d="M9 24C9 14 14 9 24 9M9 19C12 19 14 17 14 14C14 12 16 9 19 9M12.5 12.5m-1.4 0a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0-2.8 0" fill="none" stroke="#f7e8c4" stroke-width="1.35" stroke-linecap="round"/>';
+  const corners4 = '<g opacity=".82">' + cornerScroll +
+    '<g transform="translate(150 0) scale(-1 1)">' + cornerScroll + '</g>' +
+    '<g transform="translate(0 96) scale(1 -1)">' + cornerScroll + '</g>' +
+    '<g transform="translate(150 96) scale(-1 -1)">' + cornerScroll + '</g></g>';
   let uid = 0;
   function landscape(c) {
-    const id = 'tc' + (++uid);
-    const base = c === 'loco' ? '#c9a14a' : T.HEX[c];
-    const ink = c === 'white' ? '#8b8478' : c === 'black' ? '#2b2724' : mix(base, -0.25);
+    const id = 'tc' + (++uid), vid = 'tv' + (++uid);
+    const base = c === 'loco' ? '#b8832d' : T.HEX[c];
+    const ink = c === 'white' ? '#7b7060' : c === 'black' ? '#241e1a' : mix(base, -0.34);
+    const frameCol = c === 'loco' ? '#8c5a18' : c === 'white' ? '#8f836e' : mix(base, -0.18);
     let s = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="' + (c === 'loco' ? 1 : 0) + '" y2="1">' +
-      (c === 'loco' ? '<stop offset="0" stop-color="#e8786b"/><stop offset=".25" stop-color="#f3c04a"/><stop offset=".5" stop-color="#8fc476"/><stop offset=".75" stop-color="#6fb0e0"/><stop offset="1" stop-color="#b98ad0"/>'
-        : '<stop offset="0" stop-color="' + (c === 'white' ? '#cfd9dd' : mix(base, 0.55)) + '"/><stop offset="1" stop-color="' + (c === 'white' ? '#f3efe2' : mix(base, 0.82)) + '"/>') + '</linearGradient></defs>';
-    s += rect(0, 0, 150, 96, 'url(#' + id + ')', 9);
-    // phong cảnh khắc hoạ: đồi, tháp nhà thờ, đường ray
-    s += '<g opacity=".28" fill="' + ink + '"><path d="M0 70Q28 44 56 62Q80 40 112 60Q134 50 150 58V82H0Z"/><path d="M122 58V36L126 26L130 36V58ZM14 62V48H20L23 42L26 48H32V62Z"/></g>';
-    s += rect(0, 81, 150, 15, mix(base, c === 'black' ? 0.35 : -0.15), 0, ' opacity=".55"') + path('M4 82H146M4 86H146', 'none', '#3a2b20', 1.4);
-    for (let x = 8; x < 144; x += 9) s += path('M' + x + ' 80.5L' + (x - 2) + ' 87.5', 'none', '#3a2b20', 2);
+      (c === 'loco' ? '<stop offset="0" stop-color="#c95644"/><stop offset=".24" stop-color="#e3a83d"/><stop offset=".5" stop-color="#6ca368"/><stop offset=".76" stop-color="#4e86b2"/><stop offset="1" stop-color="#9b6699"/>'
+        : '<stop offset="0" stop-color="' + (c === 'white' ? '#dfd5bf' : mix(base, 0.48)) + '"/><stop offset=".58" stop-color="' + (c === 'white' ? '#f5ebd4' : mix(base, 0.78)) + '"/><stop offset="1" stop-color="#f3e5c5"/>') + '</linearGradient>' +
+      '<radialGradient id="' + vid + '" cx="50%" cy="46%" r="62%"><stop offset="52%" stop-color="#fff4d6" stop-opacity=".18"/><stop offset="100%" stop-color="#2e1a0c" stop-opacity=".34"/></radialGradient></defs>';
+    // viền giấy kem dày kiểu bìa bài cổ + khung màu in thạch bản
+    s += rect(0, 0, 150, 96, '#f6ead0', 9) + rect(3.2, 3.2, 143.6, 89.6, frameCol, 6.8) + rect(6.6, 6.6, 136.8, 82.8, 'url(#' + id + ')', 4.5);
+    // tia nắng kiểu áp phích đường sắt cổ cho Đầu máy; dãy núi + cầu vòm đá châu Âu cho toa thường
+    if (c === 'loco') {
+      s += '<g opacity=".26" stroke="#fff5d4" stroke-width="5">' + [18, 36, 54, 72, 90, 108, 126, 144, 162].map(function (a) {
+        const rad = a * Math.PI / 180;
+        return '<path d="M75 56L' + (75 + Math.cos(rad) * 90).toFixed(1) + ' ' + (56 - Math.sin(rad) * 75).toFixed(1) + '"/>';
+      }).join('') + '</g>';
+    } else {
+      // mây khắc mảnh & cầu vòm đá, đồi núi cổ
+      s += '<g opacity=".24" fill="' + ink + '"><path d="M6.6 69Q30 43 58 60Q84 38 114 58Q134 48 143.4 56V82H6.6Z"/>' +
+        '<path d="M120 57V36L124 27L128 36V57ZM16 61V49H22L25 43L28 49H34V61Z"/>' +
+        '<path d="M36 74V62H92V74H85V67A4 4 0 0 0 77 67V74H68V67A4 4 0 0 0 60 67V74H51V67A4 4 0 0 0 43 67V74Z" opacity=".6"/></g>';
+    }
+    // nền đường sắt tà vẹt gỗ cổ + bóng giấy cũ
+    s += rect(6.6, 77, 136.8, 12.4, mix(base, c === 'black' ? 0.22 : -0.28), 0, ' opacity=".52"') + path('M7 78.5H143M7 82.5H143', 'none', '#2b1b10', 1.4);
+    for (let x = 10; x < 142; x += 8.5) s += path('M' + x + ' 77.2L' + (x - 2.2) + ' 84', 'none', '#2b1b10', 1.9);
+    s += rect(6.6, 6.6, 136.8, 82.8, 'url(#' + vid + ')', 4.5);
     if (c === 'loco') s += loco(true);
-    else s += WAGON[c](T.HEX[c], c === 'black' ? '#171412' : mix(base, -0.38), mix(base, c === 'black' ? 0.3 : 0.38)) + wheels;
-    s += badge(15, 15, c === 'loco' ? '#8e2b20' : T.HEX[c], T.SYM[c]) + badge(135, 82, c === 'loco' ? '#8e2b20' : T.HEX[c], T.SYM[c]);
-    s += '<rect x="2.5" y="2.5" width="145" height="91" rx="7" fill="none" stroke="' + (c === 'loco' ? '#8a641c' : ink) + '" stroke-width="4"/><rect x="6.5" y="6.5" width="137" height="83" rx="4" fill="none" stroke="#fff6dc" stroke-width="1"/>';
+    else s += WAGON[c](T.HEX[c], c === 'black' ? '#171412' : mix(base, -0.38), mix(base, c === 'black' ? 0.3 : 0.36)) + wheels;
+    // khung chỉ kép vàng kem & hoa văn 4 góc kiểu Belle Époque
+    s += '<rect x="6.8" y="6.8" width="136.4" height="82.4" rx="4.2" fill="none" stroke="#f7e8c4" stroke-width="1.15"/>' +
+      '<rect x="9.2" y="9.2" width="131.6" height="77.6" rx="2.8" fill="none" stroke="#f7e8c4" stroke-width=".55" stroke-dasharray="3 2" opacity=".7"/>' +
+      corners4;
+    s += badge(16.5, 16.5, c === 'loco' ? '#8e2b20' : T.HEX[c], T.SYM[c]) + badge(133.5, 79.5, c === 'loco' ? '#8e2b20' : T.HEX[c], T.SYM[c]);
+    s += '<rect x=".75" y=".75" width="148.5" height="94.5" rx="8.4" fill="none" stroke="#3b2615" stroke-width="1.3"/>';
     return s;
   }
   // thẻ toa: nằm ngang (chợ bài) hoặc dựng đứng (bài cầm trên tay)
@@ -100,29 +127,100 @@
   };
   function backArt() {
     const id = 'bk' + (++uid);
-    let s = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d5247"/><stop offset="1" stop-color="#122a23"/></linearGradient></defs>' + rect(0, 0, 150, 96, 'url(#' + id + ')', 9);
-    for (let x = -80; x < 160; x += 13) s += '<path d="M' + x + ' 96L' + (x + 96) + ' 0" stroke="#d9b357" stroke-width=".5" opacity=".28"/>';
-    s += '<rect x="4" y="4" width="142" height="88" rx="6" fill="none" stroke="#d9b357" stroke-width="2"/><rect x="8" y="8" width="134" height="80" rx="4" fill="none" stroke="#d9b357" stroke-width=".7"/>';
-    // đầu máy nhìn chính diện
-    s += circ(75, 48, 31, '#122a23', '#d9b357', 2) + rect(69, 20, 12, 12, '#d9b357', 1) + rect(66, 18, 18, 4, '#f1d488', 1) + circ(75, 46, 18, '#2b2622', '#d9b357', 3) + circ(75, 46, 11, '#171310', '#8a7330', 1) + circ(75, 37, 4.5, '#ffdf6b', '#3a2b10') +
-      path('M55 62H95L103 76H47Z', '#8e2b20', '#d9b357', 1.4) + path('M63 62L57 76M75 62V76M87 62L93 76', 'none', '#d9b357', 1.3) + circ(58, 58, 3, '#d9b357') + circ(92, 58, 3, '#d9b357');
+    let s = '<defs><radialGradient id="' + id + '" cx="50%" cy="48%" r="65%"><stop offset="0" stop-color="#274a3e"/><stop offset="1" stop-color="#0f231d"/></radialGradient></defs>' +
+      rect(0, 0, 150, 96, '#f4e5c3', 9) + rect(3.2, 3.2, 143.6, 89.6, 'url(#' + id + ')', 6.5);
+    // lưới chéo guilloché tinh xảo hai chiều kiểu lưng bài châu Âu 1900s
+    s += '<g stroke="#d9b357" stroke-width=".45" opacity=".24">';
+    for (let x = -80; x < 165; x += 12) s += '<path d="M' + x + ' 92L' + (x + 88) + ' 4M' + (x + 88) + ' 92L' + x + ' 4"/>';
+    s += '</g>';
+    s += '<rect x="5.5" y="5.5" width="139" height="85" rx="5" fill="none" stroke="#d9b357" stroke-width="1.6"/>' +
+      '<rect x="8.5" y="8.5" width="133" height="79" rx="3.4" fill="none" stroke="#d9b357" stroke-width=".65" stroke-dasharray="2.5 2"/>' + corners4;
+    // huy hiệu mạ vàng giữa lưng bài với đầu máy nhìn chính diện
+    s += circ(75, 48, 33, '#10241d', '#d9b357', 2.2) + circ(75, 48, 29.2, 'none', '#f2d88f', 0.75) +
+      rect(69, 20, 12, 12, '#d9b357', 1) + rect(66, 18, 18, 4, '#f1d488', 1) + circ(75, 46, 17.5, '#2b241e', '#d9b357', 2.8) + circ(75, 46, 10.8, '#17120e', '#8a7330', 1) + circ(75, 37.5, 4.3, '#ffdf6b', '#3a2b10') +
+      path('M56 61H94L101 74H49Z', '#8e2b20', '#d9b357', 1.3) + path('M64 61L58 74M75 61V74M86 61L92 74', 'none', '#d9b357', 1.2) + circ(58, 57.5, 2.8, '#d9b357') + circ(92, 57.5, 2.8, '#d9b357') +
+      '<rect x=".75" y=".75" width="148.5" height="94.5" rx="8.4" fill="none" stroke="#3b2615" stroke-width="1.3"/>';
     return s;
   }
   A.back = function (portrait) {
     return portrait ? '<svg class="tc" viewBox="0 0 96 150" aria-hidden="true"><g transform="translate(96 0) rotate(90)">' + backArt() + '</g></svg>' : '<svg class="tc" viewBox="0 0 150 96" aria-hidden="true">' + backArt() + '</svg>';
   };
   A.ticketBack = function () {
-    return '<svg class="tc" viewBox="0 0 150 96" aria-hidden="true">' + rect(0, 0, 150, 96, '#e9d6a8', 9) + '<rect x="4" y="4" width="142" height="88" rx="6" fill="none" stroke="#8e2b20" stroke-width="2.4" stroke-dasharray="7 3"/>' +
-      circ(4, 48, 9, '#3a2b20') + circ(146, 48, 9, '#3a2b20') + '<g transform="translate(36 22) scale(.52)">' + loco(true) + tr('</g><text x="75" y="80" text-anchor="middle" font-size="17" font-weight="800" letter-spacing="2" fill="#8e2b20" font-family="Rokkitt,Playfair Display,serif">VÉ ĐÍCH</text></svg>');
+    const id = 'tb' + (++uid);
+    return '<svg class="tc" viewBox="0 0 150 96" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfa03a"/><stop offset=".5" stop-color="#c67d22"/><stop offset="1" stop-color="#9e5814"/></linearGradient></defs>' +
+      rect(0, 0, 150, 96, '#f6e8c8', 9) + rect(3.4, 3.4, 143.2, 89.2, 'url(#' + id + ')', 6.5) +
+      '<rect x="6.5" y="6.5" width="137" height="83" rx="4.5" fill="none" stroke="#fceec9" stroke-width="1.6"/>' +
+      '<rect x="9.5" y="9.5" width="131" height="77" rx="3" fill="none" stroke="#612c0b" stroke-width="1" stroke-dasharray="5 3"/>' +
+      corners4 +
+      circ(4, 48, 8.5, '#3b2413', '#f6e8c8', 1.2) + circ(146, 48, 8.5, '#3b2413', '#f6e8c8', 1.2) +
+      '<ellipse cx="75" cy="40" rx="42" ry="22" fill="#f7e7c1" fill-opacity=".22" stroke="#fceec9" stroke-width="1"/>' +
+      '<g transform="translate(39 14) scale(.48)">' + loco(true) + '</g>' +
+      rect(28, 63, 94, 19, '#5e230d', 3, ' stroke="#f5dfa8" stroke-width="1"') +
+      '<text x="75" y="77" text-anchor="middle" font-size="14.5" font-weight="800" letter-spacing="2.2" fill="#fdf1cf" font-family="Rokkitt,Playfair Display,serif">' + tr('VÉ ĐÍCH') + '</text>' +
+      '<rect x=".75" y=".75" width="148.5" height="94.5" rx="8.4" fill="none" stroke="#3b2615" stroke-width="1.3"/></svg>';
   };
-  // vé đích có bản đồ thu nhỏ
+  // vé đích cổ điển: thanh tên thành phố tối viền vàng, bản đồ cổ ở giữa, con dấu tròn điểm góc phải dưới
   A.ticket = function (t) {
     const a = T.CITIES[t.a], b = T.CITIES[t.b];
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - Math.min(140, Math.hypot(b.x - a.x, b.y - a.y) * 0.18);
-    return '<span class="tk' + (t.long ? ' long' : '') + '"><span class="tk-h">' + a.name + '<i>➝</i>' + b.name + '</span>' +
-      '<svg viewBox="0 0 1600 1100" aria-hidden="true"><image href="../../assets/art/eu.jpg" width="1600" height="1100"/><path d="M' + a.x + ' ' + a.y + 'Q' + mx + ' ' + my + ' ' + b.x + ' ' + b.y + '" fill="none" stroke="#c11f18" stroke-width="20" stroke-dasharray="40 26" stroke-linecap="round"/>' +
-      [a, b].map(function (c) { return '<circle cx="' + c.x + '" cy="' + c.y + '" r="42" fill="#c11f18" stroke="#fff6dc" stroke-width="16"/>'; }).join('') + '</svg>' +
-      '<span class="tk-p">' + t.pts + tr('<small>điểm</small></span></span>');
+    return '<span class="tk' + (t.long ? ' long' : '') + '"><span class="tk-h">' + a.name + '<i>—</i>' + b.name + '</span>' +
+      '<span class="tk-m"><svg viewBox="0 0 1600 1100" aria-hidden="true"><image href="../../assets/art/eu.jpg" width="1600" height="1100"/><path d="M' + a.x + ' ' + a.y + 'Q' + mx + ' ' + my + ' ' + b.x + ' ' + b.y + '" fill="none" stroke="#9e1e17" stroke-width="24" stroke-dasharray="44 26" stroke-linecap="round"/>' +
+      [a, b].map(function (c) { return '<circle cx="' + c.x + '" cy="' + c.y + '" r="46" fill="#9e1e17" stroke="#f8ecd0" stroke-width="18"/><circle cx="' + c.x + '" cy="' + c.y + '" r="16" fill="#f8ecd0"/>'; }).join('') + '</svg>' +
+      '<span class="tk-p" title="' + t.pts + ' ' + tr('điểm') + '">' + t.pts + '</span></span></span>';
+  };
+  // chi tiết bản đồ hàng hải/đường sắt cổ 1900s: đường kinh vĩ tuyến mờ, la bàn hoa gió 16 hướng, tàu hơi nước & bảng điểm cổ trên vùng biển trống
+  A.mapDecor = function () {
+    // lưới kinh vĩ tuyến & tia la bàn rất mảnh
+    let grid = '<g stroke="#3d2814" stroke-opacity=".14" fill="none" stroke-width="1.1">';
+    [220, 460, 700, 940].forEach(function (y) { grid += '<path d="M0 ' + y + 'Q800 ' + (y - 34) + ' 1600 ' + y + '"/>'; });
+    [260, 560, 860, 1160, 1440].forEach(function (x) { grid += '<path d="M' + x + ' 0Q' + (x + (x - 800) * 0.08).toFixed(1) + ' 550 ' + (x + (x - 800) * 0.16).toFixed(1) + ' 1100"/>'; });
+    // các đường định hướng phóng ra từ la bàn ở Đại Tây Dương (114, 628)
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8;
+      grid += '<path d="M114 628L' + (114 + Math.cos(a) * 420).toFixed(1) + ' ' + (628 + Math.sin(a) * 420).toFixed(1) + '" stroke-dasharray="6 8" stroke-opacity=".1"/>';
+    }
+    grid += '</g>';
+    // la bàn hoa gió cổ đặt trên Đại Tây Dương trống (114, 628)
+    let rose = '<g transform="translate(114 628)" opacity=".68">' +
+      '<circle r="68" fill="#f2e4c2" fill-opacity=".22" stroke="#3c2614" stroke-width="2"/><circle r="61" fill="none" stroke="#3c2614" stroke-width="1" stroke-dasharray="4 3"/>' +
+      '<circle r="48" fill="none" stroke="#5c3e1e" stroke-width=".9"/>';
+    // 8 cánh phụ
+    for (let i = 0; i < 8; i++) {
+      const a = (i * 45 + 22.5) * Math.PI / 180;
+      const x1 = Math.cos(a) * 44, y1 = Math.sin(a) * 44;
+      rose += '<path d="M0 0L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + '" stroke="#5c3e1e" stroke-width="1.2"/>';
+    }
+    // 4 cánh chéo + 4 cánh chính hai màu sáng/tối
+    [[45, 42], [135, 42], [225, 42], [315, 42], [0, 62], [90, 62], [180, 62], [270, 62]].forEach(function (p) {
+      const rad = p[0] * Math.PI / 180, L = p[1], w = L > 50 ? 11 : 7;
+      const tx = Math.cos(rad) * L, ty = Math.sin(rad) * L;
+      const lx = Math.cos(rad - Math.PI / 2) * w, ly = Math.sin(rad - Math.PI / 2) * w;
+      const rx = -lx, ry = -ly;
+      rose += '<path d="M0 0L' + lx.toFixed(1) + ' ' + ly.toFixed(1) + 'L' + tx.toFixed(1) + ' ' + ty.toFixed(1) + 'Z" fill="#432a15"/>' +
+        '<path d="M0 0L' + rx.toFixed(1) + ' ' + ry.toFixed(1) + 'L' + tx.toFixed(1) + ' ' + ty.toFixed(1) + 'Z" fill="#e8d29e" stroke="#432a15" stroke-width=".8"/>';
+    });
+    rose += '<circle r="9" fill="#c99b44" stroke="#3c2614" stroke-width="1.5"/><circle r="3.5" fill="#f7e9c4"/>' +
+      '<g font-family="EB Garamond,Georgia,serif" font-weight="700" font-size="16" fill="#2f1c0d" text-anchor="middle">' +
+      '<text y="-74">N</text><text y="86">S</text><text x="80" y="5">E</text><text x="-80" y="5">W</text></g></g>';
+    // bảng quy đổi điểm ở góc trên trái: hai cột, chữ to để đọc được cả trên màn hình laptop. Toạ độ tính sẵn, không dùng transform/opacity
+    let plaque = '<rect x="22" y="22" width="262" height="140" rx="7" fill="#f2e4c1" fill-opacity=".9" stroke="#4f3318" stroke-width="2.4"/>' +
+      '<rect x="28" y="28" width="250" height="128" rx="4" fill="none" stroke="#8c6732" stroke-width="1.2"/><path d="M153 38V146" stroke="#8c6732" stroke-width="1.2"/>';
+    [[1, 1], [2, 2], [3, 4], [4, 7], [6, 15], [8, 21]].forEach(function (r, i) {
+      const x = i < 3 ? 40 : 163, y = 52 + (i % 3) * 38, w = 9;
+      for (let k = 0; k < r[0]; k++) plaque += '<rect x="' + (x + (k % 4) * (w + 2)) + '" y="' + (y - (r[0] > 4 ? 9 : 4) + (k > 3 ? 11 : 0)) + '" width="' + w + '" height="8" rx="1.5" fill="#6d4722"/>';
+      plaque += '<text x="' + (i < 3 ? 144 : 270) + '" y="' + (y + 9) + '" text-anchor="end" font-family="Rokkitt,Georgia,serif" font-weight="800" font-size="29" fill="#2f1c0d">' + r[1] + '</text>';
+    });
+    // vài bóng tàu hơi nước cổ nhỏ ngoài khơi
+    const ship = function (x, y, s) {
+      return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')" fill="#3c2817" opacity=".42">' +
+        '<path d="M-18 4H18L13 10H-14Z"/><rect x="-8" y="-3" width="14" height="7" rx="1"/>' +
+        '<rect x="-5" y="-10" width="3.5" height="7"/><rect x="1" y="-9" width="3.5" height="6"/>' +
+        '<path d="M-3 -12Q2 -17 9 -15Q15 -14 20 -18" fill="none" stroke="#3c2817" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>' +
+        '<path d="M-24 12Q-12 9 0 12Q12 15 24 12" fill="none" stroke="#3c2817" stroke-width="1.1"/></g>';
+    };
+    // phần trang trí gói thành một ảnh: Chrome chỉ phải giữ một mảnh thay vì từng nét (xem "Bẫy đã gặp" trong CLAUDE.md)
+    const pic = '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">' + grid + rose + ship(195, 425, 0.95) + ship(552, 956, 0.8) + ship(248, 1020, 0.78) + '</svg>';
+    return '<g id="mapDecor" pointer-events="none"><image href="data:image/svg+xml,' + encodeURIComponent(pic) + '" width="1600" height="1100"/>' + plaque + '</g>';
   };
 
   /* ---------- quân trên bản đồ (toạ độ 1600x1100) ---------- */
