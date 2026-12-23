@@ -16,7 +16,7 @@ Sao chép khung từ game gần giống nhất (`loveletter` cho game bài ít l
 ```
 games/<id>/index.html   khung trang: #boot (màn chờ), header .top (#bResult, #bGuide, #bSnd, #bQuit; nút chỉ có biểu tượng `data-ic`), vùng chơi, #ov, #fx
                         + đoạn script báo lỗi tải file ở đầu <head> (chép từ game khác)
-                        + <script> theo đúng thứ tự: ../../shared/lang.js, ../../shared/en.js, en.js, ../../shared/common.js, rồi art.js, engine.js, ui.js; lang.css sau style.css
+                        + <script> theo đúng thứ tự: ../../shared/lang.js, ../../shared/en.js, en.js, ../../shared/common.js (game lá bài thêm ../../shared/cards.js), rồi art.js, engine.js, ui.js; lang.css sau style.css
 games/<id>/en.js        bản tiếng Anh: tr.add({ 'chữ Việt': 'English' })
 games/<id>/engine.js    theo skill board-game-engine; xuất một biến toàn cục (vd. g.XY)
 games/<id>/ui.js        theo skill game-ui; cuối file: window.<ID>UI = { state, busy, newGame } và Common.launch([...ảnh], start)

@@ -28,6 +28,9 @@ description: Sửa giao diện, hoạt ảnh, bố cục điện thoại/máy t�
 `Common.glide(sel, key, draw)` hoạt ảnh FLIP khi vẽ lại · `Common.openGuide({title,pages})` hướng dẫn nhiều trang ·
 `Common.store.get/set` lưu lựa chọn · `Common.pause(ms)` · `Common.fx.calm()` true khi tắt hoạt ảnh (`?fast` hoặc giảm chuyển động).
 
+## Common.cards (shared/cards.js) — riêng cho game lá bài
+`const T = Common.cards({ card: A.card, hold, pace })` cho Thư Tình, Phố Geisha: `T.fly(lá, từ, tới, {downFrom, downTo, dur, lift, rot, sfx, keep})` · `T.showOv(html, {ms, hold, keep})` · `T.rectOf(khoá)`, `T.deckRect()`, `T.unhold(khoá)` · `T.wait(ms)`, `T.toast(chữ)` · `T.confetti([biểu tượng])` · `T.clear()` khi đổi ván. Lá trên tay tự nghiêng theo chuột. Sửa ở đây là đổi cả hai game.
+
 ## Bàn 3D của Tàu Xuyên Âu
 - `#boardWrap` có `transform: perspective(p) rotateX(th) scale(k)` (hàm `apply3D`, nút `#b3d`, lưu `ttr-3d`).
 - Chuột ↔ bản đồ: luôn dùng `toMap(x, y)` / `toScreen(mx, my)` (phép chiếu ngược tự tính). `getScreenCTM` sai khi bàn nghiêng.

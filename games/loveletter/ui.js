@@ -3,13 +3,12 @@
   'use strict';
   const $ = Common.$, A = LLArt;
   let NM = [tr('Bạn'), tr('Máy')], players = +Common.store.get('ll-players', 2) || 2, tsel = -1;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const FAST = /[?&]fast/.test(location.search);
-  const SPEED = FAST ? 0.012 : reduce ? 0.2 : Common.slow;
-  const wait = function (ms) { return new Promise(function (r) { setTimeout(r, Math.max(1, ms * SPEED)); }); };
   let note = '', pace = 1, recap = [], decided = ''; // decided: vì sao người bị loại gần nhất bị loại, đọc ở màn hết vòng
   let G = null, busy = false, sel = -1, epoch = 0, level = Common.store.get('ll-level', 'medium'), prevTok = [0, 0];
   const hold = new Set();
+  const T = Common.cards({ card: A.card, hold: hold, pace: function () { return pace; } });
+  const wait = T.wait, toast = T.toast, rectOf = T.rectOf, unhold = T.unhold, deckRect = T.deckRect, fly = T.fly;
+  const showOv = function (html, o) { return T.showOv(tr.log(html), o); };
   const nm = function (v) { return LL.NAMES[v]; };
   const calm = Common.fx.calm;
   let guarded = []; // ai đang được Cô hầu bảo vệ ở lần vẽ trước, để biết lúc nào vòng khiên vỡ
@@ -185,53 +184,6 @@
   }
 
   /* ---------- hiệu ứng ---------- */
-  function toast(m) { Common.toast(m, 2300); }
-  function rectOf(k) {
-    const e = document.querySelector('[data-k="' + k + '"]');
-    if (!e) return null;
-    return Common.box(e.querySelector('.lc') || e);
-  }
-  function unhold(k) { hold.delete(k); const e = document.querySelector('[data-k="' + k + '"]'); if (e) { e.classList.remove('hold'); e.classList.add('fresh'); } }
-  function fly(v, from, to, o) {
-    o = o || {};
-    return new Promise(function (res) {
-      if (!from || !to || SPEED < 0.05) { res(); return; }
-      const w = document.createElement('div');
-      w.className = 'fly'; w.style.left = to.left + 'px'; w.style.top = to.top + 'px';
-      w.innerHTML = A.card(v, { down: false });
-      const lc = w.firstChild; lc.style.setProperty('--cw', to.width + 'px');
-      $('#fx').appendChild(w);
-      const inn = lc.querySelector('.lc-in'), dur = (o.dur || 640) * SPEED * pace;
-      const dx = from.left + from.width / 2 - to.left - to.width / 2, dy = from.top + from.height / 2 - to.top - to.height / 2, s = from.width / to.width, ra = from.rot || 0, rb = to.rot || 0, lift = o.lift != null ? o.lift : -40, r0 = o.rot || 0;
-      const mx = dx * 0.5, my = dy * 0.5 + lift;
-      const a = w.animate([
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + s + ') rotate(' + (ra + r0) + 'deg)' },
-        { transform: 'translate(' + mx + 'px,' + my + 'px) scale(' + ((s + 1) / 2 * 1.07) + ') rotate(' + ((ra + rb) / 2 + r0 * 0.3 - 4) + 'deg)', offset: 0.45 },
-        { transform: 'translate(0,0) scale(1) rotate(' + rb + 'deg)' }
-      ], { duration: dur, easing: 'cubic-bezier(.42,.05,.25,1)' });
-      inn.animate([{ transform: 'rotateY(' + (o.downFrom ? 180 : 0) + 'deg)' }, { transform: 'rotateY(' + (o.downFrom ? 180 : 0) + 'deg)', offset: 0.18 }, { transform: 'rotateY(' + (o.downTo ? 180 : 0) + 'deg)', offset: 0.78 }, { transform: 'rotateY(' + (o.downTo ? 180 : 0) + 'deg)' }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
-      Common.sfx(o.sfx || 'deal');
-      if (o.downFrom !== o.downTo) setTimeout(function () { Common.sfx('flip'); }, dur * 0.45);
-      let done = false;
-      const fin = function () { if (done) return; done = true; if (!o.keep) w.remove(); res(w); };
-      a.onfinish = fin; setTimeout(fin, dur + 150);
-    });
-  }
-  function deckRect() { return Common.box(document.querySelector('#deck .lc')); }
-  function showOv(html, o) {
-    o = o || {};
-    return new Promise(function (res) {
-      const ov = $('#ov'); let done = false, t = null;
-      ov.innerHTML = '<div class="ov-box" role="dialog" aria-live="polite">' + tr.log(html) + '</div>';
-      ov.hidden = false;
-      const fin = function () { if (done) return; done = true; clearTimeout(t); ov.hidden = true; ov.innerHTML = ''; ov.onclick = null; res(); };
-      ov._fin = fin;
-      requestAnimationFrame(function () { requestAnimationFrame(function () { ov.querySelectorAll('.lc.flipin').forEach(function (c) { setTimeout(function () { c.classList.remove('down'); Common.sfx('flip'); }, 120 * SPEED); }); }); });
-      if (o.ms) t = setTimeout(fin, Math.max(20, o.ms * SPEED * pace));
-      else if (SPEED < 0.05 && !o.keep) t = setTimeout(fin, 40);
-      ov.onclick = function (e) { if (o.hold ? e.target.closest('[data-ok]') : true) fin(); };
-    });
-  }
   const cardFig = function (v, cap, cls) { return '<figure class="' + (cls || '') + '">' + A.card(v, { down: true, cls: 'flipin xl' }) + (cap ? '<figcaption>' + cap + '</figcaption>' : '') + '</figure>'; };
 
   /* hiệu ứng riêng của từng lá khi đánh ra */
@@ -492,19 +444,10 @@
     if (over) html += '<p class="win-t" style="margin-top:12px">' + (champs.length > 1 ? champs.map(function (p) { return NM[p]; }).join(tr(' và ')) + tr(' cùng đủ tim nên cùng thắng!') : G.winner === 0 ? tr('Bạn đã gửi thư tình thành công!') : NM[G.winner] + tr(' giành được trái tim Công chúa.')) + tr('</p><div class="row2"><button type="button" class="cbtn" data-ok data-act="new">Chơi ván mới</button><button type="button" class="cbtn line" data-ok data-act="lobby">Đổi cấp độ, số người</button><button type="button" class="cbtn line" data-ok data-act="close">Xem lại bàn</button></div>');
     else html += tr('<div class="row2"><button type="button" class="cbtn" data-ok data-act="next">Vòng tiếp theo</button></div>');
     if (calm() || (R.winners.length === 1 && R.winners[0] === 0)) Common.sfx(R.winners.length === 1 && R.winners[0] === 0 ? 'win' : 'heart');
-    if (over && G.winner === 0) confetti();
+    if (over && G.winner === 0) T.confetti(['❤', '💌', '✨', '🌹']);
     const closed = showOv(html, { hold: true, keep: true });
     waxSeal(E);
     await closed;
-  }
-  function confetti() {
-    if (SPEED < 0.05) return;
-    for (let i = 0; i < 26; i++) {
-      const s = document.createElement('span');
-      s.className = 'conf'; s.textContent = ['❤', '💌', '✨', '🌹'][i % 4];
-      s.style.left = (Math.random() * 100) + 'vw'; s.style.animationDuration = (2.4 + Math.random() * 2.4) + 's'; s.style.animationDelay = (Math.random() * 0.8) + 's';
-      document.body.appendChild(s); setTimeout(function () { s.remove(); }, 6000);
-    }
   }
   /* ---------- màn bắt đầu, thoát ván ---------- */
   function showLevel() {
@@ -513,8 +456,7 @@
   }
   function toLobby() {
     epoch++; hold.clear(); guarded = []; sel = -1; tsel = -1; aim(-1); busy = false; G = null; note = ''; pace = 1; recap = [];
-    const ov = $('#ov'); if (ov._fin) ov._fin();
-    ov.hidden = true; ov.innerHTML = ''; $('#fx').innerHTML = ''; $('#bResult').hidden = true;
+    T.clear(); $('#bResult').hidden = true;
     Common.setPlaying(false);
     Common.lobby({ title: tr('Thư Tình Hoàng Cung'), level: level, onGuide: function () { openGuide(0); },
       groups: [{ id: 'n', label: tr('Số người chơi'), value: players, choices: [{ v: 2, name: '2' }, { v: 3, name: '3' }, { v: 4, name: '4' }] }],
@@ -526,8 +468,7 @@
   }
   function newGame() {
     epoch++; hold.clear(); guarded = []; aim(-1); busy = false; sel = -1; tsel = -1; note = ''; pace = 1; recap = [];
-    const ov = $('#ov'); if (ov._fin) ov._fin();
-    $('#fx').innerHTML = '';
+    T.clear();
     G = LL.newGame({ level: level, n: players });
     NM = G.names; prevTok = G.names.map(function () { return 0; });
     showLevel(); Common.setPlaying(true);
@@ -603,13 +544,6 @@
       if (E !== epoch) return;
       busy = false; step();
     });
-    document.addEventListener('pointermove', function (e) {
-      const c = e.target.closest && e.target.closest('.hc .lc');
-      if (!c) return;
-      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      c.style.setProperty('--ry', ((x - 0.5) * 14).toFixed(1) + 'deg'); c.style.setProperty('--rx', ((0.5 - y) * 12).toFixed(1) + 'deg'); c.style.setProperty('--mx', (x * 100).toFixed(0) + '%');
-    });
-    document.addEventListener('pointerout', function (e) { const c = e.target.closest && e.target.closest('.hc .lc'); if (c) { c.style.removeProperty('--ry'); c.style.removeProperty('--rx'); } });
     $('#bGuide').onclick = function () { openGuide(0); };
     // hết ván và đã bấm "Xem lại bàn": mở lại bảng kết quả
     $('#bResult').onclick = function () { if (G && G.phase === 'gameEnd' && $('#ov').hidden) showRoundEnd(); };

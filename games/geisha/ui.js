@@ -2,15 +2,13 @@
 (function () {
   'use strict';
   const $ = Common.$, A = HKArt, NM = [tr('Bạn'), tr('Máy')];
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const FAST = /[?&]fast/.test(location.search);
-  const SPEED = FAST ? 0.012 : reduce ? 0.2 : Common.slow;
-  const wait = function (ms) { return new Promise(function (r) { setTimeout(r, Math.max(1, ms * SPEED)); }); };
   const GROUPS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
-  let note = '', pace = 1, recap = '';
+  let note = '', recap = '';
   let G = null, busy = false, mode = null, epoch = 0, level = Common.store.get('hk-level', 'medium'), revealed = false, aiPick = null;
   let shownFav = [-1, -1, -1, -1, -1, -1, -1];
   const hold = new Set();
+  const T = Common.cards({ card: A.card, hold: hold });
+  const wait = T.wait, toast = T.toast, rectOf = T.rectOf, unhold = T.unhold, deckRect = T.deckRect, fly = T.fly, showOv = T.showOv;
   // dấu son vừa đóng: khoá "người-hành động" và lúc đóng. Mỗi lần vẽ lại bàn, hoạt ảnh chạy tiếp từ chỗ dở nhờ độ trễ âm
   let stamp = { k: '', at: 0 }, showActs = false;
   const seal = function (p, i, txt) { const e = stamp.k === p + '-' + i ? Math.round(performance.now() - stamp.at) : 9999; return '<i class="hanko" aria-hidden="true" style="--e:-' + e + 'ms">' + txt + '</i>'; };
@@ -181,55 +179,13 @@
   }
 
   /* ---------- hiệu ứng ---------- */
-  function toast(m) { Common.toast(m, 2300); }
-  function rectOf(k) { const e = document.querySelector('[data-k="' + k + '"]'); return e ? Common.box(e.querySelector('.lc') || e) : null; }
-  function unhold(k) { hold.delete(k); const e = document.querySelector('[data-k="' + k + '"]'); if (e) { e.classList.remove('hold'); e.classList.add('fresh'); } }
-  function deckRect() { return Common.box(document.querySelector('#deck .lc')); }
-  function fly(t, from, to, o) {
-    o = o || {};
-    return new Promise(function (res) {
-      if (!from || !to || SPEED < 0.05) { res(); return; }
-      const w = document.createElement('div');
-      w.className = 'fly'; w.style.left = to.left + 'px'; w.style.top = to.top + 'px';
-      w.innerHTML = A.card(t, { down: false });
-      const lc = w.firstChild; lc.style.setProperty('--cw', to.width + 'px');
-      $('#fx').appendChild(w);
-      const inn = lc.querySelector('.lc-in'), dur = (o.dur || 600) * SPEED;
-      const dx = from.left + from.width / 2 - to.left - to.width / 2, dy = from.top + from.height / 2 - to.top - to.height / 2, s = from.width / to.width, ra = from.rot || 0, rb = to.rot || 0, lift = o.lift != null ? o.lift : -36, r0 = o.rot || 0;
-      const a = w.animate([
-        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + s + ') rotate(' + (ra + r0) + 'deg)' },
-        { transform: 'translate(' + (dx * 0.5) + 'px,' + (dy * 0.5 + lift) + 'px) scale(' + ((s + 1) / 2 * 1.07) + ') rotate(' + ((ra + rb) / 2 + r0 * 0.3 - 4) + 'deg)', offset: 0.45 },
-        { transform: 'translate(0,0) scale(1) rotate(' + rb + 'deg)' }
-      ], { duration: dur, easing: 'cubic-bezier(.42,.05,.25,1)' });
-      const f0 = o.downFrom ? 180 : 0, f1 = o.downTo ? 180 : 0;
-      inn.animate([{ transform: 'rotateY(' + f0 + 'deg)' }, { transform: 'rotateY(' + f0 + 'deg)', offset: 0.18 }, { transform: 'rotateY(' + f1 + 'deg)', offset: 0.78 }, { transform: 'rotateY(' + f1 + 'deg)' }], { duration: dur, easing: 'ease-in-out', fill: 'forwards' });
-      Common.sfx(o.sfx || 'deal');
-      if (f0 !== f1) setTimeout(function () { Common.sfx('flip'); }, dur * 0.45);
-      const fin = function () { w.remove(); res(); };
-      a.onfinish = fin; setTimeout(fin, dur + 150);
-    });
-  }
-  function showOv(html, o) {
-    o = o || {};
-    return new Promise(function (res) {
-      const ov = $('#ov'); let done = false, t = null;
-      ov.innerHTML = '<div class="ov-box" role="dialog" aria-live="polite">' + html + '</div>';
-      ov.hidden = false;
-      const fin = function () { if (done) return; done = true; clearTimeout(t); ov.hidden = true; ov.innerHTML = ''; ov.onclick = null; res(); };
-      ov._fin = fin;
-      requestAnimationFrame(function () { requestAnimationFrame(function () { ov.querySelectorAll('.lc.flipin').forEach(function (c) { setTimeout(function () { c.classList.remove('down'); Common.sfx('flip'); }, 150 * SPEED); }); }); });
-      if (o.ms) t = setTimeout(fin, Math.max(20, o.ms * SPEED * pace));
-      else if (SPEED < 0.05 && !o.keep) t = setTimeout(fin, 40);
-      ov.onclick = function (e) { if (o.hold ? e.target.closest('[data-ok]') : true) fin(); };
-    });
-  }
   async function runFlights(jobs, E) {
     jobs.forEach(function (j) { hold.add(j.key); });
     render();
     const ps = [];
     for (let i = 0; i < jobs.length; i++) {
       const j = jobs[i];
-      ps.push(fly(j.t, j.from, rectOf(j.key), { downFrom: j.df, downTo: j.dt, rot: i % 2 ? 5 : -5, sfx: j.sfx }).then((function (k) { return function () { unhold(k); }; })(j.key)));
+      ps.push(fly(j.t, j.from, rectOf(j.key), { downFrom: j.df, downTo: j.dt, dur: 600, lift: -36, rot: i % 2 ? 5 : -5, sfx: j.sfx }).then((function (k) { return function () { unhold(k); }; })(j.key)));
       await wait(150);
     }
     await Promise.all(ps);
@@ -327,7 +283,7 @@
   // máy chọn quà của bạn: nghĩ, chỉ ra lá đã chọn, rồi mới chia
   async function aiRespondFlow() {
     const E = epoch, gift = G.pend.kind === 'gift';
-    busy = true; pace = 1.2; render();
+    busy = true; render();
     tell(tr('Máy đang xem và chọn ') + (gift ? tr('1 lá') : tr('1 cặp')) + tr(' bạn đưa ra…'));
     await Common.pause(1400); if (E !== epoch) return;
     const ch = HK.aiRespond(G, 1);
@@ -340,11 +296,11 @@
     await doRespond(ch); if (E !== epoch) return;
     busy = true; tell(msg);
     await Common.pause(1200); if (E !== epoch) return;
-    recap = msg; note = ''; pace = 1;
+    recap = msg; note = '';
   }
   async function aiTurn() {
     const E = epoch;
-    busy = true; pace = 1.2; render();
+    busy = true; render();
     if (G.step === 'draw') {
       tell(tr('Máy đến lượt, đang rút 1 lá…'));
       await Common.pause(900); if (E !== epoch) return;
@@ -365,7 +321,7 @@
       await Common.pause(2000); if (E !== epoch) return;
       busy = false;
     }
-    note = ''; pace = 1;
+    note = '';
   }
   async function drawClick() {
     if (busy || !G || G.phase !== 'play') return;
@@ -470,25 +426,15 @@
     if (over) {
       const w = G.winner, why = t.geishas[w] >= 4 && t.charm[w] >= 11 ? tr('đủ 4 Geisha và 11 điểm Hấp dẫn') : t.geishas[w] >= 4 ? tr('đủ 4 Geisha ủng hộ') : tr('đạt 11 điểm Hấp dẫn');
       html += '<p class="win-t">' + (w === 0 ? tr('Bạn thắng!') : tr('Máy thắng!')) + '</p><p>' + NM[w] + ' ' + why + tr('.</p><div class="row2"><button type="button" class="cbtn" data-ok data-act="new">Chơi ván mới</button><button type="button" class="cbtn line" data-ok data-act="lobby">Đổi cấp độ</button><button type="button" class="cbtn line" data-ok data-act="close">Xem lại bàn</button></div>');
-      Common.sfx(w === 0 ? 'win' : 'out'); if (w === 0) confetti();
+      Common.sfx(w === 0 ? 'win' : 'out'); if (w === 0) T.confetti(['🌸', '🎎', '✨', '💮']);
     } else html += tr('<p>Chưa ai đủ 4 Geisha hoặc 11 điểm Hấp dẫn. Dấu ủng hộ được giữ nguyên cho vòng sau.</p><div class="row2"><button type="button" class="cbtn" data-ok data-act="next">Vòng tiếp theo</button></div>');
     await showOv(html, { hold: true, keep: true });
-  }
-  function confetti() {
-    if (SPEED < 0.05) return;
-    for (let i = 0; i < 26; i++) {
-      const s = document.createElement('span');
-      s.className = 'conf'; s.textContent = ['🌸', '🎎', '✨', '💮'][i % 4];
-      s.style.left = (Math.random() * 100) + 'vw'; s.style.animationDuration = (2.4 + Math.random() * 2.4) + 's'; s.style.animationDelay = (Math.random() * 0.8) + 's';
-      document.body.appendChild(s); setTimeout(function () { s.remove(); }, 6000);
-    }
   }
   /* ---------- màn bắt đầu, thoát ván ---------- */
   function showLevel() { $('#lvChip').textContent = Common.levelName(level); $('#lvNote').textContent = Common.levelNote(level) + tr(' Muốn đổi cấp độ, hãy thoát ván rồi bắt đầu ván mới.'); }
   function toLobby() {
-    epoch++; hold.clear(); stage(''); showActs = false; busy = false; G = null; note = ''; pace = 1; recap = '';
-    const ov = $('#ov'); if (ov._fin) ov._fin();
-    ov.hidden = true; ov.innerHTML = ''; $('#fx').innerHTML = ''; $('#bResult').hidden = true;
+    epoch++; hold.clear(); stage(''); showActs = false; busy = false; G = null; note = ''; recap = '';
+    T.clear(); $('#bResult').hidden = true;
     Common.setPlaying(false);
     Common.lobby({ title: tr('Phố Geisha'), level: level, onGuide: function () { openGuide(0); },
       onStart: function (v) { level = v.level; Common.store.set('hk-level', level); newGame(); } });
@@ -498,10 +444,9 @@
     Common.goHome();
   }
   function newGame() {
-    epoch++; hold.clear(); stage(''); showActs = false; busy = false; mode = null; aiPick = null; revealed = false; note = ''; pace = 1; recap = '';
+    epoch++; hold.clear(); stage(''); showActs = false; busy = false; mode = null; aiPick = null; revealed = false; note = ''; recap = '';
     shownFav = [-1, -1, -1, -1, -1, -1, -1];
-    const ov = $('#ov'); if (ov._fin) ov._fin();
-    $('#fx').innerHTML = '';
+    T.clear();
     G = HK.newGame({ level: level });
     showLevel(); Common.setPlaying(true);
     dealIntro();
@@ -562,13 +507,6 @@
       else if (k === 'cancel') { mode = null; render(); }
       else if (k === 'pair') { mode.pair = (mode.pair + 1) % 3; render(); }
     });
-    document.addEventListener('pointermove', function (e) {
-      const c = e.target.closest && e.target.closest('.hc .lc');
-      if (!c) return;
-      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      c.style.setProperty('--ry', ((x - 0.5) * 14).toFixed(1) + 'deg'); c.style.setProperty('--rx', ((0.5 - y) * 12).toFixed(1) + 'deg'); c.style.setProperty('--mx', (x * 100).toFixed(0) + '%');
-    });
-    document.addEventListener('pointerout', function (e) { const c = e.target.closest && e.target.closest('.hc .lc'); if (c) { c.style.removeProperty('--ry'); c.style.removeProperty('--rx'); } });
     $('#bGuide').onclick = function () { openGuide(0); };
     $('#bResult').onclick = function () { if (G && G.phase === 'gameEnd' && $('#ov').hidden) { busy = true; showEnd(); } };
     $('#bQuit').onclick = askQuit;

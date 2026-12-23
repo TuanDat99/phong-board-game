@@ -152,7 +152,6 @@
       else if (name === 'shatter') [0, 1, 2, 3, 4].forEach(function (i) { tone(a, 2400 - i * 260 + Math.random() * 200, i * 0.035, 0.22, 0.05); });
     } catch (e) { /* âm thanh không bắt buộc */ }
   };
-  C.isMuted = function () { return muted; };
   C.setMuted = function (m) { muted = !!m; C.store.set('hub-muted', muted); };
   C.soundButton = function (btn) {
     const upd = function () { btn.innerHTML = C.icon(muted ? 'mute' : 'sound'); btn.classList.add('sq'); btn.setAttribute('aria-pressed', String(!muted)); btn.title = tr('Âm thanh: ') + (muted ? tr('tắt') : tr('bật')); btn.setAttribute('aria-label', btn.title); };
@@ -377,7 +376,6 @@
     syncMusic();
     try { if (g.parent && g.parent !== g) g.parent.postMessage({ hub: 'state', game: location.pathname.split('/').pop(), playing: playing }, '*'); } catch (e) { /* bỏ qua */ }
   };
-  C.isPlaying = function () { return playing; };
   g.addEventListener('beforeunload', function (e) { if (playing && !/[?&]fast/.test(location.search)) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------- màn bắt đầu: chọn cấp độ rồi mới chơi ---------- */

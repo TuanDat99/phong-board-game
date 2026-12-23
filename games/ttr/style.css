@@ -326,7 +326,6 @@ body{background:radial-gradient(ellipse at 50% 42%,rgba(255,214,140,.2),transpar
 @keyframes shim{from{transform:translateX(-45%)}to{transform:translateX(45%)}}
 /* vé trên máy tính: tên hai thành phố xuống dòng thay vì bị cắt mất chỗ đến; thanh đầu đủ chỗ cho dòng nhắc lượt */
 @media (min-width:700px) and (min-aspect-ratio:1/1){#tickets li{font-size:11.5px;line-height:1.15}#tickets li span{white-space:normal;overflow:visible}}
-@media (min-width:700px) and (min-aspect-ratio:1/1) and (max-width:1480px){.ctrls .lbl{display:none}}
 @media (min-width:700px) and (min-aspect-ratio:1/1) and (max-width:1080px){#tickets li{font-size:10px}}
 
 /* ===== tuyến đã xây: dải sáng theo màu người chơi nằm dưới đoàn tàu (3 nét chồng thay cho bóng mờ để bàn 3D không giật) ===== */

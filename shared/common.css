@@ -47,7 +47,6 @@ button:disabled{cursor:not-allowed}
 .fig{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:center;background:var(--page);border:1px dashed var(--line);border-radius:14px;padding:14px;margin:12px 0}
 .fig figure{margin:0;text-align:center;font-size:12.5px;color:var(--mute);max-width:210px}
 .fig figcaption{margin-top:6px}
-.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 7px;font-size:13px;background:var(--page)}
 .pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:700;background:var(--brand);color:#fff}
 @media (max-width:760px){
   .gd-body{flex-direction:column}
@@ -72,7 +71,6 @@ button:disabled{cursor:not-allowed}
 .lby{position:fixed;inset:0;z-index:48;display:flex;overflow:auto;padding:14px;background:radial-gradient(ellipse at top,rgba(60,34,22,.93),rgba(14,8,6,.96))}
 .lby-box{margin:auto;width:min(640px,100%);background:linear-gradient(170deg,#fbf3dd,#efdfb9);color:#2b1c12;border:3px solid #b88a34;border-radius:18px;box-shadow:inset 0 0 0 4px #fbf3dd,inset 0 0 0 5px #b88a34,0 24px 60px rgba(0,0,0,.6);padding:20px 22px}
 .lby-box h2{margin:0;text-align:center;font:700 27px/1.2 var(--disp);color:#6e2316}
-.lby-sub{margin:4px 0 10px;text-align:center;font-size:13.5px;color:#6b5440}
 .lby-g{border:0;margin:10px 0 0;padding:0;min-width:0}
 .lby-g legend{font:700 12px "Be Vietnam Pro",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8a6420;padding:0;margin-bottom:5px}
 .lby-ch{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px}
@@ -81,7 +79,6 @@ button:disabled{cursor:not-allowed}
 .lby-ch button.on{border-color:#8e2b1a;background:#8e2b1a;color:#fff;box-shadow:0 3px 10px rgba(110,35,22,.4)}
 .lby-ch button.on small{color:#ffe7c4}
 .lby-ch .sw{width:26px;height:26px;border-radius:50%;background:var(--sw);border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-.lby-warn{margin:12px 0 0;text-align:center;font-size:12.5px;color:#7a3a22}
 .lby-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .lby .cbtn{background:#8e2b1a;border-color:#8e2b1a;color:#fff}
 .lby .cbtn.line{background:transparent;color:#6e2316;border-color:#b88a34}
@@ -104,7 +101,7 @@ button:disabled{cursor:not-allowed}
   .top h1 .lg,.top .lockchip{display:none}
   .ctrls{gap:5px!important;flex-wrap:nowrap!important;margin-left:auto}
   .ctrls .cbtn{padding:6px 9px!important;font-size:13px!important}
-  .ctrls .cbtn span,.ctrls .lbl{display:none}
+  .ctrls .cbtn span{display:none}
 }
 .gd-page table.gtb.lim{border-collapse:collapse;width:100%;margin:8px 0;font-size:14px}
 .gd-page table.gtb.lim th,.gd-page table.gtb.lim td{border:1px solid rgba(140,120,100,.45);padding:5px 10px;text-align:left;vertical-align:top}
@@ -183,7 +180,6 @@ svg.ic{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-w
 .lby-hero{margin:0 -24px;padding:74px 24px 16px;background-position:50% 42%;background-size:cover;position:relative;isolation:isolate}
 .lby-hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(20,10,8,.05) 10%,rgba(20,10,8,.78))}
 .lby-box .lby-hero h2{text-align:left;font-size:34px;line-height:1.1;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.5)}
-.lby-hero .lby-sub{margin:4px 0 0;text-align:left;color:rgba(255,248,235,.9);font-size:14px}
 .lby-g{margin-top:16px}
 .lby-g legend{margin-bottom:7px;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:#5b4a3c}
 .lby-ch{gap:8px}
@@ -192,7 +188,6 @@ svg.ic{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-w
 .lby-ch button b{font-size:14px;font-weight:600}
 .lby-ch button.on{border-color:var(--acc);background:var(--acc);box-shadow:none}
 .lby-ch button.on small{color:rgba(255,255,255,.82)}
-.lby-warn{margin-top:14px;color:#8a7a69}
 .lby-row{margin-top:12px}
 .lby .cbtn,.cf .cbtn{height:46px;padding:0 20px;border-radius:13px;background:var(--acc);border-color:var(--acc)}
 .lby .lby-go{padding:0 36px;font-size:16px}

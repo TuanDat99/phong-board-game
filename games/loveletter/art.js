@@ -59,6 +59,4 @@
       '<div class="lc-fx"><span>' + SHORT[v] + '</span></div>' + uniq(FRAME, ['llg']) + '</div>' : '<div class="lc-face lc-blank"></div>';
     return '<div class="lc' + (opts.down ? ' down' : '') + (opts.cls ? ' ' + opts.cls : '') + '"' + (v ? ' data-v="' + v + '"' : '') + '><div class="lc-in">' + face + '<div class="lc-back">' + A.backSvg() + '</div></div></div>';
   };
-  // Thẻ thu nhỏ cho bảng tra cứu và hướng dẫn
-  A.mini = function (v) { return A.card(v, { cls: 'sm' }); };
 })(window);

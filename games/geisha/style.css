@@ -37,7 +37,6 @@ body{background:radial-gradient(1200px 760px at 50% -10%,#2a4a86 0%,#122347 55%,
 .slotbox .cs .lc+.lc{margin-left:-14px}
 .slotbox .empty{width:44px;height:66px;border:2px dashed rgba(174,187,217,.35);border-radius:6px}
 .slotbox .lc.peek .lc-face{outline:2px dashed var(--hint);outline-offset:-3px}
-.slotbox .lc.dim{opacity:.55}
 .atok{display:flex;gap:4px}
 .atok span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:#1c3466;border:1.5px solid var(--hint)}
 .atok span.used{filter:grayscale(1);opacity:.35;border-color:#667}
@@ -139,12 +138,6 @@ button.oc:hover,button.grp:hover{border-color:var(--hint);transform:translateY(-
 .hc:hover .hk-face::after{opacity:1}
 .hk-blank{background:#d8c9a8}
 .hk-val{position:absolute;left:calc(var(--cw)*.05);top:calc(var(--cw)*.05);width:calc(var(--cw)*.24);height:calc(var(--cw)*.24);border-radius:50%;background:var(--ac);color:#fff;border:calc(var(--cw)*.02) solid #fff;font:800 calc(var(--cw)*.17)/1 "Be Vietnam Pro",sans-serif;display:grid;place-items:center;z-index:2}
-.hk-ic{margin-top:calc(var(--cw)*.12);width:70%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--ac) 22%,#fff);display:grid;place-items:center;border:calc(var(--cw)*.015) solid var(--ac)}
-.hk-ic svg{width:78%;height:78%}
-.hk-nm{font:700 calc(var(--cw)*.115)/1.1 "Be Vietnam Pro",sans-serif;text-align:center;color:var(--dk)}
-.hk-gn{font:700 calc(var(--cw)*.1)/1 "Be Vietnam Pro",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--ac);border-radius:999px;padding:calc(var(--cw)*.02) calc(var(--cw)*.1);margin-bottom:calc(var(--cw)*.01)}
-.lc.sm .hk-nm,.lc.tiny .hk-nm,.lc.tiny .hk-gn{display:none}
-.lc.tiny .hk-ic{width:78%;margin-top:calc(var(--cw)*.22)}
 .lc.tiny .hk-val{width:calc(var(--cw)*.32);height:calc(var(--cw)*.32);font-size:calc(var(--cw)*.24)}
 .chr{display:flex;gap:14px;align-items:flex-start;margin:12px 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .chr:last-child{border:0}
@@ -178,9 +171,7 @@ button.oc:hover,button.grp:hover{border-color:var(--hint);transform:translateY(-
 
 /* thẻ vật phẩm: tranh phủ kín thẻ */
 .hk-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hk-cap{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:calc(var(--cw)*.025);padding:calc(var(--cw)*.09) 2px calc(var(--cw)*.04);background:linear-gradient(transparent,rgba(255,250,238,.95) 36%)}
 .hk-face .hk-val{z-index:2}
-.lc.tiny .hk-cap{display:none}
 
 /* Nhật Bản cổ kiểu tranh khắc gỗ làm nền, bàn chơi trong suốt một phần */
 body{background:linear-gradient(rgba(10,14,40,.3),rgba(8,10,28,.6)),url(../../assets/art/pho.jpg) center 40%/cover fixed,#10122c}
