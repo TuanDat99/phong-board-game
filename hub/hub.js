@@ -2,12 +2,12 @@
 (function () {
   'use strict';
   const $ = function (s, r) { return (r || document).querySelector(s); };
-  // art: cảnh nền của thẻ; box: tranh in trên mặt hộp; bt: tên in trên hộp (chỗ xuống dòng)
+  // art: cảnh nền của thẻ; box: tranh in trên mặt hộp; bt: tên in trên hộp (chỗ xuống dòng); era: nhãn chủ đề góc tranh
   const GAMES = [
-    { id: 'ttr', file: 'games/ttr/index.html', name: tr('Tàu Xuyên Âu'), sub: tr('Xây đường sắt, kiểu Ticket to Ride Europe'), art: 'assets/art/eu.jpg', box: 'assets/art/box-ttr.jpg', bt: tr('Tàu<br>Xuyên Âu'), n: '2–5', min: '20–45', lv: tr('Vừa sức') },
-    { id: 'loveletter', file: 'games/loveletter/index.html', name: tr('Thư Tình Hoàng Cung'), sub: tr('Đoán bài và đánh lừa, kiểu Love Letter'), art: 'assets/art/ll-bg.jpg', box: 'assets/art/box-ll.jpg', bt: tr('Thư Tình<br>Hoàng Cung'), n: '2–4', min: '5–15', lv: tr('Dễ học') },
-    { id: 'geisha', file: 'games/geisha/index.html', name: tr('Phố Geisha'), sub: tr('Lấy lòng Geisha, kiểu Hanamikoji'), art: 'assets/art/pho.jpg', box: 'assets/art/hk3.jpg', bt: tr('Phố<br>Geisha'), n: '2', min: '10–15', lv: tr('Dễ học') },
-    { id: 'saigon', file: 'games/saigon/index.html', name: 'SaiGonMonopoly', sub: tr('Mua phố, xây nhà, kiểu cờ tỷ phú'), art: 'assets/art/sg-poster.jpg', box: 'assets/art/sg-card0.jpg', bt: 'SaiGon<br>Monopoly', n: '2–4', min: '25–60', lv: tr('Vừa sức') }
+    { id: 'ttr', file: 'games/ttr/index.html', name: tr('Tàu Xuyên Âu'), sub: tr('Xây đường sắt, kiểu Ticket to Ride Europe'), art: 'assets/art/eu.jpg', box: 'assets/art/box-ttr.jpg', bt: tr('Tàu<br>Xuyên Âu'), era: tr('Châu Âu · 3D'), n: '2–5', min: '20–45', lv: tr('Vừa sức') },
+    { id: 'loveletter', file: 'games/loveletter/index.html', name: tr('Thư Tình Hoàng Cung'), sub: tr('Đoán bài và đánh lừa, kiểu Love Letter'), art: 'assets/art/ll-bg.jpg', box: 'assets/art/box-ll.jpg', bt: tr('Thư Tình<br>Hoàng Cung'), era: tr('Hoàng cung'), n: '2–4', min: '5–15', lv: tr('Dễ học', 'hub-easy') },
+    { id: 'geisha', file: 'games/geisha/index.html', name: tr('Phố Geisha'), sub: tr('Lấy lòng Geisha, kiểu Hanamikoji'), art: 'assets/art/pho.jpg', box: 'assets/art/hk3.jpg', bt: tr('Phố<br>Geisha'), era: tr('Kyoto xưa'), n: '2', min: '10–15', lv: tr('Dễ học', 'hub-easy') },
+    { id: 'saigon', file: 'games/saigon/index.html', name: 'SaiGonMonopoly', sub: tr('Mua phố, xây nhà, kiểu cờ tỷ phú'), art: 'assets/art/sg-poster.jpg', box: 'assets/art/sg-card0.jpg', bt: 'SaiGon<br>Monopoly', era: tr('Sài Gòn 1970 · 3D'), feat: true, n: '2–4', min: '25–60', lv: tr('Vừa sức') }
   ];
   const ic = function (d) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
   const IC = { people: ic('<circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.4-3.6 2.9-5.7 6.2-5.7s5.8 2.1 6.2 5.7M16 4.9a3.4 3.4 0 0 1 0 6.3M18 14.3c1.9.8 3 2.6 3.2 5.2"/>'), clock: ic('<circle cx="12" cy="12" r="8.2"/><path d="M12 7.3V12l3.2 2.2"/>'),
@@ -18,9 +18,10 @@
     $('#grid').innerHTML = GAMES.map(function (g) {
       // hộp game 3D: mặt trước, gáy hộp bên trái, nắp trên
       const box = '<div class="bx"><div class="bf"><img src="' + g.box + '" alt=""><b>' + g.bt + '</b></div><div class="bl"><b>' + g.name + '</b></div><div class="bt"></div></div>';
-      return '<article class="gc gc-' + g.id + '" data-go="' + g.id + '"><div class="pic" aria-hidden="true"><img class="art" src="' + g.art + '" alt="">' + box + '</div><div class="gb"><h2>' + g.name + '</h2><p class="sub">' + g.sub + '</p>' +
-        '<p class="tags"><span title="' + g.n + tr(' người chơi">') + IC.people + g.n + tr(' người</span><span title="Khoảng ') + g.min + tr(' phút">') + IC.clock + g.min + tr(' phút</span><span>') + g.lv + '</span></p>' +
-        '<div class="acts"><button type="button" class="btn" data-go="' + g.id + tr('" aria-label="Chơi ') + g.name + '">' + IC.play + tr('Chơi</button><button type="button" class="btn line rd" data-go="') + g.id + tr('" data-guide="1" aria-label="Hướng dẫn ') + g.name + tr('" title="Hướng dẫn">') + IC.book + '</button></div></div></article>';
+      const badge = '<span class="era' + (g.feat ? ' new' : '') + '">' + (g.feat ? '✦ ' : '') + g.era + '</span>';
+      return '<article class="gc gc-' + g.id + '" data-go="' + g.id + '"><div class="pic" aria-hidden="true"><img class="art" src="' + g.art + '" alt="">' + badge + box + '</div><div class="gb"><h2>' + g.name + '</h2><p class="sub">' + g.sub + '</p>' +
+        '<p class="tags"><span title="' + g.n + tr(' người chơi">') + IC.people + g.n + tr(' người</span><span title="Khoảng ') + g.min + tr(' phút">') + IC.clock + g.min + tr(' phút</span><span class="lv">') + g.lv + '</span></p>' +
+        '<div class="acts"><button type="button" class="btn play" data-go="' + g.id + tr('" aria-label="Chơi ') + g.name + '">' + IC.play + tr('Chơi</button><button type="button" class="btn line rd" data-go="') + g.id + tr('" data-guide="1" aria-label="Hướng dẫn ') + g.name + tr('" title="Hướng dẫn">') + IC.book + '</button></div></div></article>';
     }).join('');
   }
   const gameOf = function (id) { return GAMES.filter(function (x) { return x.id === id; })[0]; };

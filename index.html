@@ -22,8 +22,8 @@
 <meta name="claude:search" content="Bốn board game chơi một mình với máy ngay trên trình duyệt: Tàu Xuyên Âu (xây đường sắt châu Âu, kiểu Ticket to Ride), Thư Tình Hoàng Cung (kiểu Love Letter), Phố Geisha (kiểu Hanamikoji) và SaiGonMonopoly (cờ tỷ phú Sài Gòn xưa). Mỗi game có hướng dẫn từng bước bằng tiếng Việt, thẻ bài có hoạt ảnh và ba mức độ Dễ, Trung bình, Khó.">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <style>
-  :root{--ink:#241d17;--mute:#6b5f54;--page:#f4ede2;--panel:#fffaf1;--line:#e0d4c0;--brand:#7a2e1d;--hint:#f2c651;--hh:56px;color-scheme:light}
-  @media (prefers-color-scheme:dark){:root{--ink:#f3e9da;--mute:#b9a994;--page:#171210;--panel:#241c18;--line:#3b2f27;--brand:#e58a6a;color-scheme:dark}}
+  :root{--ink:#261c15;--mute:#6c5c4d;--page:#efe5d4;--panel:#fffaf0;--line:#decfae;--brand:#7a2e1d;--hint:#e9bc4d;--brass:#b8883a;--hh:58px;color-scheme:light}
+  @media (prefers-color-scheme:dark){:root{--ink:#f5ecdc;--mute:#b9a892;--page:#17110e;--panel:#231a15;--line:#3e3026;--brand:#e58a6a;--hint:#ecc054;--brass:#c99848;color-scheme:dark}}
   html,body{height:100%;margin:0}
   body{background:var(--page);color:var(--ink);font:400 15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;display:flex;flex-direction:column}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -46,8 +46,14 @@
 <main class="mn" id="mn">
   <section class="view home on" id="v-home" aria-label="Trang chủ">
     <div class="wrap">
-      <h1 class="sr">Phòng Board Game: chọn một game để chơi với máy</h1>
-      <div class="grid" id="grid"></div>
+      <div class="hero">
+        <p class="eyebrow"><span aria-hidden="true">✦</span> <span>Bộ sưu tập board game kinh điển</span> <span aria-hidden="true">✦</span></p>
+        <h1 class="hero-t">Chọn một game để chơi</h1>
+        <p class="hero-s">Chơi ngay trên trình duyệt với máy 3 cấp độ · Có hướng dẫn từng bước</p>
+      </div>
+      <div class="shelf">
+        <div class="grid" id="grid"></div>
+      </div>
       <details class="foot"><summary>Nguồn tranh</summary><p>Trang này tự viết luật chạy theo kiểu chơi của các board game quen thuộc. Lá bài dùng tranh cổ thuộc phạm vi công cộng: Thư Tình là tranh sơn dầu châu Âu (Rembrandt, El Greco, Frans Hals, Liotard, Bronzino, Rigaud, Ingres, Winterhalter), vật phẩm trong Phố Geisha là cổ vật Nhật Bản từ bộ sưu tập mở của The Met. Bìa hộp Tàu Xuyên Âu là tranh "Der Schnellzug" của Klemens Brosch. Tranh 7 Geisha và mặt nạ cáo được tạo bằng AI theo phong cách ukiyo-e hiện đại. Bản đồ, toa tàu và cảnh nền là hình tự vẽ, riêng nền lâu đài của Phố Geisha vẽ lại từ một ảnh CC0. Tranh, nhân vật và bản đồ của SaiGonMonopoly được tạo bằng AI cho trang này. Đây không phải sản phẩm chính thức của nhà phát hành. Nếu thích, bạn nên mua bản chính hãng để ủng hộ tác giả.</p></details>
     </div>
   </section>
