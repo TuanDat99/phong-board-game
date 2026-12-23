@@ -21,23 +21,24 @@
 <meta name="claude:search" content="Trò chơi bài Thư Tình Hoàng Cung theo luật Love Letter cho 2 đến 4 người, bạn đấu với 1 đến 3 máy ở ba mức độ dễ, trung bình, khó. Có thẻ bài 3D, hoạt ảnh bốc bài, hướng dẫn từng bước bằng tiếng Việt.">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <style>
-:root{color-scheme:dark;--page:#1b0912;--panel:#2a1220;--ink:#f6ecdf;--line:#5b3448;--mute:#c9b0b9;--brand:#b0334f;--hint:#f0c24a}
+:root{--disp:"Cormorant Garamond",Georgia,serif;--acc:#8d1f3c;color-scheme:dark;--page:#1b0912;--panel:#2a1220;--ink:#f6ecdf;--line:#5b3448;--mute:#c9b0b9;--brand:#b0334f;--hint:#f0c24a}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="../../shared/common.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/lang.css">
 </head>
 <body>
 <div class="boot" id="boot" role="progressbar" aria-label="Đang tải Thư Tình Hoàng Cung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bt-in"><div class="bt-cards"><i></i><i></i><i></i></div><b>Thư Tình Hoàng Cung</b><p>Đang xếp bàn và chia bài…</p><div class="bt-bar"><i></i></div><span class="bt-pct">0%</span></div></div>
 <header class="top">
-  <h1>Thư Tình Hoàng Cung<small><span class="lg">Luật Love Letter · </span><span id="rule">2–4 người</span> · <span id="round">Vòng 1</span></small></h1>
+  <h1>Thư Tình Hoàng Cung<small><span id="round">Vòng 1</span></small></h1>
   <div class="ctrls">
-    <span class="lockchip" id="lvChip" title="Không đổi được khi đang chơi">🔒 Cấp độ</span>
-    <button type="button" class="cbtn ghost" id="bResult" hidden>🏆<span> Kết quả</span></button>
-    <button type="button" class="cbtn" id="bGuide">📖<span> Hướng dẫn</span></button>
-    <button type="button" class="cbtn ghost" id="bNote" aria-pressed="false" title="Bài chưa lộ và nhật ký">📒<span> Sổ ghi</span></button>
+    <span class="lockchip" id="lvChip" title="Cấp độ của máy">Cấp độ</span>
+    <button type="button" class="cbtn ghost" id="bResult" data-ic="trophy" hidden><span> Kết quả</span></button>
+    <button type="button" class="cbtn ghost sq" id="bGuide" data-ic="book" aria-label="Hướng dẫn" title="Hướng dẫn"></button>
+    <button type="button" class="cbtn ghost sq" id="bNote" data-ic="notes" aria-pressed="false" aria-label="Sổ ghi: bài chưa lộ và nhật ký" title="Sổ ghi: bài chưa lộ và nhật ký"></button>
     <button type="button" class="cbtn ghost" id="bSnd"></button>
-    <button type="button" class="cbtn ghost" id="bQuit">⏏<span> Thoát</span></button>
+    <button type="button" class="cbtn ghost sq" id="bQuit" data-ic="exit" aria-label="Thoát về trang chủ" title="Thoát về trang chủ"></button>
   </div>
 </header>
 <main class="stage">
@@ -55,6 +56,9 @@
 </main>
 <div id="fx" aria-hidden="true"></div>
 <div id="ov" hidden></div>
+<script src="../../shared/lang.js"></script>
+<script src="../../shared/en.js"></script>
+<script src="en.js"></script>
 <script src="../../shared/common.js"></script>
 <script src="art.js"></script>
 <script src="engine.js"></script>

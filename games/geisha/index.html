@@ -21,23 +21,24 @@
 <meta name="claude:search" content="Trò chơi bài Phố Geisha theo luật Hanamikoji cho hai người, chơi với máy ở ba mức độ dễ, trung bình, khó. Có 7 Geisha, thẻ vật phẩm 3D, hoạt ảnh bốc và chia bài, hướng dẫn từng bước bằng tiếng Việt.">
 <link rel="stylesheet" href="../../assets/fonts/fonts.css">
 <style>
-:root{color-scheme:dark;--page:#0b1530;--panel:#15244a;--ink:#f3eee2;--line:#3a4f86;--mute:#aebbd9;--brand:#c2335a;--hint:#f4c95d}
+:root{--disp:"Noto Serif",Georgia,serif;--acc:#2b4390;color-scheme:dark;--page:#0b1530;--panel:#15244a;--ink:#f3eee2;--line:#3a4f86;--mute:#aebbd9;--brand:#c2335a;--hint:#f4c95d}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="../../shared/common.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/lang.css">
 </head>
 <body>
 <div class="boot" id="boot" role="progressbar" aria-label="Đang tải Phố Geisha" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="bt-in"><div class="bt-cards"><i></i><i></i><i></i></div><b>Phố Geisha</b><p>Đang xếp bàn và chia bài…</p><div class="bt-bar"><i></i></div><span class="bt-pct">0%</span></div></div>
 <header class="top">
-  <h1>Phố Geisha<small><span class="lg">Luật Hanamikoji cho 2 người · chơi với máy · </span><span id="round">Vòng 1</span></small></h1>
+  <h1>Phố Geisha<small><span id="round">Vòng 1</span></small></h1>
   <div class="ctrls">
-    <span class="lockchip" id="lvChip" title="Không đổi được khi đang chơi">🔒 Cấp độ</span>
-    <button type="button" class="cbtn ghost" id="bResult" hidden>🏆<span> Kết quả</span></button>
-    <button type="button" class="cbtn" id="bGuide">📖<span> Hướng dẫn</span></button>
-    <button type="button" class="cbtn ghost" id="bNote" aria-pressed="false" title="Bài chưa lộ và nhật ký">📒<span> Sổ ghi</span></button>
+    <span class="lockchip" id="lvChip" title="Cấp độ của máy">Cấp độ</span>
+    <button type="button" class="cbtn ghost" id="bResult" data-ic="trophy" hidden><span> Kết quả</span></button>
+    <button type="button" class="cbtn ghost sq" id="bGuide" data-ic="book" aria-label="Hướng dẫn" title="Hướng dẫn"></button>
+    <button type="button" class="cbtn ghost sq" id="bNote" data-ic="notes" aria-pressed="false" aria-label="Sổ ghi: bài chưa lộ và nhật ký" title="Sổ ghi: bài chưa lộ và nhật ký"></button>
     <button type="button" class="cbtn ghost" id="bSnd"></button>
-    <button type="button" class="cbtn ghost" id="bQuit">⏏<span> Thoát</span></button>
+    <button type="button" class="cbtn ghost sq" id="bQuit" data-ic="exit" aria-label="Thoát về trang chủ" title="Thoát về trang chủ"></button>
   </div>
 </header>
 <main class="stage">
@@ -56,6 +57,9 @@
 </main>
 <div id="fx" aria-hidden="true"></div>
 <div id="ov" hidden></div>
+<script src="../../shared/lang.js"></script>
+<script src="../../shared/en.js"></script>
+<script src="en.js"></script>
 <script src="../../shared/common.js"></script>
 <script src="art.js"></script>
 <script src="engine.js"></script>

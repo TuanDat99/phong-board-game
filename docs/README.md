@@ -1,6 +1,6 @@
 # Phòng Board Game
 
-Ba board game chơi một mình với máy ngay trên trình duyệt, hướng dẫn tiếng Việt, máy 3 mức Dễ / Trung bình / Khó.
+Ba board game chơi một mình với máy ngay trên trình duyệt, tiếng Việt hoặc tiếng Anh, máy 3 mức Dễ / Trung bình / Khó.
 
 | Game | Kiểu | Người chơi |
 |---|---|---|
@@ -24,6 +24,8 @@ Ba board game chơi một mình với máy ngay trên trình duyệt, hướng d
 
 Không cần `npm install`. Tải về rồi thì chơi được cả khi mất mạng.
 
+**Đổi sang tiếng Anh:** bấm **VI | EN** ở góc trên bên phải trang chủ hoặc ở màn bắt đầu ván. Game nhớ lựa chọn cho lần sau.
+
 ### Mac / Linux
 Cài Node.js, mở Terminal trong thư mục game rồi chạy `npm start`.
 
@@ -39,16 +41,16 @@ Cài Node.js, mở Terminal trong thư mục game rồi chạy `npm start`.
 | Cửa sổ đen báo "Can cai Node.js" | Làm lại Bước 1, rồi mở lại `start.cmd` |
 | Trình duyệt không tự mở | Mở địa chỉ `http://127.0.0.1:...` hiện trong cửa sổ đen |
 | Mở thẳng `index.html` mà không chơi được | Hãy mở bằng `start.cmd`, game cần máy chủ nhỏ đi kèm |
-| Không nghe thấy gì | Xem nút 🔊 (tiếng bài) và 🎵 (nhạc nền) ở góc trên khi vào game |
+| Không nghe thấy gì | Bấm nút hình loa (tiếng bài) và hình nốt nhạc (nhạc nền) ở góc trên bên phải khi vào game |
 
 ## Phát triển
 ```
 npm install        # công cụ phát triển (Playwright, ESLint); game không cần thư viện nào
-npm test           # test luật: hàng trăm ván máy-đấu-máy
+npm test           # test luật: hàng trăm ván máy-đấu-máy, tình huống theo sách luật, máy không nhìn trộm bài, bản dịch
 npm run test:e2e   # bot bấm qua giao diện thật trên Chrome có sẵn
 npm run lint
 npm run check      # cả ba
 ```
 Cấu trúc thư mục, quy ước và bẫy thường gặp: xem [CLAUDE.md](../CLAUDE.md). Luật từng game: [rules/](rules/). Kế hoạch: [ROADMAP.md](ROADMAP.md).
 
-Tranh vẽ dùng tác phẩm phạm vi công cộng; nguồn font, nhạc và âm thanh: [CREDITS.md](CREDITS.md); tên, bản đồ và vé do dự án tự thiết kế. Đây không phải sản phẩm của nhà phát hành các game gốc.
+Tranh là tác phẩm phạm vi công cộng, ảnh CC0 hoặc tranh tạo bằng AI cho dự án; nguồn tranh, font, nhạc và âm thanh: [CREDITS.md](CREDITS.md); tên, bản đồ và vé do dự án tự thiết kế. Đây không phải sản phẩm của nhà phát hành các game gốc.

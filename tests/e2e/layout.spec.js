@@ -23,7 +23,7 @@ test('Tàu Xuyên Âu: bàn 3D và phẳng đều bấm trúng thành phố', as
         seen++;
         const g = document.elementFromPoint(p.x, p.y);
         if (g && g.closest('.city') && g.closest('.city').dataset.c === id) hit++;
-        const top = document.querySelectorAll('[data-c="' + id + '"] circle')[2].getBoundingClientRect();
+        const top = document.querySelectorAll('[data-c="' + id + '"] circle[stroke]')[0].getBoundingClientRect();
         maxOff = Math.max(maxOff, Math.hypot(top.left + top.width / 2 - p.x, top.top + top.height / 2 - p.y));
       });
       return { seen, hit, maxOff };
@@ -39,11 +39,17 @@ test('Tàu Xuyên Âu: bàn 3D và phẳng đều bấm trúng thành phố', as
 });
 
 for (const g of ['loveletter', 'geisha']) {
-  test(g + ': vào được bàn chơi', async ({ page }) => {
+  test(g + ': vào được bàn chơi, không tràn ngang và tải đủ ảnh', async ({ page }) => {
     const errors = await prepare(page);
     await page.goto('games/' + g + '/index.html?fast');
     await page.locator('.lby-go').click();
     await expect(page.locator('#deck')).toBeVisible();
+    const check = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      broken: [...document.querySelectorAll('img')].filter((im) => !im.complete || im.naturalWidth === 0).map((im) => im.getAttribute('src'))
+    }));
+    expect(check.overflow, g + ' bị tràn ngang').toBeLessThanOrEqual(2);
+    expect(check.broken, g + ' có ảnh lỗi').toEqual([]);
     expect(errors).toEqual([]);
   });
 }

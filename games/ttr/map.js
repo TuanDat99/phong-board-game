@@ -1,5 +1,6 @@
 /* "Tàu Xuyên Âu": thành phố thật (kinh độ, vĩ độ), mạng tuyến đường và vé đích do mình tự thiết kế. */
 (function (g) {
+  const tr = g.tr || function (s) { return s; }; // chạy trên Node (test) thì để nguyên tiếng Việt
   const T = (g.TTR = g.TTR || {});
   T.VIEW = { w: 1600, h: 1100 };
   // id: [tên, kinh độ, vĩ độ, vị trí nhãn r|l|t|b]
@@ -21,7 +22,7 @@
   T.CITY_DATA = C;
 
   T.COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'black', 'white'];
-  T.COLOR_NAME = { red: 'Đỏ', orange: 'Cam', yellow: 'Vàng', green: 'Xanh lá', blue: 'Xanh dương', purple: 'Tím', black: 'Đen', white: 'Trắng', loco: 'Đầu máy', gray: 'Màu bất kỳ' };
+  T.COLOR_NAME = { red: tr('Đỏ'), orange: tr('Cam'), yellow: tr('Vàng'), green: tr('Xanh lá'), blue: tr('Xanh dương'), purple: tr('Tím'), black: tr('Đen'), white: tr('Trắng'), loco: tr('Đầu máy'), gray: tr('Màu bất kỳ') };
   T.HEX = { red: '#c6362d', orange: '#e57b1e', yellow: '#eec12b', green: '#3d8b45', blue: '#2670bd', purple: '#b5559d', black: '#33302e', white: '#f4f0e6', gray: '#a9a79f' };
   T.SYM = { red: '●', orange: '◎', yellow: '▲', green: '✚', blue: '☾', purple: '♣', black: '◆', white: '❄', loco: '★' };
 
@@ -38,7 +39,7 @@
     ['fra', 'ham', 'orange', 2, 0], ['fra', 'ber', ['black', 'red'], 3, 0], ['fra', 'mun', 'purple', 2, 0], ['fra', 'zur', 'gray', 2, 6],
     ['zur', 'mun', 'yellow', 2, -8, 't'], ['zur', 'ven', 'green', 2, 8, 't'], ['mun', 'ven', 'blue', 2, -6, 't'], ['mun', 'wie', 'orange', 3, 0],
     ['mun', 'pra', 'gray', 2, -8],
-    ['ham', 'ber', 'gray', 2, -10], ['ham', 'kob', 'red', 2, -20], ['ber', 'kob', 'gray', 2, 14, 1], ['kob', 'osl', 'blue', 3, -20, 1], ['kob', 'sto', ['yellow', 'white'], 3, -16],
+    ['ham', 'ber', 'gray', 2, -10], ['ham', 'kob', 'red', 2, -20], ['ber', 'kob', 'gray', 2, 14, 1], ['kob', 'osl', 'gray', 3, -20, 1], ['kob', 'sto', ['yellow', 'white'], 3, -16],
     ['osl', 'sto', 'gray', 2, -14, 't'], ['sto', 'pet', 'gray', 4, -34, 't'], ['sto', 'rig', 'gray', 3, 16, 2], ['ber', 'pra', 'white', 2, 6], ['ber', 'wie', 'green', 4, 58],
     ['ber', 'dan', 'gray', 2, -10], ['ber', 'war', ['purple', 'yellow'], 3, 8], ['pra', 'wie', 'black', 2, 0],
     ['dan', 'war', 'green', 2, -6], ['dan', 'rig', 'black', 3, -12], ['rig', 'vil', 'white', 2, 8], ['rig', 'pet', 'red', 4, -14], ['pet', 'vil', 'blue', 4, 10],

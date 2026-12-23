@@ -2,16 +2,16 @@
 (function (g) {
   const A = g.LLArt = {};
   const FX = {
-    1: 'Đoán lá bài trên tay đối thủ (không được đoán Cận vệ). Đoán trúng thì đối thủ bị loại.',
-    2: 'Xem lá bài trên tay đối thủ.',
-    3: 'So bài với đối thủ: lá nhỏ hơn bị loại, bằng nhau thì không ai bị loại.',
-    4: 'Bạn không bị ai tác động cho đến lượt kế tiếp của bạn.',
-    5: 'Chọn một người (kể cả bạn): bỏ lá trên tay rồi rút lá mới.',
-    6: 'Đổi lá bài trên tay với đối thủ.',
-    7: 'Nếu cầm cùng Nhà vua hoặc Hoàng tử, bạn phải đánh lá này.',
-    8: 'Nếu bạn bỏ lá này vì bất kỳ lý do gì, bạn bị loại.'
+    1: tr('Đoán lá bài trên tay đối thủ (không được đoán Cận vệ). Đoán trúng thì đối thủ bị loại.'),
+    2: tr('Xem lá bài trên tay đối thủ.'),
+    3: tr('So lá CÒN LẠI trên tay bạn với lá của đối thủ: số nhỏ hơn bị loại, bằng nhau thì không ai bị loại.'),
+    4: tr('Bạn không bị ai tác động cho đến lượt kế tiếp của bạn.'),
+    5: tr('Chọn một người (kể cả bạn): bỏ lá trên tay rồi rút lá mới.'),
+    6: tr('Đổi lá bài trên tay với đối thủ.'),
+    7: tr('Nếu cầm cùng Nhà vua hoặc Hoàng tử, bạn phải đánh lá này.'),
+    8: tr('Nếu bạn bỏ lá này vì bất kỳ lý do gì, bạn bị loại.')
   };
-  const NAME = { 1: 'Cận vệ', 2: 'Mục sư', 3: 'Nam tước', 4: 'Cô hầu', 5: 'Hoàng tử', 6: 'Nhà vua', 7: 'Nữ bá tước', 8: 'Công chúa' };
+  const NAME = { 1: tr('Cận vệ'), 2: tr('Mục sư'), 3: tr('Nam tước'), 4: tr('Cô hầu'), 5: tr('Hoàng tử'), 6: tr('Nhà vua'), 7: tr('Nữ bá tước'), 8: tr('Công chúa') };
   const COUNT = { 1: 5, 2: 2, 3: 2, 4: 2, 5: 2, 6: 1, 7: 1, 8: 1 };
   const HUE = { 1: '#b3402f', 2: '#2f7f7a', 3: '#7a2e4d', 4: '#4a6db0', 5: '#2a6f95', 6: '#a8531e', 7: '#6b3f8f', 8: '#c2476e' };
   A.FX = FX; A.NAME = NAME; A.HUE = HUE; A.COUNT = COUNT;
@@ -35,14 +35,14 @@
   };
   // Chữ luật in trên thẻ, viết theo lối bản Việt hoá
   const SHORT = {
-    1: 'Đoán lá của 1 người chơi (trừ Cận vệ). Đúng thì họ bị loại.',
-    2: 'Coi bài trên tay của 1 người chơi khác.',
-    3: 'Bí mật so bài với 1 người chơi khác. Ai giữ số nhỏ hơn bị loại.',
-    4: 'Không lá bài nào nhắm được vào bạn cho đến đầu lượt sau.',
-    5: 'Chọn 1 người (kể cả bạn) bỏ bài và rút lá mới.',
-    6: 'Đổi bài trên tay với 1 người chơi khác.',
-    7: 'Buộc phải bỏ lá này nếu cầm cùng Nhà vua hoặc Hoàng tử.',
-    8: 'Bạn bị loại ngay khi bỏ lá bài này.'
+    1: tr('Đoán lá của 1 người chơi (trừ Cận vệ). Đúng thì họ <b>bị loại</b>.'),
+    2: tr('<b>Coi bài</b> trên tay của 1 người chơi khác.'),
+    3: tr('So <b>lá còn lại</b> trên tay với 1 người chơi khác. Số nhỏ hơn <b>bị loại</b>.'),
+    4: tr('Bạn được <b>bảo vệ</b> khỏi mọi lá bài cho đến đầu lượt sau.'),
+    5: tr('Chọn 1 người (kể cả bạn) <b>bỏ bài</b> và rút lá mới.'),
+    6: tr('<b>Đổi bài</b> trên tay với 1 người chơi khác.'),
+    7: tr('<b>Buộc phải bỏ</b> lá này nếu cầm cùng Nhà vua hoặc Hoàng tử.'),
+    8: tr('Bạn <b>bị loại</b> ngay khi bỏ lá bài này.')
   };
   // Khung vàng chạm trổ, vẽ đúng tỉ lệ 4:7
   const corner = '<path d="M71 4.6H92Q95.4 4.6 95.4 8V29Q93.6 20 91.4 16Q93 11.6 89.6 9.6Q87 8.4 86 10.8Q85.6 12.8 87.8 12.8Q85 15.4 83.4 11.8Q82.6 7.8 87 6.6Q80 6.8 71 4.6Z" fill="url(#llg)" stroke="#5c3d0a" stroke-width=".5"/>';
@@ -55,7 +55,7 @@
     opts = opts || {};
     // chấm vàng dưới chân dung cho biết trong bộ có mấy lá
     const face = v ? '<div class="lc-face" style="--hue:' + HUE[v] + '"><div class="lc-top"><div class="lc-name">' + NAME[v] + '</div><div class="lc-badge">' + v + '</div></div>' +
-      '<div class="lc-art">' + A.art(v) + '<div class="lc-cnt" title="Trong bộ bài có ' + COUNT[v] + ' lá này">' + '<i></i>'.repeat(COUNT[v]) + '</div></div>' +
+      '<div class="lc-art">' + A.art(v) + tr('<div class="lc-cnt" title="Trong bộ bài có ') + COUNT[v] + tr(' lá này">') + '<i></i>'.repeat(COUNT[v]) + '</div></div>' +
       '<div class="lc-fx"><span>' + SHORT[v] + '</span></div>' + uniq(FRAME, ['llg']) + '</div>' : '<div class="lc-face lc-blank"></div>';
     return '<div class="lc' + (opts.down ? ' down' : '') + (opts.cls ? ' ' + opts.cls : '') + '"' + (v ? ' data-v="' + v + '"' : '') + '><div class="lc-in">' + face + '<div class="lc-back">' + A.backSvg() + '</div></div></div>';
   };

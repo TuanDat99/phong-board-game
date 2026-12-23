@@ -7,7 +7,8 @@ test('Trang chủ mở từng game', async ({ page }) => {
   await page.goto('index.html');
   await expect(page.locator('#grid article')).toHaveCount(3);
   for (const id of ['ttr', 'loveletter', 'geisha']) {
-    await page.locator('#tabs [data-go="' + id + '"]').click();
+    // game đầu mở từ tấm tranh ở trang chủ, các game sau chuyển bằng thanh trên
+    await page.locator((id === 'ttr' ? '#grid' : '#tabs') + ' button[data-go="' + id + '"]').first().click();
     const frame = page.frameLocator('#v-' + id + ' iframe');
     await expect(frame.locator('.lby-go')).toBeVisible({ timeout: 20000 });
   }

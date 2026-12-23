@@ -1,6 +1,7 @@
 /* Luật chơi và máy của "Tàu Xuyên Âu" cho 2–5 người (người chơi là số 0). Theo luật Ticket to Ride: Europe
    (đường hầm, phà, nhà ga). Không đụng tới giao diện; trạng thái G là JSON thuần, diễn biến nằm trong G.ev. */
 (function (g) {
+  const tr = g.tr || function (s) { return s; }; // chạy trên Node (test) thì để nguyên tiếng Việt
   const T = g.TTR;
   const COLORS = T.COLORS, ROUTES = T.ROUTES, TICKETS = T.TICKETS, SCORE = T.SCORE, ADJ = T.ADJ;
   const CITY = Object.keys(T.CITY_DATA);
@@ -20,7 +21,7 @@
   }
   const ok = function () { return { ok: true }; };
   const err = function (msg) { return { ok: false, msg: msg }; };
-  function say(G, p, msg) { G.log.push({ p: p, msg: msg, n: G.turnNo }); if (G.log.length > 90) G.log.shift(); }
+  function say(G, p, msg) { G.log.push({ p: p, msg: tr.log ? tr.log(msg) : msg, n: G.turnNo }); if (G.log.length > 90) G.log.shift(); }
   const who = function (G, p) { return G.names[p]; };
   function mkPlayer() {
     const h = {};
@@ -58,7 +59,7 @@
     const n = opts.n || 2;
     const G = {
       seed: (opts.seed != null ? opts.seed : (Math.random() * 4294967296) >>> 0) | 0,
-      n: n, level: opts.level || 'medium', names: opts.names || ['Bạn', 'Máy 1', 'Máy 2', 'Máy 3', 'Máy 4'].slice(0, n),
+      n: n, level: opts.level || 'medium', names: opts.names || [tr('Bạn'), tr('Máy 1'), tr('Máy 2'), tr('Máy 3'), tr('Máy 4')].slice(0, n),
       colors: opts.colors || ['red', 'blue', 'green', 'yellow', 'black'].slice(0, n),
       deck: [], discard: [], faceUp: [null, null, null, null, null], tdeck: [],
       owner: ROUTES.map(function () { return -1; }), station: {},
@@ -74,7 +75,7 @@
     G.tdeck = shuffle(G, TICKETS.filter(function (t) { return !t.long; }).map(function (t) { return t.id; }));
     for (let p = 0; p < n; p++) G.pend.push({ ids: [long.pop()].concat(G.tdeck.splice(0, 3)), min: 2 });
     G.ev = [];
-    say(G, -1, 'Mỗi người nhận 4 lá toa tàu, 1 vé đường dài và 3 vé thường. Giữ ít nhất 2 vé.');
+    say(G, -1, tr('Mỗi người nhận 4 lá toa tàu, 1 vé đường dài và 3 vé thường. Giữ ít nhất 2 vé.'));
     return G;
   }
 
@@ -123,24 +124,43 @@
     }
     return false;
   }
-  function longestPath(G, p) {
+  // các tuyến nối a tới b theo thứ tự đi (ít tuyến nhất), hoặc null nếu chưa nối: để vẽ đường vé trên bản đồ
+  function pathBetween(G, p, a, b, extra) {
+    const from = {}, q = [a];
+    from[a] = null;
+    while (q.length && from[b] === undefined) {
+      const u = q.shift();
+      ADJ[u].forEach(function (id) {
+        if (G.owner[id] !== p && !(extra && extra[id])) return;
+        const R = ROUTES[id], v = R.a === u ? R.b : R.a;
+        if (from[v] === undefined) { from[v] = { id: id, u: u }; q.push(v); }
+      });
+    }
+    if (from[b] === undefined) return null;
+    const out = [];
+    for (let c = b; from[c]; c = from[c].u) out.unshift(from[c].id);
+    return out;
+  }
+  function longestPath(G, p) { return longestRoute(G, p).len; }
+  // đường dài nhất: số ô, thành phố xuất phát và các tuyến theo thứ tự đi
+  function longestRoute(G, p) {
     const adj = {};
     ROUTES.forEach(function (r) { if (G.owner[r.id] === p) { (adj[r.a] = adj[r.a] || []).push(r); (adj[r.b] = adj[r.b] || []).push(r); } });
     // ngân sách bước tính chung cho mọi điểm xuất phát (đồ thị của một người nhỏ nên thực tế không chạm tới)
-    let best = 0, steps = 0;
-    const used = {};
-    function dfs(city, len) {
-      if (len > best) best = len;
+    let steps = 0;
+    const used = {}, trail = [], best = { len: 0, from: null, ids: [] };
+    function dfs(city, len, start) {
+      if (len > best.len) { best.len = len; best.from = start; best.ids = trail.slice(); }
       if (++steps > 1500000) return;
       (adj[city] || []).forEach(function (r) {
         if (used[r.id]) return;
-        used[r.id] = 1;
-        dfs(r.a === city ? r.b : r.a, len + r.len);
-        used[r.id] = 0;
+        used[r.id] = 1; trail.push(r.id);
+        dfs(r.a === city ? r.b : r.a, len + r.len, start);
+        used[r.id] = 0; trail.pop();
       });
     }
     // bắt đầu từ các đầu mút trước (bậc lẻ)
-    Object.keys(adj).sort(function (a, b) { return (adj[b].length % 2) - (adj[a].length % 2); }).forEach(function (c) { dfs(c, 0); });
+    Object.keys(adj).sort(function (a, b) { return (adj[b].length % 2) - (adj[a].length % 2); }).forEach(function (c) { dfs(c, 0, c); });
     return best;
   }
 
@@ -163,29 +183,29 @@
   }
   function drawFaceUp(G, i) {
     const p = G.cur;
-    if (!ready(G)) return err('Bây giờ chưa rút thẻ được.');
+    if (!ready(G)) return err(tr('Bây giờ chưa rút thẻ được.'));
     const c = G.faceUp[i];
-    if (!c) return err('Ô này đang trống.');
-    if (G.sub === 1 && c === 'loco') return err('Lá thứ hai không được lấy Đầu máy đang lật ngửa.');
+    if (!c) return err(tr('Ô này đang trống.'));
+    if (G.sub === 1 && c === 'loco') return err(tr('Lá thứ hai không được lấy Đầu máy đang lật ngửa.'));
     takeCard(G, p, c, i);
-    say(G, p, who(G, p) + ' lấy lá ' + T.COLOR_NAME[c] + ' ở hàng lá lật.');
+    say(G, p, who(G, p) + tr(' lấy lá ') + T.COLOR_NAME[c] + tr(' ở hàng lá lật.'));
     afterDraw(G, c === 'loco');
     return ok();
   }
   function drawDeck(G) {
     const p = G.cur;
-    if (!ready(G)) return err('Bây giờ chưa rút thẻ được.');
+    if (!ready(G)) return err(tr('Bây giờ chưa rút thẻ được.'));
     const c = drawFromDeck(G);
-    if (!c) return err('Bộ bài đã hết.');
+    if (!c) return err(tr('Bộ bài đã hết.'));
     takeCard(G, p, c, -1);
-    say(G, p, p === 0 ? 'Bạn rút lá ' + T.COLOR_NAME[c] + ' từ chồng bài.' : who(G, p) + ' rút 1 lá từ chồng bài.');
+    say(G, p, p === 0 ? tr('Bạn rút lá ') + T.COLOR_NAME[c] + tr(' từ chồng bài.') : who(G, p) + tr(' rút 1 lá từ chồng bài.'));
     afterDraw(G, false);
     return ok();
   }
   function drawTickets(G) {
     const p = G.cur;
-    if (!ready(G) || G.sub !== 0) return err('Bây giờ chưa rút vé được.');
-    if (!G.tdeck.length) return err('Hết vé đích.');
+    if (!ready(G) || G.sub !== 0) return err(tr('Bây giờ chưa rút vé được.'));
+    if (!G.tdeck.length) return err(tr('Hết vé đích.'));
     G.passes = 0;
     G.pend[p] = { ids: G.tdeck.splice(0, 3), min: 1 };
     G.ev.push({ t: 'tickets', p: p });
@@ -193,16 +213,16 @@
   }
   function keepTickets(G, p, keep) {
     const pd = G.pend[p];
-    if (!pd) return err('Không có vé nào để chọn.');
+    if (!pd) return err(tr('Không có vé nào để chọn.'));
     keep = keep.filter(function (id, i) { return pd.ids.indexOf(id) >= 0 && keep.indexOf(id) === i; });
-    if (keep.length < pd.min) return err('Phải giữ ít nhất ' + pd.min + ' vé.');
+    if (keep.length < pd.min) return err(tr('Phải giữ ít nhất ') + pd.min + tr(' vé.'));
     // vé không giữ lúc chuẩn bị bị bỏ hẳn; vé rút giữa ván mà không giữ thì xuống đáy chồng
     if (G.phase !== 'setup') pd.ids.forEach(function (id) { if (keep.indexOf(id) < 0) G.tdeck.push(id); });
     keep.forEach(function (id) { G.P[p].tickets.push(id); });
     G.pend[p] = null;
-    say(G, p, who(G, p) + ' giữ ' + keep.length + ' vé đích.');
+    say(G, p, who(G, p) + tr(' giữ ') + keep.length + tr(' vé đích.'));
     if (G.phase === 'setup') {
-      if (G.pend.every(function (x) { return !x; })) { G.phase = 'play'; G.cur = Math.floor(rnd(G) * G.n); G.sub = 0; say(G, -1, 'Tàu bắt đầu chạy! ' + who(G, G.cur) + ' đi trước.'); }
+      if (G.pend.every(function (x) { return !x; })) { G.phase = 'play'; G.cur = Math.floor(rnd(G) * G.n); G.sub = 0; say(G, -1, tr('Tàu bắt đầu chạy! ') + who(G, G.cur) + tr(' đi trước.')); }
     } else endTurn(G);
     return ok();
   }
@@ -220,17 +240,17 @@
     G.owner[id] = p;
     G.last = { p: p, route: id, n: G.turnNo };
     G.ev.push({ t: 'claim', p: p, route: id, cards: cards });
-    say(G, p, who(G, p) + ' xây tuyến ' + rname(R) + ' (' + R.len + ' toa, +' + SCORE[R.len] + ' điểm).');
+    say(G, p, who(G, p) + tr(' xây tuyến ') + rname(R) + ' (' + R.len + tr(' toa, +') + SCORE[R.len] + tr(' điểm).'));
     endTurn(G);
   }
   function claim(G, id, opt) {
     const p = G.cur, R = ROUTES[id];
-    if (!ready(G) || G.sub !== 0) return err('Bây giờ chưa xây được.');
-    if (G.owner[id] !== -1) return err('Tuyến này đã có người xây.');
-    if (isBlocked(G, id, p)) return err(G.n <= 3 ? 'Ván 2–3 người: tuyến đôi chỉ dùng được một bên.' : 'Bạn đã xây một bên của tuyến đôi này rồi.');
-    if (G.P[p].trains < R.len) return err('Không đủ toa tàu.');
+    if (!ready(G) || G.sub !== 0) return err(tr('Bây giờ chưa xây được.'));
+    if (G.owner[id] !== -1) return err(tr('Tuyến này đã có người xây.'));
+    if (isBlocked(G, id, p)) return err(G.n <= 3 ? tr('Ván 2–3 người: tuyến đôi chỉ dùng được một bên.') : tr('Bạn đã xây một bên của tuyến đôi này rồi.'));
+    if (G.P[p].trains < R.len) return err(tr('Không đủ toa tàu.'));
     const m = payOptions(G, p, id).filter(function (o) { return o.color === opt.color && o.loco === opt.loco; })[0];
-    if (!m) return err('Bài không đủ để xây tuyến này.');
+    if (!m) return err(tr('Bài không đủ để xây tuyến này.'));
     G.passes = 0;
     if (!R.tunnel) { build(G, p, id, payOut(G, p, m.color, m.n, m.loco)); return ok(); }
     // đường hầm: lật 3 lá, mỗi lá trùng màu đã trả (hoặc Đầu máy) phải trả thêm 1
@@ -244,23 +264,23 @@
     for (let a = Math.min(freeColor, extra); a >= 0 && extra - a <= freeLoco; a--) ways.push({ n: a, loco: extra - a });
     G.tunnel = { p: p, route: id, pay: m, revealed: rev, extra: extra, more: ways[0] || null, ways: ways };
     G.phase = 'tunnel';
-    G.ev.push({ t: 'tunnel', p: p, route: id, revealed: rev, extra: extra });
+    G.ev.push({ t: 'tunnel', p: p, route: id, color: m.color, revealed: rev, extra: extra });
     if (!extra) return tunnelPay(G, true);
     return ok();
   }
   // way: chỉ số trong t.ways (cách trả thêm); bỏ trống thì dùng cách mặc định
   function tunnelPay(G, accept, way) {
     const t = G.tunnel;
-    if (G.phase !== 'tunnel' || !t) return err('Không có đường hầm nào đang chờ.');
+    if (G.phase !== 'tunnel' || !t) return err(tr('Không có đường hầm nào đang chờ.'));
     const more = way == null ? t.more : (t.ways || [])[way];
-    if (accept && way != null && !more) return err('Cách trả này không hợp lệ.');
+    if (accept && way != null && !more) return err(tr('Cách trả này không hợp lệ.'));
     G.phase = 'play'; G.tunnel = null;
     Array.prototype.push.apply(G.discard, t.revealed);
     if (accept && more) {
       const cards = payOut(G, t.p, t.pay.color, t.pay.n + more.n, t.pay.loco + more.loco);
       build(G, t.p, t.route, cards);
     } else {
-      say(G, t.p, who(G, t.p) + ' không qua được đường hầm ' + rname(ROUTES[t.route]) + ', giữ lại bài và mất lượt.');
+      say(G, t.p, who(G, t.p) + tr(' không qua được đường hầm ') + rname(ROUTES[t.route]) + tr(', giữ lại bài và mất lượt.'));
       G.ev.push({ t: 'tunnelFail', p: t.p, route: t.route });
       endTurn(G);
     }
@@ -268,16 +288,16 @@
   }
   function station(G, city, opt) {
     const p = G.cur;
-    if (!ready(G) || G.sub !== 0) return err('Bây giờ chưa xây nhà ga được.');
-    if (G.station[city] !== undefined) return err('Thành phố này đã có nhà ga.');
+    if (!ready(G) || G.sub !== 0) return err(tr('Bây giờ chưa xây nhà ga được.'));
+    if (G.station[city] !== undefined) return err(tr('Thành phố này đã có nhà ga.'));
     const m = stationOptions(G, p, city).filter(function (o) { return o.color === opt.color && o.loco === opt.loco; })[0];
-    if (!m) return err('Bài không đủ để xây nhà ga.');
+    if (!m) return err(tr('Bài không đủ để xây nhà ga.'));
     G.passes = 0;
     const cards = payOut(G, p, m.color, m.n, m.loco);
     G.P[p].stations--;
     G.station[city] = p;
     G.ev.push({ t: 'station', p: p, city: city, cards: cards });
-    say(G, p, who(G, p) + ' xây nhà ga tại ' + cname(city) + '.');
+    say(G, p, who(G, p) + tr(' xây nhà ga tại ') + cname(city) + '.');
     endTurn(G);
     return ok();
   }
@@ -289,10 +309,10 @@
     return G.tdeck.length > 0 || ROUTES.some(function (r) { return affordable(G, p, r.id); }) || CITY.some(function (c) { return stationOptions(G, p, c).length; });
   }
   function pass(G) {
-    if (!ready(G)) return err('Bây giờ chưa bỏ lượt được.');
-    if (canAct(G, G.cur)) return err('Bạn vẫn còn nước đi nên chưa được bỏ lượt.');
+    if (!ready(G)) return err(tr('Bây giờ chưa bỏ lượt được.'));
+    if (canAct(G, G.cur)) return err(tr('Bạn vẫn còn nước đi nên chưa được bỏ lượt.'));
     G.passes++;
-    say(G, G.cur, who(G, G.cur) + ' bỏ lượt (không còn nước đi).');
+    say(G, G.cur, who(G, G.cur) + tr(' bỏ lượt (không còn nước đi).'));
     if (G.passes >= G.n) { finish(G); return ok(); }
     endTurn(G);
     return ok();
@@ -307,7 +327,7 @@
     } else if (G.final < 0 && G.P[p].trains <= 2) {
       G.final = G.n;
       G.ev.push({ t: 'final', p: p });
-      say(G, -1, who(G, p) + ' còn ' + G.P[p].trains + ' toa. Mỗi người được đi thêm đúng một lượt cuối.');
+      say(G, -1, who(G, p) + tr(' còn ') + G.P[p].trains + tr(' toa. Mỗi người được đi thêm đúng một lượt cuối.'));
     }
     G.cur = (p + 1) % G.n; G.sub = 0; G.turnNo++;
   }
@@ -335,7 +355,8 @@
   }
   function finish(G) {
     const lp = [];
-    for (let p = 0; p < G.n; p++) lp.push(longestPath(G, p));
+    const lr = [];
+    for (let p = 0; p < G.n; p++) { lr.push(longestRoute(G, p)); lp.push(lr[p].len); }
     const mx = Math.max.apply(null, lp);
     const pl = G.P.map(function (P, p) {
       const st = bestStations(G, p);
@@ -344,7 +365,7 @@
       const bonus = mx > 0 && lp[p] === mx ? 10 : 0;
       return {
         p: p, routePts: P.score, tickets: tix, ticketPts: tp, stationsLeft: P.stations, stationPts: P.stations * 4, via: st.via,
-        longest: lp[p], bonus: bonus, total: P.score + tp + P.stations * 4 + bonus, trains: P.trains,
+        longest: lp[p], path: { from: lr[p].from, ids: lr[p].ids }, bonus: bonus, total: P.score + tp + P.stations * 4 + bonus, trains: P.trains,
         doneCount: tix.filter(function (t) { return t.done; }).length
       };
     });
@@ -355,7 +376,7 @@
     G.phase = 'over';
     G.result = { players: pl, rank: rank.map(function (x) { return x.p; }), winners: rank.filter(function (x) { return cmp(x, rank[0]) === 0; }).map(function (x) { return x.p; }) };
     G.ev.push({ t: 'over' });
-    say(G, -1, 'Ván đấu kết thúc.');
+    say(G, -1, tr('Ván đấu kết thúc.'));
   }
 
   /* ---------- máy ---------- */
@@ -539,6 +560,6 @@
     newGame: newGame, drawFaceUp: drawFaceUp, drawDeck: drawDeck, drawTickets: drawTickets, keepTickets: keepTickets,
     claim: claim, tunnelPay: tunnelPay, station: station, stationOptions: stationOptions, stationCost: stationCost, pass: pass,
     payOptions: payOptions, canClaim: canClaim, affordable: affordable, isBlocked: isBlocked, connected: connected,
-    longestPath: longestPath, aiStep: aiStep, canDrawMore: canDrawMore, canAct: canAct, handSize: handSize, rname: rname, bestStations: bestStations
+    longestPath: longestPath, longestRoute: longestRoute, pathBetween: pathBetween, aiStep: aiStep, canDrawMore: canDrawMore, canAct: canAct, handSize: handSize, rname: rname, bestStations: bestStations
   };
 })(typeof window !== 'undefined' ? window : globalThis);

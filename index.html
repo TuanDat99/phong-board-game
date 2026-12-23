@@ -22,48 +22,40 @@
 <meta name="claude:search" content="Ba board game chơi một mình với máy ngay trên trình duyệt: Tàu Xuyên Âu (xây đường sắt châu Âu, kiểu Ticket to Ride), Thư Tình Hoàng Cung (kiểu Love Letter) và Phố Geisha (kiểu Hanamikoji). Mỗi game có hướng dẫn từng bước bằng tiếng Việt, thẻ bài có hoạt ảnh và ba mức độ Dễ, Trung bình, Khó.">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <style>
-  :root{--ink:#241d17;--mute:#6b5f54;--page:#f4ede2;--panel:#fffaf1;--line:#e0d4c0;--brand:#7a2e1d;--hint:#f5b700;--hh:56px;color-scheme:light}
+  :root{--ink:#241d17;--mute:#6b5f54;--page:#f4ede2;--panel:#fffaf1;--line:#e0d4c0;--brand:#7a2e1d;--hint:#f2c651;--hh:56px;color-scheme:light}
   @media (prefers-color-scheme:dark){:root{--ink:#f3e9da;--mute:#b9a994;--page:#171210;--panel:#241c18;--line:#3b2f27;--brand:#e58a6a;color-scheme:dark}}
   html,body{height:100%;margin:0}
   body{background:var(--page);color:var(--ink);font:400 15px/1.5 "Be Vietnam Pro",system-ui,sans-serif;display:flex;flex-direction:column}
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="stylesheet" href="hub/hub.css">
+<link rel="stylesheet" href="shared/lang.css">
 </head>
 <body>
 <header class="hd">
-  <a class="brand" href="#home" data-go="home" aria-label="Về trang chủ"><span class="logo" aria-hidden="true">♠</span><span class="name">Phòng Board Game</span></a>
+  <a class="brand" href="#home" data-go="home" aria-label="Về trang chủ"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4.5" y="5.5" width="10" height="14" rx="2" transform="rotate(-10 9.5 12.5)"/><rect x="10" y="5" width="10" height="14" rx="2" transform="rotate(8 15 12)" class="f"/></svg></span><span class="name">Phòng Board Game</span></a>
   <nav class="tabs" id="tabs" aria-label="Chọn game">
     <button type="button" data-go="home" class="on" aria-label="Trang chủ"><span class="lg">Trang chủ</span><span class="sm">Trang chủ</span></button>
     <button type="button" data-go="ttr" aria-label="Tàu Xuyên Âu"><span class="lg">Tàu Xuyên Âu</span><span class="sm">Tàu Âu</span></button>
     <button type="button" data-go="loveletter" aria-label="Thư Tình Hoàng Cung"><span class="lg">Thư Tình Hoàng Cung</span><span class="sm">Thư Tình</span></button>
     <button type="button" data-go="geisha" aria-label="Phố Geisha"><span class="lg">Phố Geisha</span><span class="sm">Geisha</span></button>
   </nav>
+  <span id="lang"></span>
 </header>
 <main class="mn" id="mn">
   <section class="view home on" id="v-home" aria-label="Trang chủ">
     <div class="wrap">
-      <div class="hero">
-        <p class="kick">Tập chơi một mình với máy</p>
-        <h1>Ba board game, một phòng chơi</h1>
-        <p class="lead">Mỗi game đều có <b>hướng dẫn từng bước</b> bằng tiếng Việt, thẻ bài có hoạt ảnh, chọn được số người chơi (còn lại là máy) và <b>3 mức độ</b>: Dễ, Trung bình, Khó. Bạn nên đọc hướng dẫn trước, chơi mức Dễ vài ván, rồi tăng dần.</p>
-      </div>
+      <h1 class="sr">Phòng Board Game: chọn một game để chơi với máy</h1>
       <div class="grid" id="grid"></div>
-      <section class="how" aria-label="Học nhanh">
-        <h2>Học nhanh trong 3 bước</h2>
-        <ol>
-          <li><b>Mở Hướng dẫn</b> của game: có hình minh họa và ví dụ cho từng bước, bấm mũi tên để sang trang.</li>
-          <li><b>Chơi mức Dễ</b> để quen thao tác. Máy đi tùy ý hơn nên bạn có thời gian đọc luật.</li>
-          <li><b>Lên Trung bình, rồi Khó</b> khi bạn đã đếm được bài. Số người và mức độ được chọn trước khi bắt đầu, vào ván rồi thì không đổi.</li>
-        </ol>
-      </section>
-      <p class="foot">Trang này tự viết luật chạy theo kiểu chơi của các board game quen thuộc. Lá bài dùng tranh cổ thuộc phạm vi công cộng: Thư Tình là tranh sơn dầu châu Âu (Rembrandt, El Greco, Frans Hals, Liotard, Bronzino, Rigaud, Ingres, Winterhalter), Phố Geisha là tranh khắc gỗ và cổ vật Nhật Bản từ bộ sưu tập mở của The Met. Bản đồ, toa tàu và cảnh nền là hình tự vẽ. Đây không phải sản phẩm chính thức của nhà phát hành. Nếu thích, bạn nên mua bản chính hãng để ủng hộ tác giả.</p>
+      <details class="foot"><summary>Nguồn tranh</summary><p>Trang này tự viết luật chạy theo kiểu chơi của các board game quen thuộc. Lá bài dùng tranh cổ thuộc phạm vi công cộng: Thư Tình là tranh sơn dầu châu Âu (Rembrandt, El Greco, Frans Hals, Liotard, Bronzino, Rigaud, Ingres, Winterhalter), vật phẩm trong Phố Geisha là cổ vật Nhật Bản từ bộ sưu tập mở của The Met. Bìa hộp Tàu Xuyên Âu là tranh "Der Schnellzug" của Klemens Brosch. Tranh 7 Geisha và mặt nạ cáo được tạo bằng AI theo phong cách ukiyo-e hiện đại. Bản đồ, toa tàu và cảnh nền là hình tự vẽ, riêng nền lâu đài của Phố Geisha vẽ lại từ một ảnh CC0. Đây không phải sản phẩm chính thức của nhà phát hành. Nếu thích, bạn nên mua bản chính hãng để ủng hộ tác giả.</p></details>
     </div>
   </section>
   <section class="view game" id="v-ttr" aria-label="Tàu Xuyên Âu"></section>
   <section class="view game" id="v-loveletter" aria-label="Thư Tình Hoàng Cung"></section>
   <section class="view game" id="v-geisha" aria-label="Phố Geisha"></section>
 </main>
+<script src="shared/lang.js"></script>
+<script src="shared/en.js"></script>
 <script src="hub/hub.js"></script>
 </body>
 </html>

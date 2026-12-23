@@ -3,7 +3,7 @@ const js = require('@eslint/js');
 const globals = require('globals');
 
 // biến toàn cục mà các file của trang dùng chung với nhau (mỗi file là một <script> thường)
-const shared = { Common: 'readonly', TTR: 'readonly', TTRArt: 'readonly', TTRUI: 'readonly', LL: 'readonly', LLArt: 'readonly', LLUI: 'readonly', HK: 'readonly', HKArt: 'readonly', HKUI: 'readonly' };
+const shared = { tr: 'readonly', Common: 'readonly', TTR: 'readonly', TTRArt: 'readonly', TTRUI: 'readonly', LL: 'readonly', LLArt: 'readonly', LLUI: 'readonly', HK: 'readonly', HKArt: 'readonly', HKUI: 'readonly' };
 
 module.exports = [
   { ignores: ['node_modules/**', 'test-results/**', 'playwright-report/**', 'games/ttr/map-pos.js'] },

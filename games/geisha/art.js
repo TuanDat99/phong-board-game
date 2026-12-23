@@ -1,8 +1,8 @@
-/* Phố Geisha: tranh khắc gỗ và cổ vật Nhật (phạm vi công cộng) cho 7 Geisha, 7 vật phẩm, mặt sau thẻ, thẻ hành động. */
+/* Phố Geisha: tranh 7 Geisha (mực + màu nước), 7 vật phẩm, mặt sau thẻ, thẻ hành động. Nguồn tranh: docs/CREDITS.md. */
 (function (g) {
   const A = g.HKArt = {};
-  A.NAMES = ['Mai', 'Lan', 'Cúc', 'Đào', 'Trúc', 'Tùng', 'Anh'];
-  A.ITEMS = ['Quạt xếp', 'Trà', 'Thư pháp', 'Hoa', 'Sáo trúc', 'Đàn tam huyền', 'Mặt nạ'];
+  A.NAMES = [tr('Mai'), tr('Lan'), tr('Cúc'), tr('Đào'), tr('Trúc'), tr('Tùng'), tr('Anh')];
+  A.ITEMS = [tr('Quạt xếp'), tr('Trà'), tr('Thư pháp'), tr('Hoa'), tr('Sáo trúc'), tr('Đàn tam huyền'), tr('Mặt nạ')];
   A.VAL = [2, 2, 2, 3, 3, 4, 5];
   A.COL = ['#ff8a65', '#9575cd', '#ffb300', '#f06292', '#66bb6a', '#42a5f5', '#d32f4f'];
   A.DARK = ['#a8452a', '#4d3a85', '#a06a00', '#a8325c', '#2e7d32', '#1565c0', '#8a1530'];
@@ -16,7 +16,7 @@
     function (k) { let s = ''; for (let i = 0; i < 5; i++) s += '<path d="M32 31C21 27 19 11 27 5L32 12L37 5C45 11 43 27 32 31Z" transform="rotate(' + i * 72 + ' 32 32)" fill="#fff" stroke="' + k + '" stroke-width="1.6"/>'; return s + '<circle cx="32" cy="32" r="5" fill="' + k + '"/>'; },
     function (k) { return '<g transform="rotate(-35 32 32)"><rect x="1" y="24" width="62" height="16" rx="6" fill="#fff"/><path d="M13 24v16M50 24v16" stroke="' + k + '" stroke-width="3"/><g fill="' + k + '"><circle cx="23" cy="32" r="3.3"/><circle cx="32" cy="32" r="3.3"/><circle cx="41" cy="32" r="3.3"/></g></g>'; },
     function (k) { return '<g transform="rotate(38 32 32)"><rect x="18" y="36" width="28" height="26" rx="8" fill="#fff"/><rect x="29" y="6" width="6" height="32" fill="#fff"/><rect x="25" y="1" width="14" height="9" rx="3" fill="#fff"/><path d="M19 7h9M36 7h9" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M32 12V56M24 54h16" stroke="' + k + '" stroke-width="2.4"/></g>'; },
-    function (k) { return '<path d="M32 5C17 5 11 17 12 31C13 47 23 60 32 60S51 47 52 31C53 17 47 5 32 5Z" fill="#fff"/><path d="M14 23Q22 10 32 14Q42 10 50 23Q42 19 32 20Q22 19 14 23Z" fill="' + k + '"/><path d="M18 30q6-5 11 0M35 30q6-5 11 0" stroke="' + k + '" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M24 45q8 3 16 0q-8 10-16 0Z" fill="' + k + '"/>'; }
+    function (k) { return '<path d="M11 3L25 17Q32 14.5 39 17L53 3Q58 21 53 35Q47 50 32 62Q17 50 11 35Q6 21 11 3Z" fill="#fff"/><path d="M14.5 11L22 19Q16.5 22 14.5 28Q12.5 19 14.5 11ZM49.5 11L42 19Q47.5 22 49.5 28Q51.5 19 49.5 11Z" fill="' + k + '"/><path d="M15 33Q22 31 28 38.5Q20 41 15 33ZM49 33Q42 31 36 38.5Q44 41 49 33ZM28.5 49.5h7L32 53.5Z" fill="' + k + '"/><path d="M32 21v9M25.5 25q1 4 3 6M38.5 25q-1 4-3 6" stroke="' + k + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>'; }
   ];
   A.mon = function (t, cls) {
     return '<svg class="mon' + (cls ? ' ' + cls : '') + '" viewBox="0 0 80 80" role="img" aria-label="' + A.ITEMS[t] + '"><title>' + A.ITEMS[t] + ' · ' + A.NAMES[t] + '</title><circle cx="40" cy="40" r="39" fill="' + A.COL[t] + '" stroke="#fff" stroke-width="2"/><circle cx="40" cy="40" r="33" fill="' + A.DARK[t] + '"/><g transform="translate(13.6 13.6) scale(.825)">' + MON[t](A.DARK[t]) + '</g></svg>';
@@ -40,7 +40,7 @@
   A.card = function (t, o) {
     o = o || {};
     const face = t == null ? '<div class="lc-face hk-blank"></div>' :
-      '<div class="lc-face hk-face" style="--ac:' + A.COL[t] + ';--dk:' + A.DARK[t] + '"><span class="hk-val" title="Điểm Hấp dẫn của ' + A.NAMES[t] + '">' + A.VAL[t] + '</span><img class="hk-art" src="../../assets/art/it' + t + '.jpg" alt="" draggable="false"><span class="hk-top">' + A.ITEMS[t] + '</span>' + A.mon(t, 'hk-mon') + '<span class="hk-dots">' + '<i></i>'.repeat(A.VAL[t]) + '</span></div>';
+      '<div class="lc-face hk-face" style="--ac:' + A.COL[t] + ';--dk:' + A.DARK[t] + tr('"><span class="hk-val" title="Điểm Hấp dẫn của ') + A.NAMES[t] + '">' + A.VAL[t] + '</span><img class="hk-art" src="../../assets/art/it' + t + '.jpg" alt="" draggable="false"><span class="hk-top">' + A.ITEMS[t] + '</span>' + A.mon(t, 'hk-mon') + '<span class="hk-dots">' + '<i></i>'.repeat(A.VAL[t]) + '</span></div>';
     return '<div class="lc hk-c' + (o.down ? ' down' : '') + (o.cls ? ' ' + o.cls : '') + '"' + (t != null ? ' data-t="' + t + '"' : '') + '><div class="lc-in">' + face + '<div class="lc-back">' + A.backSvg() + '</div></div></div>';
   };
   let uid = 0;
@@ -53,12 +53,12 @@
   };
   // Thẻ Geisha (không lật)
   A.geisha = function (t) {
-    return '<div class="gcard" data-g="' + t + '" style="--ac:' + A.COL[t] + ';--dk:' + A.DARK[t] + '"><div class="g-art">' + A.geishaSvg(t) + '</div><span class="g-val" title="Điểm Hấp dẫn">' + A.VAL[t] + '</span><div class="g-nm">' + A.mon(t, 'g-mon') + '<b>' + A.NAMES[t] + '</b></div></div>';
+    return '<div class="gcard" data-g="' + t + '" style="--ac:' + A.COL[t] + ';--dk:' + A.DARK[t] + '"><div class="g-art">' + A.geishaSvg(t) + tr('</div><span class="g-val" title="Điểm Hấp dẫn">') + A.VAL[t] + '</span><div class="g-nm">' + A.mon(t, 'g-mon') + '<b>' + A.NAMES[t] + '</b></div></div>';
   };
   A.ACT = [
-    { n: 'Bí mật', ic: '🤫', need: 1, d: 'Úp 1 lá xuống. Chỉ bạn biết lá này, cuối vòng mới lật và tính điểm cho bạn.' },
-    { n: 'Đổi chác', ic: '🔄', need: 2, d: 'Úp 2 lá xuống và bỏ khỏi vòng chơi. Hai lá này không tính cho ai.' },
-    { n: 'Tặng quà', ic: '🎁', need: 3, d: 'Lật ngửa 3 lá. Đối thủ chọn 1 lá cho họ, bạn nhận 2 lá còn lại.' },
-    { n: 'Thi đấu', ic: '⚖️', need: 4, d: 'Chia 4 lá thành 2 cặp ngửa. Đối thủ chọn 1 cặp cho họ, bạn nhận cặp còn lại.' }
+    { n: tr('Bí mật'), ic: '🤫', need: 1, d: tr('Úp 1 lá xuống. Chỉ bạn biết lá này, cuối vòng mới lật và tính điểm cho bạn.') },
+    { n: tr('Đổi chác'), ic: '🔄', need: 2, d: tr('Úp 2 lá xuống và bỏ khỏi vòng chơi. Hai lá này không tính cho ai.') },
+    { n: tr('Tặng quà'), ic: '🎁', need: 3, d: tr('Lật ngửa 3 lá. Đối thủ chọn 1 lá cho họ, bạn nhận 2 lá còn lại.') },
+    { n: tr('Thi đấu'), ic: '⚖️', need: 4, d: tr('Chia 4 lá thành 2 cặp ngửa. Đối thủ chọn 1 cặp cho họ, bạn nhận cặp còn lại.') }
   ];
 })(window);

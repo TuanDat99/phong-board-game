@@ -2,21 +2,24 @@
 (function () {
   'use strict';
   const $ = function (s, r) { return (r || document).querySelector(s); };
+  // art: cảnh nền của thẻ; box: tranh in trên mặt hộp; bt: tên in trên hộp (chỗ xuống dòng)
   const GAMES = [
-    { id: 'ttr', file: 'games/ttr/index.html', name: 'Tàu Xuyên Âu', short: 'Tàu Âu', sub: 'Xây đường sắt, kiểu Ticket to Ride Europe', art: 'assets/art/eu.jpg', alt: 'Bản đồ châu Âu vẽ kiểu cổ', tags: ['2 đến 5 người', '20 đến 45 phút', 'Vừa sức'],
-      text: 'Bốc thẻ toa tàu, xây tuyến nối các thành phố châu Âu và hoàn thành vé đích. Bạn chọn số người chơi và màu đoàn tàu.' },
-    { id: 'loveletter', file: 'games/loveletter/index.html', name: 'Thư Tình Hoàng Cung', short: 'Thư Tình', sub: 'Đoán bài và đánh lừa, kiểu Love Letter', art: 'assets/art/ll-bg.jpg', alt: 'Phố cổ châu Âu lúc hoàng hôn, có lâu đài và cầu đá', tags: ['2 đến 4 người', '5 đến 15 phút', 'Dễ học'],
-      text: 'Mỗi lượt rút một lá, đánh một lá. Đưa thư tình đến Công chúa mà không bị loại, gom đủ tim trước thì thắng.' },
-    { id: 'geisha', file: 'games/geisha/index.html', name: 'Phố Geisha', short: 'Geisha', sub: 'Lấy lòng Geisha, kiểu Hanamikoji', art: 'assets/art/pho.jpg', alt: 'Phố cổ Nhật Bản với núi Phú Sĩ và cầu đỏ', tags: ['2 người', '10 đến 15 phút', 'Dễ học'],
-      text: 'Tặng vật phẩm để lấy lòng 7 Geisha bằng 4 hành động: Bí mật, Đổi chác, Tặng quà, Thi đấu. Đủ 4 Geisha hoặc 11 điểm Hấp dẫn là thắng.' }
+    { id: 'ttr', file: 'games/ttr/index.html', name: tr('Tàu Xuyên Âu'), sub: tr('Xây đường sắt, kiểu Ticket to Ride Europe'), art: 'assets/art/eu.jpg', box: 'assets/art/box-ttr.jpg', bt: tr('Tàu<br>Xuyên Âu'), n: '2–5', min: '20–45', lv: tr('Vừa sức') },
+    { id: 'loveletter', file: 'games/loveletter/index.html', name: tr('Thư Tình Hoàng Cung'), sub: tr('Đoán bài và đánh lừa, kiểu Love Letter'), art: 'assets/art/ll-bg.jpg', box: 'assets/art/box-ll.jpg', bt: tr('Thư Tình<br>Hoàng Cung'), n: '2–4', min: '5–15', lv: tr('Dễ học') },
+    { id: 'geisha', file: 'games/geisha/index.html', name: tr('Phố Geisha'), sub: tr('Lấy lòng Geisha, kiểu Hanamikoji'), art: 'assets/art/pho.jpg', box: 'assets/art/hk3.jpg', bt: tr('Phố<br>Geisha'), n: '2', min: '10–15', lv: tr('Dễ học') }
   ];
+  const ic = function (d) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
+  const IC = { people: ic('<circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.5c.4-3.6 2.9-5.7 6.2-5.7s5.8 2.1 6.2 5.7M16 4.9a3.4 3.4 0 0 1 0 6.3M18 14.3c1.9.8 3 2.6 3.2 5.2"/>'), clock: ic('<circle cx="12" cy="12" r="8.2"/><path d="M12 7.3V12l3.2 2.2"/>'),
+    play: ic('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'), book: ic('<path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13"/>') };
   let cur = 'home', frame = null, playing = false, asking = false;
 
   function buildGrid() {
     $('#grid').innerHTML = GAMES.map(function (g) {
-      return '<article class="gc gc-' + g.id + '"><img class="art" src="' + g.art + '" alt="' + g.alt + '"><div class="gb"><h2>' + g.name + '</h2><p class="sub">' + g.sub + '</p><div class="tags">' + g.tags.map(function (t) { return '<span>' + t + '</span>'; }).join('') + '</div>' +
-        '<p>' + g.text + '</p><div class="lv"><span>Máy:</span><b class="e">Dễ</b><b class="m">Trung bình</b><b class="h">Khó</b></div>' +
-        '<div class="acts"><button type="button" class="btn" data-go="' + g.id + '">Chơi ngay</button><button type="button" class="btn line" data-go="' + g.id + '" data-guide="1">Hướng dẫn</button></div></div></article>';
+      // hộp game 3D: mặt trước, gáy hộp bên trái, nắp trên
+      const box = '<div class="bx"><div class="bf"><img src="' + g.box + '" alt=""><b>' + g.bt + '</b></div><div class="bl"><b>' + g.name + '</b></div><div class="bt"></div></div>';
+      return '<article class="gc gc-' + g.id + '" data-go="' + g.id + '"><div class="pic" aria-hidden="true"><img class="art" src="' + g.art + '" alt="">' + box + '</div><div class="gb"><h2>' + g.name + '</h2><p class="sub">' + g.sub + '</p>' +
+        '<p class="tags"><span title="' + g.n + tr(' người chơi">') + IC.people + g.n + tr(' người</span><span title="Khoảng ') + g.min + tr(' phút">') + IC.clock + g.min + tr(' phút</span><span>') + g.lv + '</span></p>' +
+        '<div class="acts"><button type="button" class="btn" data-go="' + g.id + tr('" aria-label="Chơi ') + g.name + '">' + IC.play + tr('Chơi</button><button type="button" class="btn line rd" data-go="') + g.id + tr('" data-guide="1" aria-label="Hướng dẫn ') + g.name + tr('" title="Hướng dẫn">') + IC.book + '</button></div></div></article>';
     }).join('');
   }
   const gameOf = function (id) { return GAMES.filter(function (x) { return x.id === id; })[0]; };
@@ -40,20 +43,20 @@
       frame.src = g.file + (guide ? '#guide' : '');
       const v = $('#v-' + id), wait = document.createElement('div');
       wait.className = 'boot'; wait.setAttribute('role', 'status');
-      wait.innerHTML = '<div class="bt-in"><div class="bt-cards"><i></i><i></i><i></i></div><b>' + g.name + '</b><p>Đang mở game…</p><div class="bt-bar"><i></i></div><span class="bt-pct">0%</span></div>';
+      wait.innerHTML = '<div class="bt-in"><div class="bt-cards"><i></i><i></i><i></i></div><b>' + g.name + tr('</b><p>Đang mở game…</p><div class="bt-bar"><i></i></div><span class="bt-pct">0%</span></div>');
       // khung game có màn chờ riêng (cùng kiểu, có phần trăm); lớp này che khoảng trống trước khi khung kịp hiện
       const clear = function () { wait.remove(); };
       frame.addEventListener('load', clear); setTimeout(clear, 20000);
       v.appendChild(frame); v.appendChild(wait);
     } else if (g && guide) tellGuide();
-    document.title = (g ? g.name + ' · ' : '') + 'Phòng Board Game';
+    document.title = (g ? g.name + ' · ' : '') + tr('Phòng Board Game');
     try { history.replaceState(null, '', '#' + id); } catch (e) { /* bỏ qua */ }
     if (id === 'home') $('#v-home').scrollTop = 0;
   }
   function confirmLeave() {
     return new Promise(function (res) {
       const w = document.createElement('div'); w.className = 'cf-wrap';
-      w.innerHTML = '<div class="cf" role="alertdialog" aria-modal="true" aria-labelledby="cf-t"><h2 id="cf-t">Thoát và hủy ván này?</h2><p>Ván ' + gameOf(cur).name + ' đang chơi sẽ bị hủy và không được lưu.</p><div class="cf-row"><button type="button" class="btn line" data-no>Chơi tiếp</button><button type="button" class="btn" data-yes>Hủy ván</button></div></div>';
+      w.innerHTML = tr('<div class="cf" role="alertdialog" aria-modal="true" aria-labelledby="cf-t"><h2 id="cf-t">Thoát và hủy ván này?</h2><p>Ván ') + gameOf(cur).name + tr(' đang chơi sẽ bị hủy và không được lưu.</p><div class="cf-row"><button type="button" class="btn line" data-no>Chơi tiếp</button><button type="button" class="btn" data-yes>Hủy ván</button></div></div>');
       const done = function (v) { w.remove(); document.removeEventListener('keydown', key); res(v); };
       const key = function (e) { if (e.key === 'Escape') done(false); };
       w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-no]')) done(false); else if (e.target.closest('[data-yes]')) done(true); });
@@ -75,6 +78,10 @@
   window.addEventListener('message', function (e) {
     if (!frame || e.source !== frame.contentWindow || !e.data) return;
     if (e.data.hub === 'state') { playing = !!e.data.playing; document.body.classList.toggle('ingame', playing); }
+    // nút Thoát hoặc Hủy ván trong game: về thẳng trang chủ, người chơi đã xác nhận bên trong khung rồi
+    if (e.data.hub === 'home') { playing = false; show('home'); }
+    // đổi tiếng ở màn bắt đầu của game: nạp lại cả trang, địa chỉ còn #<game> nên mở lại đúng game đó
+    if (e.data.hub === 'lang') location.reload();
     if (e.data.hub === 'shown') document.querySelectorAll('.game .boot').forEach(function (b) { b.remove(); });
   });
   document.addEventListener('click', function (e) {
@@ -92,6 +99,7 @@
   }
   const hot = window.claude && window.claude.hot;
   try { if (hot && hot.snapshot) hot.snapshot(function () { return { cur: cur }; }); } catch (e) { /* bỏ qua */ }
+  tr.page(); $('#lang').innerHTML = tr.switcher();
   buildGrid();
   // không để cả trang phải chờ dữ liệu khôi phục
   if (hot && hot.ready) { hot.ready(start); setTimeout(function () { start(hot.data); }, 1500); } else start(hot && hot.data ? hot.data : {});

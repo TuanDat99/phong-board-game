@@ -1,0 +1,17 @@
+/* Nút đổi tiếng Việt / Anh (tr.switcher trong lang.js): thanh trang chủ và góc màn bắt đầu của ba game.
+   Cùng tông nâu và kem của trang; chữ đang chọn nền kem, không dùng vàng vì vàng để dành cho chỗ cần bấm. */
+.lang{display:inline-flex;align-items:center;gap:2px;height:34px;padding:3px 3px 3px 9px;border-radius:999px;background:rgba(255,243,224,.08);box-shadow:inset 0 0 0 1px rgba(255,243,224,.2);color:#e9d7bf;flex:none}
+.lang svg{width:16px;height:16px;margin-right:5px;fill:none;stroke:currentColor;stroke-width:1.6;opacity:.8}
+.lang button{all:unset;box-sizing:border-box;position:relative;min-width:34px;height:28px;padding:0 9px;border-radius:999px;font:600 12.5px/28px "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:.04em;text-align:center;cursor:pointer;transition:background .15s,color .15s}
+.lang button::after{content:"";position:absolute;inset:-8px 0}
+.lang button:hover{background:rgba(255,243,224,.12);color:#fff3e0}
+.lang button[aria-pressed="true"]{background:#fff3e0;color:#2a1a14;cursor:default}
+.lang button:focus-visible{outline:2px solid #fff3e0;outline-offset:2px}
+.hd #lang{margin-left:auto;display:flex}
+.hd .tabs + #lang{margin-left:auto}
+.ingame .hd #lang{display:none}
+.lby-hero .lang{position:absolute;top:14px;right:16px;background:rgba(24,13,10,.62);box-shadow:inset 0 0 0 1px rgba(255,243,224,.24)}
+/* chữ nằm trong CSS */
+html[lang="en"] .tip::before{content:"Tip"}
+html[lang="en"] .ex::before{content:"Example"}
+html[lang="en"] .warn::before{content:"Note"}

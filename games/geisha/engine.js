@@ -1,11 +1,12 @@
 /* Phố Geisha: luật Hanamikoji (7 Geisha, 21 lá vật phẩm, 4 hành động: Bí mật, Đổi chác, Tặng quà, Thi đấu) và máy 3 mức độ. */
 (function (g) {
+  const tr = g.tr || function (s) { return s; }; // chạy trên Node (test) thì để nguyên tiếng Việt
   const HK = g.HK = {};
   const VAL = [2, 2, 2, 3, 3, 4, 5];
   HK.VAL = VAL;
-  HK.ACTIONS = ['Bí mật', 'Đổi chác', 'Tặng quà', 'Thi đấu'];
+  HK.ACTIONS = [tr('Bí mật'), tr('Đổi chác'), tr('Tặng quà'), tr('Thi đấu')];
   HK.NEED = [1, 2, 3, 4];
-  const PN = ['Bạn', 'Máy'];
+  const PN = [tr('Bạn'), tr('Máy')];
 
   function rnd(G) {
     G.seed = (G.seed + 0x6D2B79F5) | 0;
@@ -14,7 +15,7 @@
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
   function shuffle(G, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(G) * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function say(G, p, msg) { G.log.push({ p: p, msg: msg }); if (G.log.length > 60) G.log.shift(); }
+  function say(G, p, msg) { G.log.push({ p: p, msg: tr.log ? tr.log(msg) : msg }); if (G.log.length > 60) G.log.shift(); }
   function zeros() { return [0, 0, 0, 0, 0, 0, 0]; }
 
   HK.newGame = function (opts) {
@@ -37,7 +38,7 @@
     G.board = [zeros(), zeros()]; G.secret = [-1, -1]; G.trade = [[], []];
     G.used = [[false, false, false, false], [false, false, false, false]];
     G.turns = [0, 0]; G.pend = null; G.cur = G.starter; G.step = 'draw'; G.phase = 'play'; G.result = null; G.ev = [];
-    say(G, -1, 'Vòng ' + G.round + ': ' + PN[G.cur] + ' đi trước.');
+    say(G, -1, tr('Vòng ') + G.round + ': ' + PN[G.cur] + tr(' đi trước.'));
   };
   HK.draw = function (G) {
     if (G.phase !== 'play' || G.step !== 'draw') return false;
@@ -55,58 +56,58 @@
   /* act: { a: 0..3, cards: [chỉ số trong tay], groups: [[x,y],[z,w]] (chỉ số trong cards, cho Thi đấu) } */
   HK.act = function (G, act) {
     const p = G.cur, a = act.a;
-    if (!HK.canUse(G, p, a)) return { ok: false, msg: 'Không dùng được hành động này.' };
+    if (!HK.canUse(G, p, a)) return { ok: false, msg: tr('Không dùng được hành động này.') };
     const idx = (act.cards || []).slice();
-    if (idx.length !== HK.NEED[a] || new Set(idx).size !== idx.length || idx.some(function (i) { return i < 0 || i >= G.hands[p].length; })) return { ok: false, msg: 'Chọn đúng ' + HK.NEED[a] + ' lá cho hành động này.' };
+    if (idx.length !== HK.NEED[a] || new Set(idx).size !== idx.length || idx.some(function (i) { return !Number.isInteger(i) || i < 0 || i >= G.hands[p].length; })) return { ok: false, msg: tr('Chọn đúng ') + HK.NEED[a] + tr(' lá cho hành động này.') };
     const types = idx.map(function (i) { return G.hands[p][i]; });
     idx.slice().sort(function (x, y) { return y - x; }).forEach(function (i) { G.hands[p].splice(i, 1); });
     G.used[p][a] = true;
     if (a === 0) {
       G.secret[p] = types[0];
       G.ev.push({ t: 'secret', p: p, card: types[0] });
-      say(G, p, PN[p] + ' úp 1 lá làm Bí mật.');
+      say(G, p, PN[p] + tr(' úp 1 lá làm Bí mật.'));
       finishTurn(G);
     } else if (a === 1) {
       G.trade[p] = types;
       G.ev.push({ t: 'trade', p: p, cards: types });
-      say(G, p, PN[p] + ' đổi chác: úp bỏ 2 lá.');
+      say(G, p, PN[p] + tr(' đổi chác: úp bỏ 2 lá.'));
       finishTurn(G);
     } else if (a === 2) {
       G.pend = { kind: 'gift', by: p, cards: types };
       G.step = 'respond';
       G.ev.push({ t: 'gift', p: p, cards: types });
-      say(G, p, PN[p] + ' tặng quà: lật ngửa 3 lá cho ' + PN[1 - p].toLowerCase() + ' chọn.');
+      say(G, p, PN[p] + tr(' tặng quà: lật ngửa 3 lá cho ') + PN[1 - p].toLowerCase() + tr(' chọn.'));
     } else {
       const gr = act.groups || [[0, 1], [2, 3]];
       const ok = gr.length === 2 && gr[0].length === 2 && gr[1].length === 2 && [0, 1, 2, 3].every(function (i) { return gr[0].concat(gr[1]).indexOf(i) >= 0; });
       if (!ok) { // hoàn tác
         types.forEach(function (t) { G.hands[p].push(t); }); G.hands[p].sort(); G.used[p][a] = false;
-        return { ok: false, msg: 'Hãy chia 4 lá thành 2 cặp.' };
+        return { ok: false, msg: tr('Hãy chia 4 lá thành 2 cặp.') };
       }
       G.pend = { kind: 'comp', by: p, groups: [[types[gr[0][0]], types[gr[0][1]]], [types[gr[1][0]], types[gr[1][1]]]] };
       G.step = 'respond';
       G.ev.push({ t: 'comp', p: p, groups: G.pend.groups });
-      say(G, p, PN[p] + ' thi đấu: chia 4 lá thành 2 cặp cho ' + PN[1 - p].toLowerCase() + ' chọn.');
+      say(G, p, PN[p] + tr(' thi đấu: chia 4 lá thành 2 cặp cho ') + PN[1 - p].toLowerCase() + tr(' chọn.'));
     }
     return { ok: true };
   };
   HK.respond = function (G, choice) {
-    if (G.phase !== 'play' || G.step !== 'respond' || !G.pend) return { ok: false, msg: 'Chưa cần chọn.' };
+    if (G.phase !== 'play' || G.step !== 'respond' || !G.pend) return { ok: false, msg: tr('Chưa cần chọn.') };
     const by = G.pend.by, q = 1 - by;
     if (G.pend.kind === 'gift') {
-      if (!(choice >= 0 && choice < 3)) return { ok: false, msg: 'Chọn một trong 3 lá.' };
+      if (!(choice === 0 || choice === 1 || choice === 2)) return { ok: false, msg: tr('Chọn một trong 3 lá.') };
       const cs = G.pend.cards;
       G.board[q][cs[choice]]++;
       cs.forEach(function (t, i) { if (i !== choice) G.board[by][t]++; });
       G.ev.push({ t: 'giftTaken', by: by, q: q, choice: choice, cards: cs });
-      say(G, q, PN[q] + ' nhận 1 lá, ' + PN[by].toLowerCase() + ' giữ 2 lá còn lại.');
+      say(G, q, PN[q] + tr(' nhận 1 lá, ') + PN[by].toLowerCase() + tr(' giữ 2 lá còn lại.'));
     } else {
-      if (!(choice === 0 || choice === 1)) return { ok: false, msg: 'Chọn một trong 2 cặp.' };
+      if (!(choice === 0 || choice === 1)) return { ok: false, msg: tr('Chọn một trong 2 cặp.') };
       const gr = G.pend.groups;
       gr[choice].forEach(function (t) { G.board[q][t]++; });
       gr[1 - choice].forEach(function (t) { G.board[by][t]++; });
       G.ev.push({ t: 'compTaken', by: by, q: q, choice: choice, groups: gr });
-      say(G, q, PN[q] + ' chọn một cặp, ' + PN[by].toLowerCase() + ' nhận cặp còn lại.');
+      say(G, q, PN[q] + tr(' chọn một cặp, ') + PN[by].toLowerCase() + tr(' nhận cặp còn lại.'));
     }
     G.pend = null;
     finishTurn(G);
@@ -142,8 +143,8 @@
     const t = tally(G), w = winnerOf(t);
     G.result = { rows: rows, secrets: secrets, trade: [G.trade[0].slice(), G.trade[1].slice()], removed: G.removed, geishas: t.geishas, charm: t.charm, winner: w };
     G.ev.push({ t: 'score' });
-    if (w >= 0) { G.phase = 'gameEnd'; G.winner = w; say(G, -1, PN[w] + ' thắng ván đấu!'); }
-    else { G.phase = 'roundEnd'; say(G, -1, 'Hết vòng ' + G.round + ', chưa ai đạt mục tiêu.'); }
+    if (w >= 0) { G.phase = 'gameEnd'; G.winner = w; say(G, -1, PN[w] + tr(' thắng ván đấu!')); }
+    else { G.phase = 'roundEnd'; say(G, -1, tr('Hết vòng ') + G.round + tr(', chưa ai đạt mục tiêu.')); }
   }
   HK.nextRound = function (G) {
     if (G.phase !== 'roundEnd') return false;

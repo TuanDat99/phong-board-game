@@ -47,7 +47,7 @@
           [...sh.querySelectorAll('[data-k]')].slice(0, G.pend[0] ? G.pend[0].min : 1).forEach((b) => b.click());
           $('#keep').click(); return { acted: true };
         }
-        if (!sh.hidden && sh.querySelector('[data-pay]')) { (sh.querySelector('[data-pay="1"]') || sh.querySelector('[data-pay="0"]')).click(); return { acted: true }; }
+        if (!sh.hidden && sh.querySelector('[data-pay]')) { ($('#payGo') || sh.querySelector('[data-pay="0"]')).click(); return { acted: true }; }
         if (G.phase !== 'play' || G.cur !== 0 || G.pend[0]) return;
         const S = JSON.parse(JSON.stringify(G)); S.ev = [];
         E.aiStep(S, 0);
@@ -58,10 +58,10 @@
           const opts2 = E.payOptions(G, 0, c.route), want = S.tunnel ? S.tunnel.pay : null;
           const btn = [...$('#sheet').querySelectorAll('.pay')].find((b) => { const o = opts2[+b.dataset.o]; return !want || (o.color === want.color && o.loco === want.loco); });
           if (!btn) return { err: 'không có nút trả bài', route: c.route };
-          btn.hidden = false; btn.click();
+          btn.hidden = false; btn.click(); $('#payGo').click();
         } else if (st) {
           U.city(st.city); await sleep(5);
-          const b = $('#sheet .pay'); if (!b) return { err: 'không có nút đặt ga' }; b.click();
+          const b = $('#sheet .pay'); if (!b) return { err: 'không có nút đặt ga' }; b.click(); $('#payGo').click();
         } else if (f('tickets')) $('#tdeck').click();
         else if (d) (d.slot < 0 ? $('#deck') : $('.fu[data-i="' + d.slot + '"]')).click();
         return { acted: true };

@@ -19,10 +19,10 @@ for (const id of ['ttr', 'loveletter', 'geisha']) {
     await page.locator('#bMus').click();
     await expect.poll(() => page.evaluate(() => Common.music().playing)).toBe(false);
     await page.evaluate(() => Common.setPlaying(false));
-    // cả 5 font (đủ dấu tiếng Việt) nạp được từ máy chủ của dự án
+    // mọi font (đủ dấu tiếng Việt) nạp được từ máy chủ của dự án
     const bad = await page.evaluate(async () => {
       const out = [];
-      for (const f of ['Be Vietnam Pro', 'Barlow Condensed', 'Playfair Display', 'Noto Serif', 'Dancing Script']) {
+      for (const f of ['Be Vietnam Pro', 'Playfair Display', 'Noto Serif', 'Cormorant Garamond', 'EB Garamond', 'Charm', 'Philosopher', 'Rokkitt']) {
         const got = await document.fonts.load('700 20px "' + f + '"', 'Aưởệ');
         if (got.length < 2) out.push(f + ':' + got.length);
       }

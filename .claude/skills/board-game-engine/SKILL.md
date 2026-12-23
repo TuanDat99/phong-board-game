@@ -30,7 +30,7 @@ Quy tắc:
 - Không đụng DOM, không `Math.random()` (trừ seed ban đầu), không `Date`.
 - Mỗi thay đổi người chơi nhìn thấy được phải có một sự kiện trong `G.ev`, UI dựa vào đó để diễn hoạt ảnh.
 - Hành động sai luật trả `{ok:false,msg}` thay vì ném lỗi.
-- AI không được đọc thông tin ẩn (bài người khác, chồng bài). Mức `hard` thì chia lại ngẫu nhiên phần ẩn rồi mô phỏng (xem `cloneSim` của Thư Tình, `simState` của Geisha), nhớ xoá các "hiểu biết" không còn đúng trong thế giới giả định.
+- AI không được đọc thông tin ẩn (bài người khác, chồng bài); `tests/fair.test.js` tráo bài ẩn để kiểm tra điều này. Mức `hard` thì chia lại ngẫu nhiên phần ẩn rồi mô phỏng (xem `cloneSim` của Thư Tình, `simState` của Geisha), nhớ xoá các "hiểu biết" không còn đúng trong thế giới giả định.
 
 ## Sau khi sửa
 1. Thêm hoặc chỉnh test trong `tests/engines.test.js`: một test tình huống nhỏ dựng tay trạng thái `G` cho luật vừa sửa, cộng bất biến (tổng số lá không đổi, không có số âm).

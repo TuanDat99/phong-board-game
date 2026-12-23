@@ -1,12 +1,13 @@
 /* Thư Tình Hoàng Cung: luật Love Letter bản 16 lá cho 2–4 người (người chơi là số 0) và máy 3 mức độ. Trạng thái G là JSON thuần.
    2 người: bỏ 1 lá úp và 3 lá ngửa, cần 7 tim. 3 người: 5 tim. 4 người: 4 tim. */
 (function (g) {
+  const tr = g.tr || function (s) { return s; }; // chạy trên Node (test) thì để nguyên tiếng Việt
   const LL = g.LL = {};
   const COUNTS = { 1: 5, 2: 2, 3: 2, 4: 2, 5: 2, 6: 1, 7: 1, 8: 1 };
   LL.COUNTS = COUNTS;
-  LL.NAMES = { 1: 'Cận vệ', 2: 'Mục sư', 3: 'Nam tước', 4: 'Cô hầu', 5: 'Hoàng tử', 6: 'Nhà vua', 7: 'Nữ bá tước', 8: 'Công chúa' };
+  LL.NAMES = { 1: tr('Cận vệ'), 2: tr('Mục sư'), 3: tr('Nam tước'), 4: tr('Cô hầu'), 5: tr('Hoàng tử'), 6: tr('Nhà vua'), 7: tr('Nữ bá tước'), 8: tr('Công chúa') };
   LL.GOAL = { 2: 7, 3: 5, 4: 4 };
-  LL.players = function (n) { return n === 2 ? ['Bạn', 'Máy'] : ['Bạn', 'Máy 1', 'Máy 2', 'Máy 3'].slice(0, n); };
+  LL.players = function (n) { return n === 2 ? [tr('Bạn'), tr('Máy')] : [tr('Bạn'), tr('Máy 1'), tr('Máy 2'), tr('Máy 3')].slice(0, n); };
 
   function rnd(G) {
     G.seed = (G.seed + 0x6D2B79F5) | 0;
@@ -16,7 +17,7 @@
   }
   function shuffle(G, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(G) * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function fullDeck() { const d = []; for (let v = 1; v <= 8; v++) for (let k = 0; k < COUNTS[v]; k++) d.push(v); return d; }
-  function say(G, p, msg) { G.log.push({ p: p, msg: msg }); if (G.log.length > 60) G.log.shift(); }
+  function say(G, p, msg) { G.log.push({ p: p, msg: tr.log ? tr.log(msg) : msg }); if (G.log.length > 60) G.log.shift(); }
   const each = function (n, f) { const a = []; for (let i = 0; i < n; i++) a.push(f(i)); return a; };
   const nameOf = function (G, p) { return G.names[p]; };
 
@@ -40,7 +41,7 @@
     G.discards = each(n, function () { return []; }); G.protect = each(n, function () { return false; }); G.out = each(n, function () { return false; });
     G.know = each(n, function () { return each(n, function () { return null; }); });
     G.cur = G.starter; G.drawn = false; G.phase = 'play'; G.result = null; G.ev = [];
-    say(G, -1, 'Vòng ' + G.round + ': ' + nameOf(G, G.cur) + ' đi trước.');
+    say(G, -1, tr('Vòng ') + G.round + ': ' + nameOf(G, G.cur) + tr(' đi trước.'));
   };
   LL.beginTurn = function (G) {
     if (G.phase !== 'play' || G.drawn) return false;
@@ -90,13 +91,13 @@
     const left = G.hands[p].splice(0);
     left.forEach(function (c) { G.discards[p].push(c); });
     G.ev.push({ t: 'out', p: p, cards: left, why: why });
-    say(G, p, nameOf(G, p) + ' bị loại khỏi vòng này.');
+    say(G, p, nameOf(G, p) + tr(' bị loại khỏi vòng này.'));
   }
   LL.play = function (G, pl) {
     const p = G.cur, h = G.hands[p];
-    if (G.phase !== 'play' || !G.drawn) return { ok: false, msg: 'Chưa đến lúc đánh bài.' };
+    if (G.phase !== 'play' || !G.drawn) return { ok: false, msg: tr('Chưa đến lúc đánh bài.') };
     const legal = LL.legalPlays(G, p).filter(function (x) { return x.i === pl.i && (x.target == null ? pl.target == null : x.target === pl.target) && (x.guess || 0) === (pl.guess || 0); });
-    if (!legal.length) return { ok: false, msg: LL.mustCountess(G, p) ? 'Bạn cầm Nữ bá tước cùng Nhà vua hoặc Hoàng tử nên phải đánh Nữ bá tước.' : 'Nước đi không hợp lệ.' };
+    if (!legal.length) return { ok: false, msg: LL.mustCountess(G, p) ? tr('Bạn cầm Nữ bá tước cùng Nhà vua hoặc Hoàng tử nên phải đánh Nữ bá tước.') : tr('Nước đi không hợp lệ.') };
     const c = h.splice(pl.i, 1)[0], N = LL.NAMES, me = nameOf(G, p);
     G.discards[p].push(c);
     G.ev.push({ t: 'play', p: p, card: c, target: pl.target });
@@ -105,33 +106,33 @@
     const t = pl.target;
     if ((c === 1 || c === 2 || c === 3 || c === 6) && t == null) {
       G.ev.push({ t: 'noeffect', p: p, card: c });
-      say(G, p, me + ' đánh ' + N[c] + ' nhưng không còn ai nhắm được (đang được bảo vệ).');
+      say(G, p, me + tr(' đánh ') + N[c] + tr(' nhưng không còn ai nhắm được (đang được bảo vệ).'));
     } else if (c === 1) {
       const hit = G.hands[t][0] === pl.guess;
       G.ev.push({ t: 'guard', p: p, target: t, guess: pl.guess, hit: hit });
-      say(G, p, me + ' đánh Cận vệ, đoán ' + nameOf(G, t) + ' cầm ' + N[pl.guess] + (hit ? ' và đoán trúng!' : ' nhưng sai.'));
+      say(G, p, me + tr(' đánh Cận vệ, đoán ') + nameOf(G, t) + tr(' cầm ') + N[pl.guess] + (hit ? tr(' và đoán trúng!') : tr(' nhưng sai.')));
       if (hit) knockOut(G, t, 'guard');
     } else if (c === 2) {
       const seen = G.hands[t][0];
       G.know[p][t] = seen;
       G.ev.push({ t: 'priest', p: p, target: t, seen: seen });
-      say(G, p, me + ' đánh Mục sư và xem bài của ' + nameOf(G, t) + '.');
+      say(G, p, me + tr(' đánh Mục sư và xem bài của ') + nameOf(G, t) + '.');
     } else if (c === 3) {
       const a = h[0], b = G.hands[t][0];
       const loser = a < b ? p : b < a ? t : -1;
       G.ev.push({ t: 'baron', p: p, target: t, mine: a, theirs: b, loser: loser });
-      say(G, p, me + ' đánh Nam tước, so bài với ' + nameOf(G, t) + (loser < 0 ? ': hòa.' : ': ' + nameOf(G, loser) + ' thấp hơn.'));
+      say(G, p, me + tr(' đánh Nam tước, so bài với ') + nameOf(G, t) + (loser < 0 ? tr(': hòa.') : ': ' + nameOf(G, loser) + tr(' thấp hơn.')));
       if (loser < 0) { G.know[p][t] = b; G.know[t][p] = a; } else knockOut(G, loser, 'baron');
     } else if (c === 4) {
       G.protect[p] = true;
       G.ev.push({ t: 'handmaid', p: p });
-      say(G, p, me + ' đánh Cô hầu, được bảo vệ đến lượt sau.');
+      say(G, p, me + tr(' đánh Cô hầu, được bảo vệ đến lượt sau.'));
     } else if (c === 5) {
       const old = G.hands[t].splice(0)[0];
       G.discards[t].push(old);
       for (let q = 0; q < G.n; q++) G.know[q][t] = null;
       G.ev.push({ t: 'prince', p: p, target: t, discarded: old });
-      say(G, p, me + ' đánh Hoàng tử' + (t === p ? ' lên chính mình' : '') + ': ' + nameOf(G, t) + ' bỏ ' + N[old] + '.');
+      say(G, p, me + tr(' đánh Hoàng tử') + (t === p ? tr(' lên chính mình') : '') + ': ' + nameOf(G, t) + tr(' bỏ ') + N[old] + '.');
       if (old === 8) { G.out[t] = true; G.ev.push({ t: 'out', p: t, cards: [], why: 'princess' }); }
       else {
         const fromRem = !G.deck.length;
@@ -146,13 +147,13 @@
       for (let q = 0; q < G.n; q++) { if (q !== p && q !== t) { const x = G.know[q][p]; G.know[q][p] = G.know[q][t]; G.know[q][t] = x; } }
       G.know[p][t] = mine; G.know[t][p] = theirs;
       G.ev.push({ t: 'king', p: p, target: t });
-      say(G, p, me + ' đánh Nhà vua và đổi bài với ' + nameOf(G, t) + '.');
+      say(G, p, me + tr(' đánh Nhà vua và đổi bài với ') + nameOf(G, t) + '.');
     } else if (c === 7) {
       G.ev.push({ t: 'countess', p: p });
-      say(G, p, me + ' đánh Nữ bá tước (không có hiệu ứng).');
+      say(G, p, me + tr(' đánh Nữ bá tước (không có hiệu ứng).'));
     } else if (c === 8) {
       G.ev.push({ t: 'princess', p: p });
-      say(G, p, me + ' bỏ Công chúa và bị loại!');
+      say(G, p, me + tr(' bỏ Công chúa và bị loại!'));
       knockOut(G, p, 'princess');
     }
     endTurn(G);
@@ -185,7 +186,7 @@
     winners.forEach(function (w) { G.tokens[w]++; });
     G.result = { winners: winners, reason: reason, hands: G.hands.map(function (h) { return h.slice(); }), removed: G.removed || 0 };
     G.phase = 'roundEnd';
-    say(G, -1, winners.length > 1 ? 'Vòng ' + G.round + ' hòa, ' + winners.map(function (w) { return G.names[w]; }).join(' và ') + ' cùng nhận tim.' : nameOf(G, winners[0]) + ' thắng vòng ' + G.round + '.');
+    say(G, -1, winners.length > 1 ? tr('Vòng ') + G.round + tr(' hòa, ') + winners.map(function (w) { return G.names[w]; }).join(tr(' và ')) + tr(' cùng nhận tim.') : nameOf(G, winners[0]) + tr(' thắng vòng ') + G.round + '.');
     const max = Math.max.apply(null, G.tokens);
     if (max >= G.goal) {
       // nhiều người cùng đủ tim trong một vòng hòa thì cùng thắng

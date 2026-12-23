@@ -22,3 +22,7 @@ Thắng (`winnerOf`): **11+ điểm Hấp dẫn** hoặc **4+ Geisha**. Nếu m�
 
 ## Ghi chú
 Một số bản in thêm luật "sau vòng 3 ai nhiều điểm hơn thắng": game **không** dùng luật này (chơi đến khi có người đạt mục tiêu).
+
+## Nguồn
+- Sách luật EmperorS4 (2016): https://cdn.1j1ju.com/medias/e0/90/0c-hanamikoji-rulebook.pdf · https://world-of-board-games.com.sg/docs/Hanamikoji.pdf
+- Hỏi đáp của người chơi: https://rulespal.com/hanamikoji/faq · https://www.ultraboardgames.com/hanamikoji/game-rules.php

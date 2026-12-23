@@ -93,7 +93,7 @@
   }
   // thẻ toa: nằm ngang (chợ bài) hoặc dựng đứng (bài cầm trên tay)
   A.card = function (c, portrait) {
-    const label = 'Thẻ toa ' + T.COLOR_NAME[c];
+    const label = tr('Thẻ toa ') + T.COLOR_NAME[c];
     return portrait
       ? '<svg class="tc" viewBox="0 0 96 150" role="img" aria-label="' + label + '"><g transform="translate(96 0) rotate(90)">' + landscape(c) + '</g></svg>'
       : '<svg class="tc" viewBox="0 0 150 96" role="img" aria-label="' + label + '">' + landscape(c) + '</svg>';
@@ -113,7 +113,7 @@
   };
   A.ticketBack = function () {
     return '<svg class="tc" viewBox="0 0 150 96" aria-hidden="true">' + rect(0, 0, 150, 96, '#e9d6a8', 9) + '<rect x="4" y="4" width="142" height="88" rx="6" fill="none" stroke="#8e2b20" stroke-width="2.4" stroke-dasharray="7 3"/>' +
-      circ(4, 48, 9, '#3a2b20') + circ(146, 48, 9, '#3a2b20') + '<g transform="translate(36 22) scale(.52)">' + loco(true) + '</g><text x="75" y="80" text-anchor="middle" font-size="17" font-weight="800" letter-spacing="2" fill="#8e2b20" font-family="Playfair Display,serif">VÉ ĐÍCH</text></svg>';
+      circ(4, 48, 9, '#3a2b20') + circ(146, 48, 9, '#3a2b20') + '<g transform="translate(36 22) scale(.52)">' + loco(true) + tr('</g><text x="75" y="80" text-anchor="middle" font-size="17" font-weight="800" letter-spacing="2" fill="#8e2b20" font-family="Rokkitt,Playfair Display,serif">VÉ ĐÍCH</text></svg>');
   };
   // vé đích có bản đồ thu nhỏ
   A.ticket = function (t) {
@@ -122,29 +122,79 @@
     return '<span class="tk' + (t.long ? ' long' : '') + '"><span class="tk-h">' + a.name + '<i>➝</i>' + b.name + '</span>' +
       '<svg viewBox="0 0 1600 1100" aria-hidden="true"><image href="../../assets/art/eu.jpg" width="1600" height="1100"/><path d="M' + a.x + ' ' + a.y + 'Q' + mx + ' ' + my + ' ' + b.x + ' ' + b.y + '" fill="none" stroke="#c11f18" stroke-width="20" stroke-dasharray="40 26" stroke-linecap="round"/>' +
       [a, b].map(function (c) { return '<circle cx="' + c.x + '" cy="' + c.y + '" r="42" fill="#c11f18" stroke="#fff6dc" stroke-width="16"/>'; }).join('') + '</svg>' +
-      '<span class="tk-p">' + t.pts + '<small>điểm</small></span></span>';
+      '<span class="tk-p">' + t.pts + tr('<small>điểm</small></span></span>');
   };
 
   /* ---------- quân trên bản đồ (toạ độ 1600x1100) ---------- */
-  // toa tàu nhựa nhìn hơi chếch: bóng đổ, thân dày, mái
+  // Khối nổi: chân là hình chữ nhật xoay theo tuyến, dựng thẳng đứng lên trên màn hình (cùng kiểu với chốt thành phố).
+  // Ánh sáng từ góc trên bên trái nên mặt quay sang trái sáng hơn mặt quay sang phải.
+  const mixHex = function (a, b, t) {
+    const f = function (h, i) { return parseInt(h.substr(1 + i * 2, 2), 16); };
+    return '#' + [0, 1, 2].map(function (i) { return Math.round(f(a, i) + (f(b, i) - f(a, i)) * t).toString(16).padStart(2, '0'); }).join('');
+  };
+  const n1 = function (v) { return v.toFixed(1); };
+  function frame(x, y, ang) {
+    const t = ang * Math.PI / 180, ux = Math.cos(t), uy = Math.sin(t);
+    // (dọc, ngang, cao) -> điểm trên bản đồ
+    const at = function (a, b, z) { return n1(x + ux * a - uy * b) + ' ' + n1(y + uy * a + ux * b - z); };
+    const quad = function (q) { return 'M' + q.join('L') + 'Z'; };
+    return {
+      at: at, ux: ux, uy: uy, quad: quad,
+      // hộp từ a0 tới a1 theo chiều dọc, rộng w, cao từ z0 tới z1; win: vẽ thêm ô cửa sổ sáng đèn ở mặt hông
+      box: function (a0, a1, w, z0, z1, top, dark, line, win) {
+        const h = w / 2, faces = [[[a0, h], [a1, h], -uy, ux], [[a1, -h], [a0, -h], uy, -ux], [[a1, h], [a1, -h], ux, uy], [[a0, -h], [a0, h], -ux, -uy]];
+        let o = '', lit = '';
+        faces.forEach(function (f, k) {
+          if (f[3] <= 0.03) return; // mặt khuất phía sau
+          const p = f[0], q = f[1];
+          o += '<path d="' + quad([at(p[0], p[1], z0), at(q[0], q[1], z0), at(q[0], q[1], z1), at(p[0], p[1], z1)]) + '" fill="' + mixHex(dark, top, 0.34 - f[2] * 0.3) + '" stroke="' + line + '" stroke-width="1.1" stroke-linejoin="round"/>';
+          if (win && k < 2 && f[3] > 0.3) {
+            const m = Math.max(2, Math.round((a1 - a0) / 9)), lo = z0 + (z1 - z0) * 0.42, hi = z0 + (z1 - z0) * 0.8;
+            for (let i = 0; i < m; i++) { const u = (i + 0.24) / m, v = (i + 0.76) / m, A = p[0] + (q[0] - p[0]) * u, B = p[0] + (q[0] - p[0]) * v; lit += quad([at(A, p[1], lo), at(B, p[1], lo), at(B, p[1], hi), at(A, p[1], hi)]); }
+          }
+        });
+        o += '<path d="' + quad([at(a0, -h, z1), at(a1, -h, z1), at(a1, h, z1), at(a0, h, z1)]) + '" fill="' + top + '" stroke="' + line + '" stroke-width="1.2" stroke-linejoin="round"/>';
+        return o + (lit ? '<path d="' + lit + '" fill="#ffe9a8"/>' : '');
+      },
+      // vệt sáng chạy dọc trên nóc
+      gleam: function (a0, a1, b, z, color, w) { return '<path d="M' + at(a0, b, z) + 'L' + at(a1, b, z) + '" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round"/>'; },
+      // ống đứng: r bán kính chân, R bán kính miệng
+      pipe: function (a, z0, z1, r, R, body, rim) {
+        const c = at(a, 0, 0).split(' '), X = +c[0], Y = +c[1];
+        return '<path d="M' + n1(X - r) + ' ' + n1(Y - z0) + 'L' + n1(X - r * 0.9) + ' ' + n1(Y - z1 + 3) + 'L' + n1(X - R) + ' ' + n1(Y - z1) + 'H' + n1(X + R) + 'L' + n1(X + r * 0.9) + ' ' + n1(Y - z1 + 3) + 'L' + n1(X + r) + ' ' + n1(Y - z0) + 'A' + n1(r) + ' ' + n1(r * 0.55) + ' 0 0 1 ' + n1(X - r) + ' ' + n1(Y - z0) + 'Z" fill="' + body + '" stroke="#140d09" stroke-width=".9"/>' +
+          '<ellipse cx="' + n1(X) + '" cy="' + n1(Y - z1) + '" rx="' + n1(R) + '" ry="' + n1(R * 0.55) + '" fill="#0d0806" stroke="' + rim + '" stroke-width="1.3"/>';
+      }
+    };
+  }
+  const shadowOf = function (x, y, ang, l, w) { const f = frame(x + 5, y + 7, ang), a = l + 1.5, h = w / 2 + 1.5; return '<path d="' + f.quad([f.at(-a, -h, 0), f.at(a, -h, 0), f.at(a, h, 0), f.at(-a, h, 0)]) + '" fill="#000" fill-opacity=".36"/>'; };
+  // hình chữ nhật bo góc đã xoay sẵn: (cx, cy) là tâm xoay, còn lại như <rect>. Bản đồ có cả nghìn ô nên không dùng transform hay
+  // opacity cho từng ô: mỗi cái là một mảnh trình duyệt phải sắp lại ở mọi khung hình có thứ gì đó chuyển động
+  A.rrect = function (cx, cy, ang, x, y, w, h, r) {
+    const f = frame(cx, cy, ang), p = function (a, b) { return f.at(a, b, 0); }, X = x + w, Y = y + h, c = 'A' + r + ' ' + r + ' 0 0 1 ';
+    return 'M' + p(x + r, y) + 'L' + p(X - r, y) + c + p(X, y + r) + 'L' + p(X, Y - r) + c + p(X - r, Y) + 'L' + p(x + r, Y) + c + p(x, Y - r) + 'L' + p(x, y + r) + c + p(x + r, y) + 'Z';
+  };
+  const hook = function (f, l) { return '<path d="M' + f.at(-l - 3, 0, 1.5) + 'L' + f.at(l + 3, 0, 1.5) + '" stroke="#15100c" stroke-width="4"/>'; };
+  // toa khách: thân có cửa sổ sáng đèn, mái sáng màu, ống khói lò sưởi nhỏ trên nóc
   A.carPiece = function (x, y, ang, len, c) {
-    const w = len - 3, h = 19, r = 'rotate(' + ang.toFixed(1) + ')';
-    const body = function (dx, dy, fill, extra) { return '<g transform="translate(' + dx + ' ' + dy + ') ' + r + '"><rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="5" fill="' + fill + '"' + (extra || '') + '/></g>'; };
-    let top = '<rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="5" fill="' + c.c + '" stroke="' + c.d + '" stroke-width="1.6"/>' +
-      '<rect x="' + (-w / 2 + 3) + '" y="' + (-h / 2 + 3) + '" width="' + (w - 6) + '" height="' + (h / 2 - 2) + '" rx="3" fill="' + c.l + '"/>' +
-      '<path d="M' + (-w / 2 + 4) + ' 0H' + (w / 2 - 4) + '" stroke="' + c.d + '" stroke-width="1.4"/>';
-    const n = Math.max(2, Math.floor(w / 12));
-    for (let i = 1; i < n; i++) top += '<path d="M' + (-w / 2 + i * w / n).toFixed(1) + ' ' + (-h / 2 + 2) + 'V' + (h / 2 - 2) + '" stroke="' + c.d + '" stroke-width="1" opacity=".6"/>';
-    return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')">' + body(5, 10, '#000', ' opacity=".32"') + body(0, 5, c.d) + body(0, 3, c.d) + '<g transform="translate(0 -2) ' + r + '">' + top + '</g></g>';
+    const f = frame(x, y, ang), l = (len - 1) / 2, w = 15, line = mixHex(c.d, '#000000', 0.45);
+    return shadowOf(x, y, ang, l, w) + hook(f, l) + f.box(-l, l, w - 1, 0, 3, mixHex(c.d, '#000000', 0.5), '#0f0a07', '#0f0a07') + f.box(-l + 1, l - 1, w, 3, 13, c.c, c.d, line, true) +
+      f.box(-l + 3, l - 3, w * 0.56, 13, 15.5, mixHex(c.c, c.l, 0.75), c.c, line) + f.gleam(-l + 5, l - 5, -w * 0.14, 15.5, '#fff', 1.6) + f.pipe(l * 0.42, 15, 23.5, 2.2, 3, '#3a312b', '#e2b04a');
   };
-  // đầu máy 3D chạy dọc tuyến (mũi hướng về trục +x)
-  A.locoPiece = function (c) {
-    const part = function (dy, fill, stroke) { return '<g transform="translate(0 ' + dy + ')"><g class="rot"><path d="M-30 -13H-10V-9H18Q30 -9 32 0Q30 9 18 9H-10V13H-30Z" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="1.6"' : '') + '/></g></g>'; };
-    return '<g class="rot-s" opacity=".35" transform="translate(6 12)">' + part(0, '#000') + '</g>' + part(6, c.d) + part(3, c.d) + '<g transform="translate(0 -2)"><g class="rot"><path d="M-30 -13H-10V-9H18Q30 -9 32 0Q30 9 18 9H-10V13H-30Z" fill="' + c.c + '" stroke="' + c.d + '" stroke-width="1.6"/><rect x="-27" y="-10" width="14" height="20" rx="3" fill="' + c.l + '"/><rect x="-10" y="-6" width="30" height="5" rx="2.5" fill="' + c.l + '"/><circle cx="17" cy="0" r="6" fill="#221c18" stroke="#d9b357" stroke-width="2"/><circle cx="2" cy="0" r="4.4" fill="#d9b357"/><circle cx="29" cy="0" r="3" fill="#ffe27a"/></g></g>';
+  // đầu máy hơi nước, mũi hướng theo ang: buồng lái phía sau, nồi hơi phía trước, ống khói lớn
+  A.locoPiece = function (x, y, ang, len, c) {
+    const f = frame(x, y, ang), l = Math.max(17, (len + 1) / 2), w = 15.5, line = mixHex(c.d, '#000000', 0.45), dk = mixHex(c.d, '#000000', 0.5), mid = -l * 0.24;
+    const cab = f.box(-l, mid, w, 3, 19, c.c, c.d, line, true) + f.box(-l - 1, mid + 1.5, w + 2.4, 19, 21.5, mixHex(c.c, c.l, 0.75), c.c, line);
+    const boiler = f.box(mid, l - 2, w * 0.7, 3, 13.5, c.c, c.d, line) + f.gleam(mid + 3, l - 5, -w * 0.13, 13.5, c.l, 4) + f.gleam(mid + 3, l - 5, -w * 0.18, 13.5, '#fff', 1.2) +
+      f.pipe(mid + (l - mid) * 0.3, 13, 17, 2.6, 2.6, '#c79a3a', '#ffe9a8');
+    const stack = f.pipe(l * 0.6, 13, 30, 3.4, 6.2, '#2a221d', '#f0c24a'), lamp = f.uy > -0.35 ? '<path d="M' + f.at(l - 1.4, 0, 9.5) + 'h.1" stroke="#ffe27a" stroke-width="5" stroke-linecap="round"/>' : '';
+    // phần nào ở phía sau (cao hơn trên màn hình) thì vẽ trước
+    return shadowOf(x, y, ang, l, w) + hook(f, l) + f.box(-l, l, w, 0, 3, dk, '#0f0a07', '#0f0a07') + (f.uy < 0 ? boiler + stack + cab : cab + boiler + lamp + stack);
   };
+  // miệng ống khói của đầu máy trên bản đồ, nơi khói bay ra (khói vẽ ở lớp canvas #smoke trong ui.js)
+  A.stackAt = function (x, y, ang, len) { const t = ang * Math.PI / 180, a = Math.max(17, (len + 1) / 2) * 0.6; return { x: x + Math.cos(t) * a, y: y + Math.sin(t) * a - 33 }; };
   // nhà ga nhỏ có tháp đồng hồ
   A.stationPiece = function (c) {
-    return '<g class="stn"><ellipse cx="6" cy="9" rx="23" ry="9" fill="#000" opacity=".35"/>' +
+    return '<g class="stn"><ellipse cx="6" cy="9" rx="23" ry="9" fill="#000" fill-opacity=".35"/>' +
       '<path d="M-17 6V-13L0 -27L17 -13V6Z" fill="' + c.c + '" stroke="' + c.d + '" stroke-width="2.2" stroke-linejoin="round"/>' +
       '<path d="M17 6L22 2V-16L17 -13Z" fill="' + c.d + '"/><path d="M0 -27L5 -31L22 -16L17 -13Z" fill="' + c.d + '"/>' +
       '<path d="M-19 -12L0 -28L19 -12" fill="none" stroke="#fff6dc" stroke-width="2.6" stroke-linecap="round"/>' +

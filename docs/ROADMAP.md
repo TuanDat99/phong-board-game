@@ -2,7 +2,7 @@
 
 Tài liệu ghi chú các hạng mục cần xử lý và hướng nâng cấp cho project **Phòng Board Game** (Tàu Xuyên Âu, Phố Geisha, Thư Tình Hoàng Cung) để dùng làm cơ sở lập plan chi tiết sau này.
 
-> **Hiện trạng dự án**: Đã tổ chức gọn theo cấu trúc `hub/`, `shared/`, `games/{ttr,geisha,loveletter}/`, `assets/art/`, `tools/`, `tests/`, `docs/`. `npm run lint` sạch, bộ test engine (`npm test`) đang pass 11/11, test giao diện Playwright (`npm run test:e2e`) pass 17/17. Không cần cài thêm framework hay ứng dụng ngoài để chạy game.
+> **Hiện trạng dự án**: Đã tổ chức gọn theo cấu trúc `hub/`, `shared/`, `games/{ttr,geisha,loveletter}/`, `assets/art/`, `tools/`, `tests/`, `docs/`. `npm run lint` sạch, bộ test engine (`npm test`) và test giao diện (`npm run test:e2e`) đều đạt. Không cần cài thêm framework hay ứng dụng ngoài để chạy game.
 
 ---
 
@@ -23,7 +23,8 @@ Tài liệu ghi chú các hạng mục cần xử lý và hướng nâng cấp c
 
 ## 2. Hoàn thiện bản chơi Offline / 1 mình (Không cần cài thêm app/lib)
 
-- [x] **Tự host font chữ (100% offline)**: Tải các font `.woff2` (`Playfair Display`, `Be Vietnam Pro`, `Barlow Condensed`, `Noto Serif`, `Dancing Script`) về `assets/fonts/` và khai báo `@font-face` thay vì link Google Fonts online trong 4 file HTML.
+- [x] **Tiếng Anh**: nút VI | EN ở trang chủ và màn bắt đầu ván; chữ dịch ở `shared/en.js`, `games/<id>/en.js`.
+- [x] **Tự host font chữ (100% offline)**: Tải các font `.woff2` về `assets/fonts/` và khai báo `@font-face` thay vì link Google Fonts online trong 4 file HTML.
 - [ ] **Chuyển thành PWA**: Thêm `manifest.json`, icon ứng dụng và Service Worker (`sw.js`) để người chơi có thể cài trực tiếp lên màn hình điện thoại/máy tính, chơi full-screen và cache toàn bộ ảnh/font khi mất mạng.
 - [ ] **Thống kê ván đấu cục bộ (`localStorage`)**: Ghi lại số trận đã chơi, tỷ lệ thắng theo từng game và từng mức độ (Dễ / Trung bình / Khó) ngay trên trình duyệt — không cần backend.
 - [x] **Âm thanh & nhạc nền (tùy chọn)**: Thêm vài file `.ogg`/`.mp3` nhẹ (nhạc nền có nút bật/tắt riêng, tiếng xào/đặt bài thật) song song với Web Audio SFX hiện có.

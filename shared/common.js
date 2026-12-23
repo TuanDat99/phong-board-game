@@ -8,10 +8,39 @@
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* bỏ qua */ } }
   };
   C.LEVELS = [
-    { id: 'easy', name: 'Dễ', note: 'Máy chơi khá ngẫu nhiên, hợp để làm quen luật.' },
-    { id: 'medium', name: 'Trung bình', note: 'Máy biết đếm bài và tính toán cơ bản.' },
-    { id: 'hard', name: 'Khó', note: 'Máy tính trước nhiều nước và rất ít sai sót.' }
+    { id: 'easy', name: tr('Dễ'), note: tr('Máy chơi khá ngẫu nhiên, hợp để làm quen luật.') },
+    { id: 'medium', name: tr('Trung bình'), note: tr('Máy biết đếm bài và tính toán cơ bản.') },
+    { id: 'hard', name: tr('Khó'), note: tr('Máy tính trước nhiều nước và rất ít sai sót.') }
   ];
+
+  /* ---------- biểu tượng nét mảnh dùng chung (thay emoji trên nút để mọi máy nhìn giống nhau) ---------- */
+  const ICONS = {
+    book: '<path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13"/>',
+    sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+    mute: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>',
+    music: '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+    notes: '<path d="M6 3.5h12v17H6zM9.5 8h5M9.5 12h5M9.5 16h3"/>',
+    exit: '<path d="M14 4.5H5.5v15H14M10.5 12H20M16.5 8.5 20 12l-3.5 3.5"/>',
+    trophy: '<path d="M8 4.5h8v5a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.2 4.5 3.7 4.7M16 6h3.5c0 3-1.2 4.5-3.7 4.7M12 13.5v3.5M8.5 19.5h7M10 17h4v2.5h-4z"/>',
+    lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    cube: '<path d="M12 3.5 19.5 7.7v8.6L12 20.5l-7.5-4.2V7.7zM4.5 7.7 12 12l7.5-4.3M12 12v8.5"/>',
+    flat: '<path d="M4 6h16v12H4zM4 14l5-4 4 3.5 3-2 4 3"/>',
+    full: '<path d="M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15M15 19.5h4.5V15"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+    next: '<path d="M9 5.5 15.5 12 9 18.5"/>',
+    prev: '<path d="M15 5.5 8.5 12l6.5 6.5"/>',
+    check: '<path d="M5 12.5 10 17.5 19.5 7"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    heart: '<path d="M12 19.5C7 15.5 4 12.7 4 9.3 4 6.9 5.8 5 8.1 5c1.6 0 3 .9 3.9 2.3C12.9 5.9 14.3 5 15.9 5 18.2 5 20 6.9 20 9.3c0 3.4-3 6.2-8 10.2z"/>',
+    fan: '<path d="M12 19 3.5 10a12 12 0 0 1 17 0zM12 19 8.7 7.2M12 19l3.3-11.8M12 19V6.5"/>',
+    star: '<path d="m12 4 2.3 5.2 5.7.5-4.3 3.8 1.3 5.5-5-2.9L7 19l1.3-5.5L4 9.7l5.7-.5z"/>',
+    tap: '<path d="M9.5 12V5.7a1.6 1.6 0 0 1 3.2 0V11l4.7 1.1c1.3.3 2.1 1.4 1.9 2.7l-.6 3.2c-.3 1.5-1.5 2.5-3 2.5h-2.8c-1 0-2-.5-2.6-1.3L6.5 14.7c-.5-.7-.4-1.6.3-2.1s1.5-.4 2.1.2z"/>',
+    shield: '<path d="M12 3.5 19 6v5.5c0 4.3-2.8 7.3-7 9-4.2-1.7-7-4.7-7-9V6z"/>',
+    eye: '<path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'
+  };
+  C.icon = function (name) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONS[name] + '</svg>'; };
+  tr.page();
+  document.querySelectorAll('[data-ic]').forEach(function (e) { e.insertAdjacentHTML('afterbegin', C.icon(e.dataset.ic)); });
 
   /* ---------- âm thanh ---------- */
   let ac = null, muted = C.store.get('hub-muted', false);
@@ -28,6 +57,32 @@
     const gn = a.createGain(); gn.gain.value = vol;
     s.connect(f); f.connect(gn); gn.connect(a.destination); s.start();
   }
+  // dây gảy (koto, đàn hạc): vòng lặp trễ Karplus-Strong tính sẵn vào bộ đệm. bright: 0 tối và cụt, 1 sáng và ngân
+  function pluck(a, freq, t0, dur, vol, bright) {
+    const sr = a.sampleRate, n = Math.floor(sr * dur), N = Math.max(2, Math.round(sr / freq)), buf = a.createBuffer(1, n, sr), d = buf.getChannelData(0), k = 0.5 + bright * 0.45, loss = Math.pow(0.001, 1 / (freq * dur));
+    let peak = 0.001, lp = 0;
+    for (let i = 0; i < n; i++) {
+      if (i < N) { lp += ((Math.random() * 2 - 1) - lp) * (0.25 + bright * 0.6); d[i] = lp; }
+      else d[i] = (k * d[i - N] + (1 - k) * (i > N ? d[i - N - 1] : 0)) * loss;
+      peak = Math.max(peak, Math.abs(d[i]));
+    }
+    const s = a.createBufferSource(), gn = a.createGain();
+    s.buffer = buf; gn.gain.value = vol / peak; s.connect(gn); gn.connect(a.destination); s.start(a.currentTime + t0);
+  }
+  // chuông: các âm bồi không hoà với nhau, âm cao tắt trước
+  function bell(a, freq, t0, dur, vol) { [[1, 1], [2.01, 0.55], [2.76, 0.4], [5.4, 0.18]].forEach(function (p) { tone(a, freq * p[0], t0, dur / Math.sqrt(p[0]), vol * p[1]); }); }
+  function thump(a, f0, vol) {
+    const o = a.createOscillator(), gn = a.createGain(), t = a.currentTime;
+    o.frequency.setValueAtTime(f0 * 2.2, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.07);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(gn); gn.connect(a.destination); o.start(t); o.stop(t + 0.25);
+  }
+  // màu âm riêng của từng game: chuỗi nốt thắng, nốt "heart" và cách gảy
+  const GAME = (/games\/([\w-]+)\//.exec(location.pathname) || [])[1];
+  const VOICE = {
+    geisha: { heart: [587, 880], win: [440, 523, 587, 784, 880], note: function (a, f, t) { pluck(a, f, t, 1.3, 0.3, 0.75); } },       // koto, thang âm ngũ cung
+    loveletter: { heart: [659, 988], win: [523, 659, 784, 1047, 1319], note: function (a, f, t) { pluck(a, f, t, 1.6, 0.26, 0.35); } }  // đàn hạc
+  }[GAME];
   function tone(a, freq, t0, dur, vol, type) {
     const o = a.createOscillator(), gn = a.createGain();
     o.type = type || 'sine'; o.frequency.value = freq;
@@ -56,39 +111,51 @@
       raw[k].splice(0).forEach(function (b) { a.decodeAudioData(b, function (d) { bufs[k].push(d); }, function () { /* còn tiếng tổng hợp */ }); });
     });
   }
-  function sample(a, name) {
+  // bậc thứ n của thang âm ngũ cung (0, 2, 4, 7, 9 nửa cung): chuỗi hành động càng dài nghe càng lên cao
+  const climb = function (n) { n = Math.max(0, Math.min(12, n || 0)); return Math.pow(2, ([0, 2, 4, 7, 9][n % 5] + 12 * Math.floor(n / 5)) / 12); };
+  function sample(a, name, step) {
     const list = bufs[name];
     if (!list || !list.length) return false;
     let i = Math.floor(Math.random() * list.length);
     if (i === lastPick[name]) i = (i + 1) % list.length;
     lastPick[name] = i;
     const s = a.createBufferSource(), gn = a.createGain();
-    s.buffer = list[i]; s.playbackRate.value = 0.95 + Math.random() * 0.1; gn.gain.value = SAMPLES[name][1];
+    s.buffer = list[i]; s.playbackRate.value = step == null ? 0.95 + Math.random() * 0.1 : climb(step); gn.gain.value = SAMPLES[name][1];
     s.connect(gn); gn.connect(a.destination); s.start();
     return true;
   }
-  C.sfx = function (name) {
-    if (muted) return;
+  /* step (không bắt buộc): 0, 1, 2… nâng cao độ dần khi một chuỗi hành động nối nhau */
+  C.sfx = function (name, step) {
+    if (muted || silent) return;
     try {
       const a = ctx(); if (!a) return;
       if (a.state === 'suspended') a.resume();
       decode(a);
-      if (sample(a, name)) return;
+      if (sample(a, name, step)) return;
+      const k = climb(step);
       if (name === 'deal') noise(a, 0.09, 3200, 1400, 0.5);
       else if (name === 'flip') noise(a, 0.12, 2400, 900, 0.55);
       else if (name === 'shuffle') [0, 90, 180, 270].forEach(function (t) { setTimeout(function () { noise(a, 0.08, 2800, 1200, 0.4); }, t); });
-      else if (name === 'place' || name === 'piece') { noise(a, 0.07, 900, 300, 0.7); tone(a, 140, 0, 0.1, 0.12, 'triangle'); }
+      else if (name === 'place' || name === 'piece') { noise(a, 0.07, 900 * k, 300 * k, 0.7); tone(a, 140 * k, 0, 0.1, 0.12, 'triangle'); }
       else if (name === 'click') tone(a, 620, 0, 0.06, 0.07, 'triangle');
+      else if (VOICE && (name === 'heart' || name === 'win')) VOICE[name].forEach(function (f, i) { VOICE.note(a, f * k, i * 0.1); });
       else if (name === 'heart') { tone(a, 660, 0, 0.18, 0.12); tone(a, 880, 0.08, 0.22, 0.12); }
       else if (name === 'out') { tone(a, 220, 0, 0.25, 0.14, 'sawtooth'); tone(a, 165, 0.12, 0.3, 0.12, 'sawtooth'); }
       else if (name === 'win') [523, 659, 784, 1047].forEach(function (f, i) { tone(a, f, i * 0.11, 0.35, 0.13); });
       else if (name === 'train') { noise(a, 0.18, 500, 200, 0.5); tone(a, 98, 0, 0.16, 0.08, 'square'); }
+      else if (name === 'note') { if (VOICE) VOICE.note(a, 392 * k, 0); else bell(a, 784 * k, 0, 0.8, 0.07); }
+      else if (name === 'bell') { bell(a, 1175, 0, 1.4, 0.1); bell(a, 1175, 0.22, 1.6, 0.1); }                                            // chuông nhà ga
+      else if (name === 'whistle') { [622, 740, 932].forEach(function (f) { tone(a, f, 0, 0.55, 0.05, 'triangle'); tone(a, f, 0.62, 0.95, 0.05, 'triangle'); }); noise(a, 1.2, 2600, 1800, 0.12); }  // còi hơi nước
+      else if (name === 'seal') { thump(a, 70, 0.36); noise(a, 0.09, 700, 180, 0.45); }                                                      // con dấu đóng xuống
+      else if (name === 'clash') { noise(a, 0.16, 5200, 1500, 0.5); bell(a, 1480, 0, 0.5, 0.06); bell(a, 1975, 0.02, 0.45, 0.05); }         // hai lá va nhau
+      else if (name === 'deny') { tone(a, 150, 0, 0.13, 0.13, 'triangle'); tone(a, 112, 0.1, 0.2, 0.14, 'triangle'); }                      // không được phép
+      else if (name === 'shatter') [0, 1, 2, 3, 4].forEach(function (i) { tone(a, 2400 - i * 260 + Math.random() * 200, i * 0.035, 0.22, 0.05); });
     } catch (e) { /* âm thanh không bắt buộc */ }
   };
   C.isMuted = function () { return muted; };
   C.setMuted = function (m) { muted = !!m; C.store.set('hub-muted', muted); };
   C.soundButton = function (btn) {
-    const upd = function () { btn.innerHTML = (muted ? '🔇' : '🔊') + '<span class="lbl"> Âm thanh: ' + (muted ? 'tắt' : 'bật') + '</span>'; btn.setAttribute('aria-pressed', String(!muted)); btn.setAttribute('aria-label', muted ? 'Âm thanh: tắt' : 'Âm thanh: bật'); };
+    const upd = function () { btn.innerHTML = C.icon(muted ? 'mute' : 'sound'); btn.classList.add('sq'); btn.setAttribute('aria-pressed', String(!muted)); btn.title = tr('Âm thanh: ') + (muted ? tr('tắt') : tr('bật')); btn.setAttribute('aria-label', btn.title); };
     btn.addEventListener('click', function () { C.setMuted(!muted); upd(); if (!muted) C.sfx('click'); });
     upd();
     loadSamples();
@@ -98,7 +165,6 @@
   /* ---------- nhạc nền: mỗi game một bài, chỉ chạy trong lúc đang chơi ---------- */
   // lần đầu: ai đã tắt âm thanh từ trước thì nhạc cũng tắt
   let musicOn = C.store.get('hub-music', !muted), song = null, fadeT = 0;
-  const songId = (/games\/([\w-]+)\//.exec(location.pathname) || [])[1];
   function fadeTo(vol, done) {
     clearInterval(fadeT);
     fadeT = setInterval(function () {
@@ -107,10 +173,10 @@
     }, 60);
   }
   function syncMusic() {
-    if (silent || !songId) return;
+    if (silent || !GAME) return;
     const want = musicOn && playing && !document.hidden;
     if (!want) { if (song && !song.paused) fadeTo(0, function () { song.pause(); }); return; }
-    if (!song) { song = new Audio(AUDIO + 'music-' + songId + '.mp3'); song.loop = true; song.volume = 0; }
+    if (!song) { song = new Audio(AUDIO + 'music-' + GAME + '.mp3'); song.loop = true; song.volume = 0; }
     const p = song.play();
     // trình duyệt chặn tự phát khi chưa có thao tác nào: chờ lần bấm đầu tiên
     if (p) p.catch(function (e) { if (e && e.name === 'NotAllowedError') document.addEventListener('pointerdown', syncMusic, { once: true }); });
@@ -120,8 +186,8 @@
   C.music = function () { return { on: musicOn, playing: !!song && !song.paused, src: song ? song.src : '', time: song ? song.currentTime : 0, volume: song ? song.volume : 0 }; };
   function musicButton(after) {
     const b = document.createElement('button');
-    b.type = 'button'; b.id = 'bMus'; b.className = after.className;
-    const upd = function () { b.innerHTML = '🎵<span class="lbl"> Nhạc: ' + (musicOn ? 'bật' : 'tắt') + '</span>'; b.classList.toggle('mus-off', !musicOn); b.setAttribute('aria-pressed', String(musicOn)); b.setAttribute('aria-label', 'Nhạc nền: ' + (musicOn ? 'bật' : 'tắt')); };
+    b.type = 'button'; b.id = 'bMus'; b.className = 'cbtn ghost sq';
+    const upd = function () { b.innerHTML = C.icon('music'); b.classList.toggle('mus-off', !musicOn); b.setAttribute('aria-pressed', String(musicOn)); b.title = tr('Nhạc nền: ') + (musicOn ? tr('bật') : tr('tắt')); b.setAttribute('aria-label', b.title); };
     b.addEventListener('click', function () { musicOn = !musicOn; C.store.set('hub-music', musicOn); upd(); syncMusic(); });
     after.insertAdjacentElement('afterend', b);
     upd();
@@ -133,6 +199,9 @@
     t.textContent = msg; t.classList.add('on');
     clearTimeout(C._tt); C._tt = setTimeout(function () { t.classList.remove('on'); }, ms || 2400);
   };
+
+  // cú bấm thứ hai của một lần bấm đúp. Chỗ bấm để chọn, bấm lại để bỏ chọn phải bỏ qua cú này, nếu không bấm đúp thành ra không chọn gì
+  C.again = function (e) { return e.detail > 1; };
 
   /* ---------- hiệu ứng khi đánh ---------- */
   const calm = function () { return /[?&]fast/.test(location.search) || (g.matchMedia && g.matchMedia('(prefers-reduced-motion:reduce)').matches); };
@@ -206,6 +275,61 @@
     shake: function (el) {
       if (calm() || !el) return;
       el.animate([{ transform: 'none' }, { transform: 'translateX(-9px) rotate(-.4deg)' }, { transform: 'translateX(8px) rotate(.4deg)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 430 });
+    },
+    /* chạy một hoạt ảnh rồi báo xong; tắt hoạt ảnh thì xong ngay, và luôn có hẹn giờ dự phòng khi onfinish không tới (thẻ bị gỡ, tab ẩn) */
+    play: function (el, frames, opt) {
+      if (calm() || !el) return Promise.resolve();
+      const a = el.animate(frames, opt);
+      return new Promise(function (r) { a.onfinish = r; setTimeout(r, (opt.duration || 400) + (opt.delay || 0) + 200); });
+    },
+    /* lắc đầu: "không được" */
+    nope: function (el) { return C.fx.play(el, [0, -9, 8, -6, 4, 0].map(function (x) { return { translate: x + 'px 0' }; }), { duration: 380 }); },
+    /* số chạy từ from tới to rồi nảy nhẹ. Phần tử phải đang hiện sẵn số cuối, để lỡ bị ngắt giữa chừng vẫn đúng */
+    countUp: function (el, from, to, ms) {
+      if (calm() || !el || from === to) return Promise.resolve();
+      const d = ms || 400, t0 = performance.now(), last = el.textContent;
+      const pop = el.animate([{ scale: 1 }, { scale: 1.22, offset: 0.35 }, { scale: 1 }], { duration: d + 160, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+      return new Promise(function (res) {
+        let done = false;
+        const end = function () { if (done) return; done = true; el.textContent = last; pop.cancel(); res(); };
+        const step = function (now) {
+          if (done) return;
+          const f = Math.min(1, Math.max(0, now - t0) / d);
+          el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - f, 3)));
+          if (f < 1) requestAnimationFrame(step);
+        };
+        el.textContent = from; requestAnimationFrame(step); setTimeout(end, d + 170);
+      });
+    },
+    /* xáo bài kiểu đan hai nửa: rect là chỗ chồng bài, html là một lá úp */
+    riffle: function (rect, html, ms) {
+      if (calm() || !rect || !rect.width) return Promise.resolve();
+      const d = (ms || 450) * C.slow, w = piece('fx-riffle', rect.left, rect.top), n = 10;
+      w.style.width = rect.width + 'px'; w.style.height = rect.height + 'px';
+      C.sfx('shuffle');
+      for (let i = 0; i < n; i++) {
+        const c = document.createElement('div'), s = i % 2 ? 1 : -1, up = -i * 0.8;
+        c.innerHTML = html; w.appendChild(c);
+        c.querySelectorAll('.lc').forEach(function (e) { e.style.setProperty('--cw', rect.width + 'px'); });
+        const open = 'translate(' + s * rect.width * 0.56 + 'px,' + (up - 4) + 'px) rotate(' + s * 7 + 'deg)', in0 = 0.36 + i * 0.045;
+        c.animate([{ transform: 'translate(0,' + up + 'px)' }, { transform: open, offset: 0.26, easing: 'ease-in' }, { transform: open, offset: in0, easing: 'cubic-bezier(.3,1.3,.5,1)' }, { transform: 'translate(0,' + up + 'px)', offset: Math.min(0.98, in0 + 0.16) }, { transform: 'translate(0,' + up + 'px)' }], { duration: d, easing: 'ease-out', fill: 'both' });
+      }
+      return new Promise(function (r) { setTimeout(function () { w.remove(); r(); }, d); });
+    },
+    /* lớp không khí rất nhẹ phủ trên bàn: 'petals' cánh hoa trôi, 'candles' đốm nến, 'sun' vệt nắng quét chậm. where: phần tử chứa, mặc định cả trang */
+    ambient: function (kind, where) {
+      if (calm()) return;
+      const w = document.createElement('div'), n = { petals: 7, candles: 9, sun: 1 }[kind], R = function (a, b) { return (a + Math.random() * (b - a)).toFixed(2); };
+      w.className = 'amb amb-' + kind; w.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < n; i++) {
+        const e = document.createElement('i'), side = i % 4;
+        // nến nằm quanh mép khăn trải bàn, cánh hoa rải đều theo chiều ngang
+        const x = kind === 'candles' ? (side === 0 ? R(5, 13) : side === 1 ? R(87, 95) : R(18, 82)) : (i + 0.5) / n * 100, y = kind === 'candles' ? (side === 2 ? R(9, 15) : side === 3 ? R(70, 78) : R(20, 70)) : 0;
+        const dur = kind === 'candles' ? R(5, 9) : R(20, 34);
+        e.style.cssText = '--x:' + x + '%;--y:' + y + '%;--d:' + dur + 's;--w:-' + R(0, dur) + 's;--s:' + R(0.7, 1.25) + ';--dx:' + R(-14, 14) + 'vw';
+        w.appendChild(e);
+      }
+      (where || document.body).appendChild(w);
     }
   };
 
@@ -215,7 +339,7 @@
       const w = document.createElement('div'); w.className = 'cf-wrap';
       w.innerHTML = '<div class="cf" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-d"><h2 id="cf-t"></h2><p id="cf-d"></p><div class="cf-row"><button type="button" class="cbtn line" data-no></button><button type="button" class="cbtn" data-yes></button></div></div>';
       $('h2', w).textContent = o.title; $('p', w).textContent = o.text;
-      $('[data-no]', w).textContent = o.cancel || 'Ở lại chơi'; $('[data-yes]', w).textContent = o.ok || 'Thoát';
+      $('[data-no]', w).textContent = o.cancel || tr('Ở lại chơi'); $('[data-yes]', w).textContent = o.ok || tr('Thoát');
       const done = function (v) { w.remove(); document.removeEventListener('keydown', key); res(v); };
       const key = function (e) { if (e.key === 'Escape') done(false); };
       w.addEventListener('click', function (e) { if (e.target === w || e.target.closest('[data-no]')) done(false); else if (e.target.closest('[data-yes]')) done(true); });
@@ -223,7 +347,15 @@
       document.body.appendChild(w); $('[data-no]', w).focus();
     });
   };
-  C.confirmQuit = function () { return C.confirm({ title: 'Thoát và hủy ván này?', text: 'Ván đang chơi sẽ bị hủy và không được lưu. Muốn đổi số người hay cấp độ thì phải bắt đầu ván mới từ đầu.', ok: 'Hủy ván', cancel: 'Chơi tiếp' }); };
+  C.confirmQuit = function () { return C.confirm({ title: tr('Thoát và hủy ván này?'), text: tr('Ván đang chơi sẽ không được lưu. Bạn sẽ về trang chủ.'), ok: tr('Hủy ván'), cancel: tr('Chơi tiếp') }); };
+  /* rời game, về thẳng trang chủ. Trong khung của trang chủ thì nhờ trang chủ gỡ khung; mở game riêng (hoặc không ai trả lời) thì tự chuyển trang */
+  C.goHome = function () {
+    const alone = !g.parent || g.parent === g, leave = function () { location.href = '../../index.html#home'; };
+    C.setPlaying(false);
+    if (alone) return leave();
+    g.parent.postMessage({ hub: 'home' }, '*');
+    setTimeout(leave, 900);
+  };
 
   /* ---------- hộp thoại: giữ phím Tab ở trong hộp đang mở trên cùng ---------- */
   document.addEventListener('keydown', function (e) {
@@ -259,14 +391,13 @@
     const group = function (id, label, choices) {
       return '<fieldset class="lby-g" data-g="' + id + '"><legend>' + label + '</legend><div class="lby-ch" role="radiogroup" aria-label="' + label + '">' + choices.map(function (c) {
         const on = String(val[id]) === String(c.v);
-        return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-v="' + c.v + '"' + (c.color ? ' style="--sw:' + c.color + '"' : '') + '>' + (c.color ? '<i class="sw"></i>' : '') + '<b>' + c.name + '</b>' + (c.note ? '<small>' + c.note + '</small>' : '') + '</button>';
+        return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-v="' + c.v + '"' + (c.color ? ' style="--sw:' + c.color + '" title="' + c.name + '" aria-label="' + c.name + '"><i class="sw"></i>' : '><b>' + c.name + '</b>') + (c.note ? '<small>' + c.note + '</small>' : '') + '</button>';
       }).join('') + '</div></fieldset>';
     };
-    lb.innerHTML = '<div class="lby-box" role="dialog" aria-modal="true" aria-labelledby="lby-t"><h2 id="lby-t">' + o.title + '</h2><p class="lby-sub">' + o.sub + '</p>' + (o.art || '') +
+    lb.innerHTML = '<div class="lby-box" role="dialog" aria-modal="true" aria-labelledby="lby-t"><div class="lby-hero"><h2 id="lby-t">' + o.title + '</h2>' + tr.switcher() + '</div>' +
       (o.groups || []).map(function (gr) { return group(gr.id, gr.label, gr.choices); }).join('') +
-      group('level', 'Cấp độ của máy', C.LEVELS.map(function (l) { return { v: l.id, name: l.name, note: l.note }; })) +
-      '<p class="lby-warn">Vào ván rồi thì <b>không đổi được số người và cấp độ</b>. Thoát là <b>hủy ván</b>, không lưu.</p>' +
-      '<div class="lby-row"><button type="button" class="cbtn line" data-guide>📖 Hướng dẫn</button><button type="button" class="cbtn lby-go">▶ Bắt đầu chơi</button></div></div>';
+      group('level', tr('Cấp độ'), C.LEVELS.map(function (l) { return { v: l.id, name: l.name }; })) +
+      '<div class="lby-row"><button type="button" class="cbtn line" data-guide>' + C.icon('book') + tr('Hướng dẫn</button><button type="button" class="cbtn lby-go">Bắt đầu chơi</button></div></div>');
     lb.addEventListener('click', function (e) {
       const b = e.target.closest('[data-v]');
       if (b) {
@@ -303,19 +434,19 @@
     gd = document.createElement('div');
     gd.className = 'gd-wrap';
     gd.innerHTML = '<div class="gd" role="dialog" aria-modal="true" aria-labelledby="gd-title">' +
-      '<div class="gd-head"><h2 id="gd-title">' + opts.title + '</h2><button type="button" class="gd-x" aria-label="Đóng hướng dẫn">✕</button></div>' +
-      '<div class="gd-body"><nav class="gd-nav" aria-label="Các bước">' + pages.map(function (p, k) { return '<button type="button" data-k="' + k + '"><b>' + (k + 1) + '</b><span>' + p.t + '</span></button>'; }).join('') + '</nav>' +
+      '<div class="gd-head"><h2 id="gd-title">' + opts.title + tr('</h2><button type="button" class="gd-x" aria-label="Đóng hướng dẫn">') + C.icon('close') + '</button></div>' +
+      tr('<div class="gd-body"><nav class="gd-nav" aria-label="Các bước">') + pages.map(function (p, k) { return '<button type="button" data-k="' + k + '"><b>' + (k + 1) + '</b><span>' + p.t + '</span></button>'; }).join('') + '</nav>' +
       '<article class="gd-page" tabindex="-1"></article></div>' +
-      '<div class="gd-foot"><button type="button" class="cbtn line" data-prev>◀ Trước</button><span class="gd-count"></span><button type="button" class="cbtn" data-next>Tiếp ▶</button></div></div>';
+      '<div class="gd-foot"><button type="button" class="cbtn line" data-prev>' + C.icon('prev') + tr('Trước</button><span class="gd-count"></span><button type="button" class="cbtn" data-next>Tiếp</button></div></div>');
     document.body.appendChild(gd);
     const art = $('.gd-page', gd), cnt = $('.gd-count', gd), prev = $('[data-prev]', gd), next = $('[data-next]', gd);
     const show = function (k) {
       i = Math.max(0, Math.min(pages.length - 1, k));
       art.innerHTML = '<h3>' + (i + 1) + '. ' + pages[i].t + '</h3>' + pages[i].h;
       art.scrollTop = 0;
-      cnt.textContent = 'Bước ' + (i + 1) + ' / ' + pages.length;
+      cnt.textContent = tr('Bước ') + (i + 1) + ' / ' + pages.length;
       prev.disabled = i === 0;
-      next.textContent = i === pages.length - 1 ? 'Xong, chơi thôi ✔' : 'Tiếp ▶';
+      next.innerHTML = i === pages.length - 1 ? tr('Xong, chơi thôi') : tr('Tiếp') + C.icon('next');
       gd.querySelectorAll('.gd-nav button').forEach(function (b, k) { b.classList.toggle('on', k === i); if (k === i) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
       if (pages[i].after) pages[i].after(art);
     };
