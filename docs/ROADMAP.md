@@ -33,7 +33,7 @@ Tài liệu ghi chú các hạng mục cần xử lý và hướng nâng cấp c
 
 ## 3. Phát hành lên Web (Chia sẻ link chơi ngay, không cần chạy `start.cmd`)
 
-- [ ] **Deploy web tĩnh miễn phí**: Đưa thẳng lên **GitHub Pages**, **Cloudflare Pages**, hoặc **Vercel** (không cần bước build, không cần server backend).
+- [x] **Đưa game lên web**: https://phong-board-game.vercel.app (Vercel gói miễn phí, dự án `phong-board-game`, nối với nhánh `main` trên GitHub). Cấu hình ở `vercel.json`; những thứ không đưa lên ghi ở `.vercelignore`.
 - [ ] **Siết kiểm tra `postMessage` origin** (`hub/hub.js`, `shared/common.js`): dùng `location.origin` khi chạy trên `http://`/`https://` (chỉ fallback `'*'` khi chạy qua `file://`).
 
 ---

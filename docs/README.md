@@ -8,6 +8,10 @@ Ba board game chơi một mình với máy ngay trên trình duyệt, tiếng Vi
 | **Thư Tình Hoàng Cung** | đoán bài, đánh lừa (kiểu Love Letter) | 2–4 |
 | **Phố Geisha** | lấy lòng 7 Geisha (kiểu Hanamikoji) | 2 |
 
+## Chơi ngay, không cần cài
+
+Mở **https://phong-board-game.vercel.app** trên máy tính là chơi được.
+
 ## Tải về và chơi (Windows)
 
 **Bước 1. Cài Node.js** (chỉ cần một lần): vào https://nodejs.org, tải bản **LTS**, bấm Next đến hết. Máy đã có Node.js hoặc Python thì bỏ qua bước này.
