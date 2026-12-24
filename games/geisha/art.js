@@ -36,6 +36,8 @@
 
   // cô nào đã có tranh "được thích" hk<t>-fav.jpg (vẽ khớp từng nét với tranh gốc). Chưa có thì sáng lên bằng CSS; thêm tranh thì chỉ cần đổi 0 thành 1
   A.FAV_ART = [1, 0, 1, 0, 1, 1, 1];
+  // cô nào có tấm bốn khung hình cử động hk<t>-sheet.jpg (lưới 2x2, 1200x1800): live.js chiếu bốn khung đó thay cho tranh uốn
+  A.SHEET_ART = [0, 0, 0, 0, 0, 0, 0];
   A.geishaSvg = function (t, fav) {
     const img = function (f, c) { return '<img class="' + c + '" src="../../assets/art/' + f + '.jpg" alt="" draggable="false">'; };
     return img('hk' + t, 'g-base') + (fav && A.FAV_ART[t] ? img('hk' + t + '-fav', 'g-fav') : '');
@@ -59,7 +61,7 @@
   // Thẻ Geisha (không lật). who: ai đang được cô ấy ủng hộ (0 bạn, 1 máy, -1 chưa ai); bỏ trống thì vẽ tranh thường (hướng dẫn)
   A.MOOD = ['charmed', 'rival'];
   A.geisha = function (t, who) {
-    return '<div class="gcard' + (who >= 0 ? ' ' + A.MOOD[who] : '') + (A.FAV_ART[t] ? '' : ' plain') + '" data-g="' + t + '" style="--ac:' + A.COL[t] + ';--dk:' + A.DARK[t] + '"><div class="g-art">' + A.geishaSvg(t, who != null) + tr('</div><i class="g-sheen" aria-hidden="true"></i><span class="g-val" title="Điểm Hấp dẫn">') + A.VAL[t] + '</span><div class="g-nm">' + A.mon(t, 'g-mon') + '<b>' + A.NAMES[t] + '</b></div></div>';
+    return '<div class="gcard' + (who >= 0 ? ' ' + A.MOOD[who] : '') + (A.FAV_ART[t] ? '' : ' plain') + '" data-g="' + t + '" style="--ac:' + A.COL[t] + ';--dk:' + A.DARK[t] + '"><div class="g-art">' + A.geishaSvg(t, who != null) + tr('</div><i class="g-sheen" aria-hidden="true"></i><div class="g-tag"><span class="g-val" title="Điểm Hấp dẫn">') + A.VAL[t] + '</span>' + A.mon(t, 'g-mon') + '</div><div class="g-nm"><b>' + A.NAMES[t] + '</b></div></div>';
   };
   A.ACT = [
     { n: tr('Bí mật'), ic: '🤫', need: 1, d: tr('Úp 1 lá xuống. Chỉ bạn biết lá này, cuối vòng mới lật và tính điểm cho bạn.') },

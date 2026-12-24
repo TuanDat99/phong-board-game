@@ -1,6 +1,6 @@
 # Bàn giao giữa Gemini và Claude Code
 
-Cập nhật: 24/12/2026, 02:20. Đọc file này trước, rồi `CLAUDE.md` ở gốc (kiến trúc, bẫy đã gặp) và `docs/rules/<game>.md` khi đụng tới luật.
+Cập nhật: 25/12/2026, 01:10. Đọc file này trước, rồi `CLAUDE.md` ở gốc (kiến trúc, bẫy đã gặp) và `docs/rules/<game>.md` khi đụng tới luật.
 
 ## 1. Cách làm việc
 
@@ -17,7 +17,7 @@ Cập nhật: 24/12/2026, 02:20. Đọc file này trước, rồi `CLAUDE.md` �
 
 ## 2. Đang ở đâu
 
-Mọi thứ tới hết ngày 24/12 (tranh 14 ô đặc biệt, khay Sổ Đỏ, các mục 24/12 ở phần 6) đã đẩy lên GitHub và lên web. Xem `git log` để biết commit mới nhất.
+Mọi thứ tới hết các mục 25/12 ở phần 6 đã đẩy lên GitHub và lên web. Xem `git log` để biết commit mới nhất.
 
 ## 3. Việc còn lại
 
@@ -25,7 +25,9 @@ Mọi thứ tới hết ngày 24/12 (tranh 14 ô đặc biệt, khay Sổ Đỏ,
 - **Phố Geisha — Luật tùy chọn "Giới hạn 3 vòng"**: Sách luật *Hanamikoji* gốc có thêm luật tùy chọn chơi tối đa 3 vòng (hết vòng 3 ai nhiều Geisha hơn thắng → hòa thì nhiều điểm hơn thắng). Mặc định game đang theo luật chuẩn không giới hạn vòng; chờ chủ dự án chọn giữ nguyên hay thêm công tắc bật/tắt ở màn Lobby.
 
 ### 3.2 Chưa làm
-- **Phố Geisha: tranh "được thích" cho Lan và Đào** (`hk1-fav.jpg`, `hk3-fav.jpg`, Gemini vẽ). Hiện hai cô này sáng lên bằng CSS. Có tranh thì chép vào `assets/art/` rồi đổi 0 thành 1 trong `A.FAV_ART` (`games/geisha/art.js`) và trong `ART` của `tests/e2e/geisha.spec.js`.
+- **Gemini soát giao diện mới của Phố Geisha**: lời nhắn B trong `docs/GEMINI-TEST-PROMPTS.md`.
+- **Phố Geisha: tranh "được thích" cho Lan và Đào** (`hk1-fav.jpg`, `hk3-fav.jpg`, Gemini vẽ khi mở lại quota Nano Banana). Hiện hai cô này sáng lên bằng CSS. Có tranh thì chép vào `assets/art/` rồi đổi 0 thành 1 trong `A.FAV_ART` (`games/geisha/art.js`) và trong `ART` của `tests/e2e/geisha.spec.js`.
+- **Phố Geisha: tranh bốn khung hình (không gấp)**. Các cô đã cử động được từ tranh tĩnh nên không bắt buộc. Có `hk<t>-sheet.jpg` (lưới 2x2, 1200x1800) thì đổi 0 thành 1 trong `A.SHEET_ART` (`games/geisha/art.js`), không phải sửa gì khác.
 - **Máy chơi giống người hơn**: chủ dự án có hỏi, chưa chốt. Ba chỗ yếu: mỗi tình huống chỉ có khoảng hai câu thoại (`SG.TALK` trong `data.js`), máy không nhớ ai vừa thu tiền mình, chưa phản ứng theo nước đi của người chơi. Máy chỉ được dùng thông tin công khai.
 
 ## 4. Chỗ code khác kế hoạch SaiGonMonopoly
@@ -52,6 +54,21 @@ Mọi thứ tới hết ngày 24/12 (tranh 14 ô đặc biệt, khay Sổ Đỏ,
 
 ## 5. Gemini ghi việc đã làm (mới nhất ở trên)
 
+- **25/12, 00:58 — Hoàn thành Mục A (`docs/GEMINI-TEST-PROMPTS.md`): Thêm `tests/geisha-edge.test.js` (`G-S1`–`G-S4`) & kiểm chứng phá luật (mutation tests)**:
+  - Đã thêm `tests/geisha-edge.test.js` vào `"test"` trong `package.json` (không chạm `games/geisha/`, `tests/e2e/`, `docs/rules/`). Trọng tài tự ghi sổ `shadowBoard` / `shadowFavor` và tự tính lại điểm từ đầu (không gọi `HK.tally` / `HK.winnerOf`); mọi assert đều in `seed`, `cấp độ`, `vòng`.
+  - **Số trận & kết quả**: Mặc định chạy **386 trận** (`G-S1`: 300 trận đa độ khó + `G-S4`: 80 trận `easy vs medium` + 6 trận `medium vs hard`), hỗ trợ `SOAK=1` chạy **1.086 trận** (1.000 trận ở `G-S1` + 86 trận ở `G-S4`). **Số lỗi phát hiện ở `engine.js`: `0`** (không có seed lỗi).
+  - **Thời gian chạy**: `node --test tests/geisha-edge.test.js` mất **`5,66 giây`** (`< 10s`); `npm test` đạt **`217/217`** (`37,6s`); `npx eslint . --max-warnings 0` sạch **`0` lỗi / `0` cảnh báo**.
+  - **Bảng tự kiểm phá luật trên bản sao `engine.js`** (bản gốc không sửa):
+    | Luật bị làm hỏng (bản sao) | Test bắt được |
+    |---|---|
+    | Đổi ngưỡng thắng 11 điểm thành 10 điểm | `G-S1`, `G-S2` (thế 10đ/3G), `G-S4` |
+    | Bỏ quy tắc hòa giữ dấu (hòa đẩy về `-1`) | `G-S1`, `G-S2` (thế hòa `0–0` & `1–1`), `G-S4` |
+    | Cho 4 Geisha thắng trước 11 điểm khi cả hai cùng đạt | `G-S1`, `G-S2` (thế 12đ>4G & 11đ>10đ cả 2 vai), `G-S4` |
+    | Xóa dấu ủng hộ (reset về `-1`) khi sang vòng sau | `G-S1`, `G-S2` (kiểm `HK.nextRound`), `G-S4` |
+- **25/12, 00:44 — Giả lập 1.000 trận AI đa vòng (3–5+ vòng), QA trình duyệt thật & Thiết kế lại Thẻ Geisha tối giản + Popup Điểm (`docs/GEISHA-QA-1000-AND-UI-REDESIGN-PLAN.md`, `docs/GEISHA-PROP-ANIMATION-PLAN.md`)**:
+  - Chạy **1.000 trận AI-vs-AI** (`2.020` vòng, `16.160` lượt đi, trọng tài độc lập): `0` lỗi luật, `0` ván kẹt, phân bố `R1: 244 / R2: 545 / R3: 167 / R4: 35 / R5: 9` (TB `2.02` vòng, tối đa `5` vòng), bắt sống `102` lần thắng đồng thời `11+đ > 4G` (đúng `102/102`), `1.344` lần hòa giữ dấu (`176` lần hòa `0–0`), `1.762` lần cướp chủ; AI công bằng (`easy 51.7%`, `medium 49.7%`), chênh bậc rõ (`medium` thắng `easy` `91.3%`, `hard` thắng `medium` `72.0%`), `40/40` test chống nhìn lén bài ẩn đạt, đỉnh thời gian nghĩ `hard` = `283 ms`.
+  - Chạy trình duyệt Chromium thật qua chuỗi **Vòng 1 → 4** (`1366×768` & `1280×720`) + đo dấu vết ngọc điểm liên tiếp: phát hiện **6 điểm UX/UI/Animation cần nâng cấp (`G1–G6`)**: (G1) `.g-mon` (`42×42` ở `y=62%`) + `.j-score` (`y=73%`) che mất đạo cụ/kimono cô gái; (G2) Popup điểm dạng bảng chữ chưa đẹp & chưa giải thích rõ trường hợp thắng đồng thời `11+đ > 4G` (`10.2%` số trận); (G3) `roundEnd` thiếu nút `Xem lại bàn` nên `#ov` khóa luôn Sổ ghi & Hướng dẫn; (G4) thiếu nút Ván mới/Đổi cấp độ trong ván; (G5) tách `hudFav` khỏi `shownFav` để ngọc điểm không bị race + thêm nhịp đếm giảm khi bị cướp Geisha; (G6) làm rõ tooltip giữa vòng tránh nhầm "chưa chấm" với "hòa".
+  - Dựng 3 mockup chuẩn pixel từ tranh Nano Banana thật trong Lookbook `geisha_card_popup_redesign_lookbook.md` (thẻ **Tanzaku** chuẩn bản thật *Hanamikoji* mở thoáng 90% ảnh, Popup Kết thúc vòng 2 với hàng 7 chân dung Geisha + 3 ảnh Bí mật/Bỏ úp, và Popup Chiến thắng Vòng 4 kịch bản `12đ > 4G`) + lập kế hoạch hoạt ảnh cử chỉ & đạo cụ 2 tầng tại `docs/GEISHA-PROP-ANIMATION-PLAN.md`.
 - **25/12, 00:18 — Kiểm toán luật Phố Geisha (*Hanamikoji*), nghiên cứu BGG/BGA, vẽ Nano Banana nền + chân dung Lan + 5 ảnh "Được Thích" & lập kế hoạch hoạt ảnh (`docs/GEISHA-UPGRADE-PLAN.md`)**:
   - Đối chiếu `games/geisha/engine.js` với sách luật *Hanamikoji* gốc (EmperorS4 2016) và chạy `98/98` unit tests (gồm 15 test Phố Geisha): luật chuẩn 100% (7 Geisha `2-2-2-3-3-4-5`, 4 lượt × 4 skill bắt buộc `1+2+3+4=10` lá, chấm điểm 4 Geisha / 11 điểm, ưu tiên 11 điểm khi cả 2 cùng đạt, hòa giữ nguyên dấu ủng hộ, sang vòng mới thu xáo lại 21 lá và chỉ giữ nguyên vị trí dấu ủng hộ).
   - Tạo bằng Nano Banana 8 ảnh mỹ thuật (xem Lookbook `geisha_art_animation_lookbook.md` trong thư mục artifact): nền mới `geisha_bg_hanamikoji_twilight_*.jpg`, tranh riêng cho cô Lan `geisha_hk1_lan_tea_*.jpg` (thay bản tạm copy từ Đào), Storyboard 4 pha hoạt ảnh `geisha_animation_storyboard_*.jpg`, và 5 ảnh chân dung trạng thái **"Được Thích"** khớp từng pixel (`hk0` Mai, `hk2` Cúc, `hk4` Trúc, `hk5` Tùng, `hk6` Anh) để crossfade living-card mượt.
@@ -86,6 +103,33 @@ Mọi thứ tới hết ngày 24/12 (tranh 14 ô đặc biệt, khay Sổ Đỏ,
 - **23/12, 16:34 — Trang chủ (`index.html`, `hub/hub.css`, `hub/hub.js`, `shared/en.js`)**: đã xử lý toàn bộ 5 góp ý review của Claude Code ở mục 6 (sửa chữ "bàn cờ" → "game/board game", bỏ từ "offline" bản EN, tách khoá `hub-easy` = `Easy` để 3 nhãn EN 1280px nằm gọn 1 hàng, bỏ `min-height` thừa trên `.sub` và khoá EN không dùng).
 
 ## 6. Kết quả review của Claude Code (mới nhất ở trên)
+
+### 25/12, 01:10: các cô cử động, thẻ gọn, bảng kết quả mới (`GEISHA-PROP-ANIMATION-PLAN.md`, `GEISHA-QA-1000-AND-UI-REDESIGN-PLAN.md`)
+
+**Các cô cử động** (`games/geisha/live.js`, file mới)
+- Tranh tĩnh được chia ô và uốn quanh bàn tay, đạo cụ, mái đầu, vẽ lại trên một canvas đè khít lên tranh: Mai phất quạt, Lan nâng chén trà, Cúc đưa bút, Đào đung đưa cành hoa, Trúc bấm sáo, Tùng gảy đàn, Anh nghiêng mặt nạ. Hơi trà, lá, cánh hoa, nốt nhạc bám theo tay.
+- Diễn khi: nhận quà, về phe bạn lúc chấm điểm, bạn thắng ván, phóng to thẻ, mở hộp chi tiết. Lúc bàn yên thì cứ 9 tới 12 giây một cô đang ủng hộ bạn tự diễn.
+- Mở thẳng file cũng chạy. Bảy cô cùng diễn: 60 khung/giây. Tắt khi `?fast` hoặc giảm chuyển động.
+
+**Khác kế hoạch**
+- Hiệu ứng đạo cụ vẽ chung trên canvas, không dùng `<svg class="g-prop">`: hai thứ phải bám nhau khi tay di chuyển.
+- Thẻ đang được thích không chạy hiệu ứng liên tục, tránh rối mắt.
+- Tranh bốn khung hình chiếu trong cùng canvas đó, không dùng hai lớp `<span>`.
+- Bảng kết quả bỏ dòng "Phố Hanamikoji · Bảng chấm điểm" và "xáo lại 21 lá" (chủ dự án muốn ít chữ). Nhãn cướp chủ dùng chung chữ "Đổi chủ!" với lúc chấm điểm.
+
+**Sáu điểm G1 tới G6**: làm đủ.
+- G1: `.g-tag` góc trái trên; tỷ số neo ở mép dưới thẻ; lúc chấm điểm trái tim nhích lên để không bị đè.
+- G2: `showEnd()` mới (`.hk-end`), nói rõ khi 11 điểm thắng 4 Geisha.
+- G3: "Xem lại bàn" ở cuối vòng; nút đi tiếp nằm trên thanh dưới, nút Kết quả mở lại bảng.
+- G4: nút `#bNew` trên thanh đầu, có hỏi lại.
+- G5: `hud` tách khỏi `shownFav`; người bị cướp thấy số giảm và bảng tên rung.
+- G6: lời chú thích của dấu tròn và trái tim nói rõ cuối vòng mới chấm.
+
+**Lỗi tìm thêm khi test, đã sửa**: đang chấm điểm mà bấm Thoát thì mất kết quả, không hỏi lại.
+
+**Review `tests/geisha-edge.test.js` của Gemini**: đạt. Đã tự làm hỏng luật ở năm chỗ (11 thành 10 điểm, 4 Geisha thắng trước, hòa mất dấu, không đổi người đi trước, quên lá Bí mật), chỗ nào cũng có test bắt được.
+
+**Test**: ESLint sạch, `npm test` 217/217. Giao diện: `geisha.spec.js` 13 ca (8 ca mới), cùng mọi ca có Phố Geisha trong buttons, roles, chaos, fair, games, ui-rules, effects và toàn bộ layout, hub, audio. Không chạy bộ SaiGonMonopoly và Tàu Xuyên Âu trên trình duyệt vì không sửa hai game đó; `shared/common.js` chỉ thêm một biểu tượng.
 
 ### 25/12, 00:28: Phố Geisha theo `GEISHA-UPGRADE-PLAN.md`
 - Cài 7 ảnh (đo lại: năm tranh "được thích" khớp tranh gốc, lệch 0 điểm ảnh). Nền giữ cỡ gốc 1344×756, phóng lên 1600×900 không nét hơn.

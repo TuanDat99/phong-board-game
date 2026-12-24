@@ -43,7 +43,7 @@ async function chaos(o) {
   const need = {
     TTR: (G) => G.pend[0] ? '#sheet [data-k]' : G.phase === 'tunnel' && G.tunnel.p === 0 ? '#sheet [data-pay],#sheet [data-stay]' : G.phase === 'play' && G.cur === 0 ? '#deck,#tdeck,.fu,.rt.can' : '',
     LL: (G) => G.phase === 'roundEnd' ? '#ov [data-act="next"]' : G.phase === 'play' && G.cur === 0 ? (G.drawn ? '.hc' : '#deck') : '',
-    HK: (G) => G.phase === 'roundEnd' ? '#ov [data-act="next"]' : G.phase !== 'play' ? '' : G.step === 'respond' ? (G.pend.by === 1 ? '[data-ch]' : '') : G.cur === 0 ? (G.step === 'draw' ? '#deck' : '#bar [data-a],.hc') : ''
+    HK: (G) => G.phase === 'roundEnd' ? '#ov [data-act="next"],#bar [data-act="next"]' : G.phase !== 'play' ? '' : G.step === 'respond' ? (G.pend.by === 1 ? '[data-ch]' : '') : G.cur === 0 ? (G.step === 'draw' ? '#deck' : '#bar [data-a],.hc') : ''
   }[o.game];
   const sign = () => { const G = U.state(); return JSON.stringify([G.phase, G.cur, G.turnNo, G.turns, G.round, G.step, G.sub, G.drawn, G.log.length, U.busy()]); };
   // chờ tới lượt bạn phải làm gì đó; 12 giây không nhúc nhích là kẹt
@@ -90,7 +90,7 @@ async function chaos(o) {
     if (over()) break;
     for (let k = rnd(5) + 1; k; k--) {
       const main = see(need(U.state()) || 'x-khong').concat(see('#payGo,#keep,#bar button,#sheet .pay,.pick,[data-ok],[data-act="next"]'));
-      const all = see('button,.hc,#deck,.zoomable,.gcard,.it,.pick,.city,.rt,.hg,.fu,.pl,#tickets li').filter((e) => !e.matches('#bQuit,[data-act="new"],[data-act="lobby"],[data-a="new"],[data-lang],.lang *,.lang'));
+      const all = see('button,.hc,#deck,.zoomable,.gcard,.it,.pick,.city,.rt,.hg,.fu,.pl,#tickets li').filter((e) => !e.matches('#bQuit,#bNew,[data-act="new"],[data-act="lobby"],[data-a="new"],[data-lang],.lang *,.lang'));
       const list = main.length && rnd(3) ? main : all;
       if (!list.length || !rnd(14)) esc(); else click(list[rnd(list.length)]);
       if (!rnd(8) && list.length) { const e = list[rnd(list.length)]; click(e); click(e); }
