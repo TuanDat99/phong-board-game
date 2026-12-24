@@ -1011,6 +1011,7 @@
   svg.addEventListener('pointermove', function (e) {
     const o = ptr.get(e.pointerId);
     if (!o) return;
+    if (e.pointerType === 'mouse' && !e.buttons) { up(e); return; } // Chrome trên MacBook hay nuốt pointerup: đã thả nút thì buông bản đồ ra
     const dx = e.clientX - o.x, dy = e.clientY - o.y;
     moved += Math.abs(dx) + Math.abs(dy);
     if (moved > 8 && !svg.hasPointerCapture(e.pointerId)) { svg.setPointerCapture(e.pointerId); svg.classList.add('drag'); }
@@ -1027,6 +1028,8 @@
   const up = function (e) { ptr.delete(e.pointerId); if (!ptr.size) svg.classList.remove('drag'); };
   svg.addEventListener('pointerup', up);
   svg.addEventListener('pointercancel', up);
+  svg.addEventListener('lostpointercapture', up);
+  addEventListener('blur', function () { ptr.clear(); svg.classList.remove('drag'); });
   function boardPick(e) {
     const c = e.target.closest('.city');
     if (c) return onCity(c.dataset.c);

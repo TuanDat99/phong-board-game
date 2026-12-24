@@ -1,4 +1,4 @@
-/* SaiGonMonopoly: quét hết 32 tổ hợp của 5 công tắc luật × 3 nhịp chơi = 96 cấu hình, mỗi cấu hình 11 ván, xoay 2/3/4 người và bốn đội hình máy
+/* SaiGonMonopoly: quét hết 64 tổ hợp của 6 công tắc luật × 3 nhịp chơi = 192 cấu hình, mỗi cấu hình 6 ván, xoay 2/3/4 người và bốn đội hình máy
    (docs/SAIGONOPOLY-TEST-PLAN.md, S21). Xem bảng số liệu: node --test tests/saigon-matrix.test.js */
 'use strict';
 const test = require('node:test');
@@ -7,7 +7,7 @@ const { SG, play } = require('./saigon-referee.js');
 const T = SG.TILES,
   eq = assert.strictEqual,
   is = assert.ok;
-const KEYS = ['speed', 'fest', 'pot', 'go2', 'noAuc'],
+const KEYS = ['speed', 'fest', 'pot', 'go2', 'noAuc', 'spot'],
   MODES = { fast: 45, classic: 80, last: Infinity },
   E = 'easy',
   M = 'medium',
@@ -18,13 +18,13 @@ const KEYS = ['speed', 'fest', 'pot', 'go2', 'noAuc'],
     [H, H, H, H],
     [E, M, H, H]
   ],
-  GAMES = 11;
+  GAMES = 6;
 const rows = [];
 
 // chơi một ván, soi từng sự kiện xem công tắc nào tắt thì không được có việc của công tắc đó
 function match(rule, mode, seed, n, levels, tag) {
   const G = SG.newGame(Object.assign({ seed, n, mode, levels }, rule)),
-    seen = { auc: 0, potIn: 0, potOut: 0, fest: 0, third: 0, twice: 0 },
+    seen = { auc: 0, potIn: 0, potOut: 0, fest: 0, third: 0, twice: 0, lone: 0 },
     dealt = T.filter((t, i) => G.owner[i] >= 0).length,
     from = [];
   eq(dealt, (G.rule.deal != null ? G.rule.deal : rule.speed) ? 2 * n : 0, tag + ' số đất chia sẵn');
@@ -35,8 +35,9 @@ function match(rule, mode, seed, n, levels, tag) {
   eq(G.decks.c.length + G.decks.x.length, rule.fest ? 36 : 32, tag + ' số lá');
   play(G, {
     tag,
-    rounds: 250,
-    max: mode === 'last' ? 4000 : 15000,
+    // luật gốc với bốn máy Dễ và hũ tiền: đuôi dài nhất từng gặp là 444 vòng, vẫn có người thắng
+    rounds: rule.spot ? 300 : 600,
+    max: 15000,
     step(G, p) {
       const pot = G.pot,
         round = G.round;
@@ -44,6 +45,7 @@ function match(rule, mode, seed, n, levels, tag) {
       G.ev.forEach((e) => {
         if (e.t === 'auc') seen.auc++;
         if (e.t === 'fest') seen.fest++;
+        if (e.t === 'build' && SG.SETS[T[e.i].g].some((x) => G.owner[x] !== e.p)) seen.lone++; // xây khi chưa đủ bộ
         if (e.t === 'move') from[e.p] = e.to;
         if (e.t === 'roll' && e.d[2] != null) {
           is(rule.speed && round >= 2, tag + ' viên thứ ba xuất hiện sai lúc');
@@ -68,15 +70,15 @@ function match(rule, mode, seed, n, levels, tag) {
 }
 
 Object.keys(MODES).forEach((mode, m) => {
-  test('Sài Gòn S21: đủ 32 tổ hợp luật, nhịp ' + mode, () => {
+  test('Sài Gòn S21: đủ 64 tổ hợp luật, nhịp ' + mode, () => {
     const sum = {};
-    for (let bits = 0; bits < 32; bits++) {
+    for (let bits = 0; bits < 64; bits++) {
       const rule = {};
       KEYS.forEach((k, i) => (rule[k] = !!(bits & (1 << i))));
       const name = mode + ' ' + (KEYS.filter((k) => rule[k]).join('+') || 'không bật gì'),
         all = [];
       for (let g = 0; g < GAMES; g++) {
-        const seed = 1000 * (m * 32 + bits) + g * 37 + 5,
+        const seed = 1000 * (m * 64 + bits) + g * 37 + 5,
           n = 2 + ((g + bits) % 3),
           team = TEAMS[(g + (bits >> 2)) % 4];
         all.push(match(rule, mode, seed, n, team, name + ' (mã ' + bits + ', seed ' + seed + ', ' + n + ' người)'));
@@ -88,7 +90,8 @@ Object.keys(MODES).forEach((mode, m) => {
           potOut: 0,
           fest: 0,
           third: 0,
-          twice: 0
+          twice: 0,
+          lone: 0
         });
         all.forEach((r) => Object.keys(s).forEach((x) => (s[x] += r.seen[x])));
       });
@@ -104,12 +107,13 @@ Object.keys(MODES).forEach((mode, m) => {
     is(sum.pot1.potIn > 0 && sum.pot1.potOut > 0 && sum.pot0.potIn + sum.pot0.potOut === 0, 'hũ Thảo Cầm Viên');
     is(sum.fest1.fest > 0 && sum.fest0.fest === 0, 'lễ hội');
     is(sum.speed1.third > 0 && sum.speed0.third === 0, 'viên xúc xắc Xe Lam');
+    is(sum.spot1.lone > 0 && sum.spot0.lone === 0, 'xây kiểu Sài Gòn');
     is(sum.go21.twice > 0 && sum.go20.twice === 0, 'Bến Thành ×2');
   });
 });
 
 test('Sài Gòn S21: số liệu', (t) => {
-  eq(rows.length, 96);
+  eq(rows.length, 192);
   const by = rows.slice().sort((a, b) => b.avg - a.avg),
     line = (r) => r.name + ': trung bình ' + r.avg.toFixed(1) + ' vòng, dài nhất ' + r.max;
   t.diagnostic(rows.length * GAMES + ' trận, ' + rows.reduce((s, r) => s + r.steps, 0) + ' nước');

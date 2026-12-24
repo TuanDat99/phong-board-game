@@ -60,10 +60,12 @@ const own = (G, p, lots, h) =>
   });
 
 test('Sài Gòn S1: tới cùng, 4 máy Trung bình', () => {
+  toEnd('S1 MMMM, gốc', 30, last('MMMM', { spot: false }));
   const { k } = toEnd('S1 MMMM', 30, last('MMMM'));
   is(k.auc >= 2 && k.trade >= 1, JSON.stringify(k));
 });
 test('Sài Gòn S2: tới cùng, 4 máy Khó không hoà lạnh', () => {
+  toEnd('S2 HHHH, gốc', 30, last('HHHH', { spot: false }));
   const { k } = toEnd('S2 HHHH', 30, last('HHHH'));
   is(k.auc >= 2 && k.trade >= 1, JSON.stringify(k));
 });
@@ -71,9 +73,11 @@ test('Sài Gòn S3: tới cùng, 4 máy Dễ không đi vòng tròn mãi', () =>
   const { k } = toEnd('S3 EEEE', 60, last('EEEE'));
   is(k.auc >= 2, JSON.stringify(k));
 });
-test('Sài Gòn S4: tới cùng với luật Xe Lam, trung vị 18–45 vòng', () => {
-  const { k } = toEnd('S4 Xe Lam', 40, last('MMHH', { speed: true, fest: true }));
-  is(k.med >= 18 && k.med <= 45, 'trung vị ' + k.med);
+test('Sài Gòn S4: tới cùng với luật Xe Lam, trung vị 18–45 vòng, kiểu Sài Gòn 25–60', () => {
+  const a = toEnd('S4 Xe Lam, gốc', 40, last('MMHH', { speed: true, fest: true, spot: false })).k.med,
+    b = toEnd('S4 Xe Lam', 40, last('MMHH', { speed: true, fest: true })).k.med;
+  is(a >= 18 && a <= 45, 'luật gốc: trung vị ' + a);
+  is(b >= 25 && b <= 60, 'kiểu Sài Gòn: trung vị ' + b);
 });
 test('Sài Gòn S5: tới cùng, bật mọi luật nhà bơm tiền', () => {
   toEnd('S5 lạm phát', 20, last('MMHH', { pot: true, go2: true, fest: true }));

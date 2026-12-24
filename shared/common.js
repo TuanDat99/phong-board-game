@@ -349,7 +349,7 @@
   /* ---------- hỏi lại trước khi làm việc không lấy lại được (không dùng hộp thoại của trình duyệt) ---------- */
   C.confirm = function (o) {
     return new Promise(function (res) {
-      const w = document.createElement('div'); w.className = 'cf-wrap';
+      const w = document.createElement('div'); w.className = 'cf-wrap'; if (o.id) w.dataset.k = o.id;
       w.innerHTML = '<div class="cf" role="alertdialog" aria-modal="true" aria-labelledby="cf-t" aria-describedby="cf-d"><h2 id="cf-t"></h2><p id="cf-d"></p><div class="cf-row"><button type="button" class="cbtn line" data-no></button><button type="button" class="cbtn" data-yes></button></div></div>';
       $('h2', w).textContent = o.title; $('p', w).textContent = o.text;
       $('[data-no]', w).textContent = o.cancel || tr('Ở lại chơi'); $('[data-yes]', w).textContent = o.ok || tr('Thoát');
@@ -414,15 +414,24 @@
       (o.toggles ? '<fieldset class="lby-g lby-t"><legend>' + tr('Luật thêm') + '</legend><div class="lby-sws">' + o.toggles.map(function (t) { return '<button type="button" role="switch" aria-checked="' + !!t.value + '" data-sw="' + t.id + '" aria-label="' + t.name + '"' + (t.help ? ' aria-describedby="sw-' + t.id + '"' : '') + '><i></i><span><b>' + t.name + '</b><small>' + t.note + '</small></span>' +
         (t.help ? '<span class="lby-help" id="sw-' + t.id + '"><span><b>' + tr('Bật', 'on') + '</b>' + t.help.on + '</span><span><b>' + tr('Tắt', 'off') + '</b>' + t.help.off + '</span></span>' : '') + '</button>'; }).join('') + '</div></fieldset>' : '') +
       '<div class="lby-row"><button type="button" class="cbtn line" data-guide>' + C.icon('book') + tr('Hướng dẫn</button><button type="button" class="cbtn lby-go">Bắt đầu chơi</button></div></div>');
-    const flip = function (id, on) { val[id] = on; const s = lb.querySelector('[data-sw="' + id + '"]'); if (s) s.setAttribute('aria-checked', String(on)); };
+    const mark = function (fs, v) {
+      val[fs.dataset.g] = v;
+      fs.querySelectorAll('[data-v]').forEach(function (x) { const on = x.dataset.v === v; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+    };
+    // game đổi hộ một lựa chọn (onChange): công tắc thì on là bật tắt, hàng nút thì on là giá trị
+    const flip = function (id, on) {
+      const fs = lb.querySelector('[data-g="' + id + '"]'), s = lb.querySelector('[data-sw="' + id + '"]');
+      if (fs) return mark(fs, String(on));
+      val[id] = on;
+      if (s) s.setAttribute('aria-checked', String(on));
+    };
     lb.addEventListener('click', function (e) {
       const s = e.target.closest('[data-sw]');
       if (s) { if (C.again(e)) return; flip(s.dataset.sw, !val[s.dataset.sw]); C.sfx('click'); if (o.onChange) o.onChange(val, s.dataset.sw, flip); return; }
       const b = e.target.closest('[data-v]');
       if (b) {
         const fs = b.closest('[data-g]'), id = fs.dataset.g;
-        val[id] = b.dataset.v;
-        fs.querySelectorAll('[data-v]').forEach(function (x) { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
+        mark(fs, b.dataset.v);
         C.sfx('click'); if (o.onChange) o.onChange(val, id, flip);
         return;
       }

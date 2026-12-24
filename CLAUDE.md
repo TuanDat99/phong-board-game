@@ -32,9 +32,9 @@ Chỉ tra web khi file đó không trả lời được. Tra xong thì **ghi k�
 
 ## Lệnh
 - `npm start` (hoặc `start.cmd`): chạy ở http://127.0.0.1:8080. **Khung xem thử file cục bộ không nạp được JS**: luôn mở qua máy chủ.
-- `npm test`: hàng trăm ván máy-đấu-máy + bất biến luật (`engines`), tình huống theo từng trang sách luật (`scenarios`), tính lại bằng cách khác rồi so (`deep`), máy không nhìn trộm (`fair`), 10 kiểu người chơi có trọng tài riêng soát từng nước (`players`), SaiGonMonopoly (`saigon-rules`, `saigon-money` mọi khoản tiền = Monopoly gốc × 10, `saigon-sim`, `saigon-matrix` quét 96 tổ hợp luật, `saigon-trade` đổi đất, `saigon-edge` ván ngẫu nhiên từ thế dị, `saigon-abuse`), bản dịch (`i18n`); khoảng 20 giây. Chạy sau mọi lần sửa `engine.js`.
+- `npm test`: hàng trăm ván máy-đấu-máy + bất biến luật (`engines`), tình huống theo từng trang sách luật (`scenarios`), tính lại bằng cách khác rồi so (`deep`), máy không nhìn trộm (`fair`), 10 kiểu người chơi có trọng tài riêng soát từng nước (`players`), SaiGonMonopoly (`saigon-rules`, `saigon-money` mọi khoản tiền = Monopoly gốc × 10, `saigon-sim`, `saigon-matrix` quét 192 tổ hợp luật, `saigon-table` bảng quyết định: thẻ, tiền thuê, xây nhà, ra khám, `saigon-popup` 1.000 ván, popup nào cũng đúng nút và ván nào cũng có người thắng, `saigon-trade` đổi đất, `saigon-edge` ván ngẫu nhiên từ thế dị, `saigon-abuse`), bản dịch (`i18n`); khoảng nửa phút. Chạy sau mọi lần sửa `engine.js`.
 - `npm run soak 10`: SaiGonMonopoly chạy ván ngẫu nhiên mới trong 10 phút, có bàn cờ bóng soát từng đồng; lỗi nào cũng kèm lệnh dựng lại. Thêm sự kiện hay luật mới thì sửa cả `tests/saigon-shadow.js`. Trên giao diện thật: `SOAK=10 npx playwright test monkey`.
-- `npm run test:e2e`: bot bấm qua giao diện thật trên Chrome có sẵn (khoảng 5 phút; chia ra chạy song song: `npx playwright test saigon`, `… buttons roles`). Chạy sau khi sửa `ui.js`/CSS/HTML.
+- `npm run test:e2e`: bot bấm qua giao diện thật trên Chrome có sẵn (khoảng 5 phút; chia ra chạy song song: `npx playwright test saigon.spec`, `… saigon-ui saigon-popup`, `… buttons roles`). Chạy sau khi sửa `ui.js`/CSS/HTML.
 - Thêm `?fast` vào URL để tắt hoạt ảnh (bot và test dùng).
 
 ## Quy ước kiến trúc (giữ nguyên khi sửa)
@@ -51,6 +51,10 @@ Chỉ tra web khi file đó không trả lời được. Tra xong thì **ghi k�
 ## Bẫy đã gặp
 - Mở thẳng `index.html` (không qua máy chủ): ảnh vẽ lên canvas bị trình duyệt khoá, không đưa lên bàn 3D được, bản đồ thành màu đen. SaiGonMonopoly lấy ảnh từ `sg-local.js` trong trường hợp này; `SGUI.textureAudit()` cho biết ảnh đã lên bàn thật chưa.
 - Bàn 3D SaiGonMonopoly: bóng đổ chỉ tính lại khi gọi `shade()` (nhà cửa đổi, đang có hoạt ảnh). Mặt bàn có chữ dùng `toneMapped: false`, nếu không màu bị ngả. Khối nào dùng chất liệu có nhận sáng thì phải có `normal`, thiếu là đen thui. Các lớp bóng cố ý rất nhạt (`veil`, `UNDER`, `FOOT` trong `board3d.js`, một lớp trong `room()`): chồng nhau đậm lên là thành mảng đen, chủ dự án không chịu; test D8 khoá các số này.
+- SaiGonMonopoly có **hai kiểu xây nhà** (`G.rule.spot`): kiểu Sài Gòn xây lẻ từng ô, kiểu gốc xây đều cả bộ. Hỏi "những ô nào dính nhau khi xây, bán, đổi" bằng `SG.unit(G, i)`, đừng dùng `SG.sib(i)`: đã có lần bảng Giao dịch khoá nhầm cả bộ.
+- Nút mang lớp `.go` trong `#sheet`, `#bar` là nút phím Space/Enter bấm hộ: nút tốn tiền hay không lùi được (xây nhà, ba cách ra khám) thì **không** mang lớp này.
+- Đang có câu hỏi chờ mà mở hộp khác rồi đóng thì câu hỏi phải hiện lại, không thì ván đứng. Thêm hộp mới thì chạy `npx playwright test saigon-popup` (test P3), và khai báo loại phiếu mới trong `tests/saigon-popup.js`.
+- Trần của bàn 3D: 45 lượt vẽ (D7), 52 lượt khi bật phố ngoài và 105.000 tam giác (D8). Món nhỏ gộp chung một lượt bằng `medley()`; cây vẽ gần hai trăm lần nên bớt một mặt ở `tree()` lợi hơn bớt ở chỗ khác. Nhà của người chơi cao thấp và đổi màu mái bằng shader (`homeM`, `TIER`), không kéo giãn khối.
 - Thanh nút vẽ lại liên tục lúc máy đi thì cú bấm rơi mất: chỉ thay dòng chữ, giữ nguyên nút (`bar()` trong `games/saigon/ui.js`).
 - Bản đồ Tàu Xuyên Âu (`#board`) là một SVG cả nghìn nét: phần tử nào có `transform`/`opacity`/`filter` riêng là thêm một mảnh Chrome phải sắp lại ở **mọi** khung hình có chuyển động. Trong `#board` thì tính sẵn toạ độ (`A.rrect`) và dùng `fill-opacity`/`stroke-opacity`; thứ chuyển động đặt ở `#anim`, chạy bằng `element.animate()`.
 - Bàn Tàu Xuyên Âu nghiêng 3D bằng CSS: **không dùng `getScreenCTM`**, đổi toạ độ bằng `toMap()`/`toScreen()` trong `games/ttr/ui.js`.

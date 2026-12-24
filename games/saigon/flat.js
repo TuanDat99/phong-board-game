@@ -1,6 +1,6 @@
 /* SaiGonMonopoly: bàn cờ phẳng 2D. Mặt bàn là canvas của SGArt.board, bên trên là 40 nút ô, nhà, quân cờ và xúc xắc bằng HTML.
    Cùng bộ hàm với bàn 3D (board3d.js) nên ui.js không cần biết đang dùng bàn nào:
-   sync, move, fly, roll, clearDice, raise, lower, merge, mood, bars, glow, mark, spot, tokenSpot, center, deck, home, resize, setMap, destroy. */
+   sync, move, fly, roll, clearDice, raise, lower, split, stamp, setWave, festPop, festHit, vanish, mood, bars, cornerAct, glow, mark, spot, tokenSpot, center, deck, home, resize, setMap, destroy. */
 (function (g) {
   'use strict';
   const SG = g.SG,
@@ -31,6 +31,7 @@
       tok = [],
       im = opt.im,
       was = [], // chủ từng ô ở lần vẽ trước, để biết ô nào vừa đổi chủ
+      had = 0, // tiền trong hũ ở lần vẽ trước
       shown = -1;
     el.className = 'flat';
     host.appendChild(el);
@@ -104,7 +105,7 @@
     });
 
     B.setMap = function (img) {
-      im = { map: img, card: im.card, corner: im.corner };
+      im = Object.assign({}, im, { map: img });
       paint(true);
     };
     function paint(force) {
@@ -127,7 +128,7 @@
     paint(true);
 
     const color = function (p) {
-      return SG.CHARS[V.P[p].ch].a;
+      return SG.color(V, p);
     };
     function xy(u) {
       const r = el.getBoundingClientRect();
@@ -146,6 +147,133 @@
         return A.stand(x.pos, same.indexOf(p), same.length, !!x.jail);
       });
     }
+    /* dây đèn vàng nối mái các căn trong một dãy, và nối sang ô kế bên cùng cụm, cùng chủ, đã có nhà. Tất cả trong một SVG, toạ độ theo ô bàn cờ */
+    /* ô Lễ Hội: khung sáng ôm ô, dây đèn lồng dọc mép trong, huy hiệu ×2 ở đầu dải chủ đất. Không thứ nào che tên hay giá */
+    function fest(i) {
+      const c = A.cell(i),
+        q = A.at(i, c.s === 't' ? -0.49 : 0.49, 1.63),
+        g = 0.3, // chừa rìa cho đèn đung đưa
+        spot = function (along, deep) {
+          const a = A.at(i, along, deep);
+          return [+(a.x + 0.5).toFixed(3), +(a.y + 0.5).toFixed(3)];
+        },
+        a = spot(-0.5, -0.04),
+        m = spot(0, -0.13),
+        b = spot(0.5, -0.04),
+        rect = function (o) {
+          return (
+            'left:' +
+            ((c.x + 0.5 - o) / 13) * 100 +
+            '%;top:' +
+            ((c.y + 0.5 - o) / 13) * 100 +
+            '%;width:' +
+            ((c.w + 2 * o) / 13) * 100 +
+            '%;height:' +
+            ((c.h + 2 * o) / 13) * 100 +
+            '%'
+          );
+        };
+      return (
+        '<i class="ft-aura" style="' +
+        rect(0) +
+        '"></i><svg class="ft-arch" aria-hidden="true" style="' +
+        rect(g) +
+        '" viewBox="' +
+        [c.x + 0.5 - g, c.y + 0.5 - g, c.w + 2 * g, c.h + 2 * g].join(' ') +
+        '"><path d="M' +
+        a.join(' ') +
+        'Q' +
+        m.join(' ') +
+        ' ' +
+        b.join(' ') +
+        '"/>' +
+        [-0.4, -0.2, 0, 0.2, 0.4]
+          .map(function (x, k) {
+            const p = spot(x, -0.085 + 0.18 * x * x);
+            return (
+              '<g class="ft-l' +
+              (k % 2 ? ' y' : '') +
+              '" style="animation-delay:' +
+              -k * 0.45 +
+              's"><ellipse cx="' +
+              p[0] +
+              '" cy="' +
+              p[1] +
+              '" rx=".072" ry=".06"/><path d="M' +
+              p[0] +
+              ' ' +
+              (p[1] + 0.06).toFixed(3) +
+              'v.05"/></g>'
+            );
+          })
+          .join('') +
+        '</svg><i class="lt" style="left:' +
+        pct(q.x) +
+        ';top:' +
+        pct(q.y) +
+        '">×2</i>'
+      );
+    }
+    function wires() {
+      let d = '',
+        b = '';
+      const span = function (p, q) {
+        // dây ngang thì võng xuống như thật, dây dọc thì võng về phía lòng ô
+        const mx = (p.x + q.x) / 2,
+          my = (p.y + q.y) / 2,
+          far = Math.abs(p.x - q.x) > Math.abs(p.y - q.y),
+          s = 0.1,
+          cx = mx + (far ? 0 : mx < 6.5 ? -s : s),
+          cy = my + (far ? s : 0),
+          at = function (a, c, e, f) {
+            return ((1 - f) * (1 - f) * a + 2 * f * (1 - f) * c + f * f * e).toFixed(2);
+          };
+        d +=
+          'M' +
+          p.x.toFixed(2) +
+          ' ' +
+          p.y.toFixed(2) +
+          'Q' +
+          cx.toFixed(2) +
+          ' ' +
+          cy.toFixed(2) +
+          ' ' +
+          q.x.toFixed(2) +
+          ' ' +
+          q.y.toFixed(2);
+        const n = Math.max(2, Math.min(5, Math.round(Math.hypot(p.x - q.x, p.y - q.y) / 0.24))); // nhịp ngắn thì ít bóng
+        for (let k = 0; k < n; k++) {
+          const f = (k + 0.5) / n;
+          b += '<circle cx="' + at(p.x, cx, q.x, f) + '" cy="' + at(p.y, cy, q.y, f) + '" r=".042"/>';
+        }
+      };
+      SG.SETS.forEach(function (S) {
+        S.forEach(function (i, k) {
+          const h = V.h[i],
+            j = S[k + 1],
+            // dây đi dọc nóc mái: sát mép trong của ô, riêng cạnh trên thì mái nằm phía ngoài. Vậy là không cắt ngang tên ô nào
+            ends = function (x) {
+              const deep = A.cell(x).s === 't' ? 0.33 : 0.07;
+              return V.h[x] === 5
+                ? [A.at(x, -0.28, deep), A.at(x, 0.28, deep)]
+                : [A.at(x, -0.36, deep), A.at(x, -0.36 + (V.h[x] - 1) * 0.24, deep)];
+            };
+          if (!h) return;
+          const me = ends(i);
+          if (h > 1 && h < 5) span(me[0], me[1]);
+          if (j == null || !V.h[j] || V.owner[j] !== V.owner[i] || A.cell(i).s !== A.cell(j).s) return;
+          let best = null;
+          me.forEach(function (p) {
+            ends(j).forEach(function (q) {
+              const l = Math.hypot(p.x - q.x, p.y - q.y);
+              if (!best || l < best[0]) best = [l, p, q];
+            });
+          });
+          span(best[1], best[2]);
+        });
+      });
+      return d ? '<svg class="wires" viewBox="-.5 -.5 13 13"><path d="' + d + '"/>' + b + '</svg>' : '';
+    }
     function house(i) {
       // nhà và biệt thự ở mép trong của ô
       const h = V.h[i],
@@ -162,7 +290,11 @@
           i +
           '-' +
           (big ? 5 : k + 1) +
-          '" style="left:' +
+          '" data-lv="' +
+          h +
+          '" style="--r:' +
+          SG.color(V, V.owner[i]) +
+          ';left:' +
           pct(q.x) +
           ';top:' +
           pct(q.y) +
@@ -179,9 +311,13 @@
             .join('');
     }
     B.sync = function (v) {
-      const first = !V;
+      const first = !V,
+        who = v.P.map(function (P, p) {
+          return P.ch + SG.color(v, p);
+        }).join();
       V = v;
-      if (tok.length !== V.P.length) {
+      if (toks.dataset.who !== who) {
+        toks.dataset.who = who;
         toks.innerHTML = V.P.map(function (P, p) {
           return (
             '<div class="tk" data-p="' +
@@ -220,7 +356,9 @@
           A.crest(V.P[o].ch) +
           ')"></b></i>' +
           (m
-            ? '<i class="mtg" style="left:' +
+            ? '<i class="mtg" data-m="' +
+              i +
+              '" style="left:' +
               pct(z.x) +
               ';top:' +
               pct(z.y) +
@@ -232,10 +370,11 @@
               tr('Thế chấp') +
               '</i>'
             : '') +
-          (V.fest === i ? '<i class="lt" style="left:' + pct(q.x) + ';top:' + pct(q.y) + '">×2</i>' : '') +
+          (V.fest === i ? fest(i) : '') +
           house(i)
         );
       }).join('');
+      lay.insertAdjacentHTML('beforeend', wires());
       // đất vừa có chủ: huy hiệu đóng xuống; đổi chủ: lật nửa vòng
       SG.LOTS.forEach(function (i) {
         const o = V.owner[i],
@@ -258,12 +397,25 @@
       });
       potf.hidden = !V.rule.pot;
       potf.innerHTML = '<small>' + tr('Hũ') + '</small>' + SG.fmt(V.pot);
+      // tiền vừa bỏ thêm vào hũ: hũ nhún một cái
+      if (!first && V.pot > had && !calm())
+        potf.animate([{ scale: 1 }, { scale: 1.35, offset: 0.4 }, { scale: 1 }], { duration: 360, easing: 'ease-out' });
+      had = V.pot;
       layout(V.P).forEach(function (q, p) {
-        const e = tok[p];
+        const e = tok[p],
+          x0 = e.hidden ? NaN : parseFloat(e.style.left),
+          y0 = parseFloat(e.style.top);
         e.hidden = !q;
         if (!q) return;
         e.style.left = pct(q.x);
         e.style.top = pct(q.y);
+        // vẫn ở ô đó mà phải nhường chỗ cho người mới tới: dịch sang êm, không giật
+        const k = el.clientWidth / 100,
+          dx = (x0 - parseFloat(e.style.left)) * k,
+          dy = (y0 - parseFloat(e.style.top)) * k,
+          far = Math.hypot(dx, dy);
+        if (!first && !calm() && far > 0.5 && far < k * 9.2)
+          go(e, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], 200, 'ease-out');
         e.classList.toggle('cur', V.cur === p && V.phase !== 'over');
         e.style.setProperty('--c', color(p));
       });
@@ -298,19 +450,19 @@
       );
       return C.pause(d);
     }
-    // đi từng ô theo danh sách; opt.step(k, i) gọi mỗi lần chạm ô, opt.live() = false thì dừng
+    // đi từng ô theo danh sách; opt.step(k, i) gọi mỗi lần chạm ô, opt.live() = false thì dừng, opt.end là chỗ đứng thật ở ô cuối
     B.move = async function (p, path, o) {
       const d = (o.d || Math.max(110, Math.min(230, 1900 / path.length))) * (o.slow || 1);
       for (let k = 0; k < path.length; k++) {
         if (o.live && !o.live()) return;
-        await hop(p, A.stand(path[k], 0, 1, false), d, 15);
+        await hop(p, (k === path.length - 1 && o.end) || A.stand(path[k], 0, 1, false), d, 15);
         if (o.step) o.step(k, path[k]);
       }
     };
     B.fly = function (p, i, jail) {
       return hop(p, A.stand(i, 0, 1, jail), 420, 120);
     };
-    B.glow = function (i, col) {
+    B.glow = function (i, col, ms, wait) {
       if (calm()) return;
       const e = tiles.children[i];
       e.style.setProperty('--gl', col);
@@ -319,7 +471,7 @@
           { boxShadow: 'inset 0 0 0 3px ' + col, opacity: 1 },
           { boxShadow: 'inset 0 0 0 3px transparent', opacity: 1 }
         ],
-        { duration: 280 }
+        { duration: ms || 280, delay: wait || 0 }
       );
     };
     B.mood = function (p, up) {
@@ -397,9 +549,10 @@
     B.stop = function () {
       timers.forEach(clearTimeout);
       timers.clear();
-      lay.querySelectorAll('.scf').forEach(function (e) {
+      el.querySelectorAll('.scf,.cjump').forEach(function (e) {
         e.remove();
       });
+      jb.style.display = '';
       el.getAnimations({ subtree: true }).forEach(function (a) {
         a.cancel();
       });
@@ -467,9 +620,145 @@
       });
       return C.pause(210);
     };
-    B.bars = function () {
-      if (calm()) return;
+    // nảy một phần tử quanh chỗ đứng của nó: base là transform gốc trong CSS, list là [độ lớn, xoay, mốc thời gian]
+    const pop = function (e, base, list, ms, ease) {
+      if (!e || calm()) return Promise.resolve();
+      go(
+        e,
+        list.map(function (s) {
+          const f = { transform: base + ' rotate(' + (s[1] || 0) + 'deg) scale(' + s[0] + ')' };
+          if (s[2] != null) f.offset = s[2];
+          return f;
+        }),
+        ms,
+        ease || 'ease-out'
+      );
+      return C.pause(ms);
+    };
+    const MID = 'translate(-50%,-50%)';
+    // sau khi sync: biệt thự vừa đổi ngược thành h nhà phố, các căn nở ra thay vì hiện cứng đơ
+    B.split = function (i, h) {
+      const jobs = [];
+      for (let n = 1; n <= h; n++) jobs.push(pop(hs(i, n), MID, [[0.25], [1]], 200));
+      return Promise.all(jobs);
+    };
+    // đủ bộ: sóng sáng chạy qua từng ô, huy hiệu của chủ nảy lên có hào quang
+    B.setWave = function (lots, col) {
+      if (calm()) return Promise.resolve();
+      lots.forEach(function (i, n) {
+        const e = lay.querySelector('.own[data-i="' + i + '"] b');
+        B.glow(i, col, 520, n * 110);
+        if (e)
+          e.animate(
+            [
+              { transform: MID },
+              { transform: MID + ' scale(1.38)', boxShadow: '0 0 0 3px ' + col + ',0 0 16px 6px ' + col, offset: 0.42 },
+              { transform: MID }
+            ],
+            { duration: 520, delay: n * 110, easing: 'ease-in-out' }
+          );
+      });
+      return C.pause(520 + (lots.length - 1) * 110);
+    };
+    // sau khi sync: tấm bảng Thế chấp của ô i đập xuống
+    B.stamp = function (i) {
+      return pop(
+        lay.querySelector('.mtg[data-m="' + i + '"]'),
+        MID,
+        [
+          [2.1, -18],
+          [0.94, 0, 0.7],
+          [1, 0]
+        ],
+        260,
+        'ease-in'
+      );
+    };
+    // trước khi sync: quân của người phá sản nghiêng đổ, nhỏ dần rồi mất
+    B.vanish = function (p) {
+      const e = tok[p];
+      if (!e || calm()) return Promise.resolve();
+      const a = e.animate(
+        [
+          { transform: 'none', opacity: 1 },
+          { transform: 'rotate(28deg) scale(.1)', opacity: 0 }
+        ],
+        { duration: 380, easing: 'ease-in', fill: 'forwards' }
+      );
+      later(function () {
+        e.hidden = true;
+        a.cancel();
+      }, 380);
+      return C.pause(380);
+    };
+    // sau khi sync: khung sáng bùng lên, đèn lồng nảy ra, huy hiệu ×2 bật lên ở ô vừa mở hội
+    const party = function (from, top, ms) {
+      if (calm() || !lay.querySelector('.lt')) return Promise.resolve();
+      go(
+        lay.querySelector('.ft-aura'),
+        [{ opacity: 0.2 }, { opacity: 1, scale: 1.07, offset: 0.4 }, { opacity: 0.8 }],
+        ms
+      );
+      go(lay.querySelector('.ft-arch'), [{ scale: from }, { scale: 1.12, offset: 0.6 }, { scale: 1 }], ms);
+      return pop(lay.querySelector('.lt'), 'translate(-50%,-50%)', [[from], [top, 0, 0.6], [1]], ms);
+    };
+    B.festPop = function () {
+      return party(0.2, 1.4, 460);
+    };
+    // có người dừng đúng ô Lễ Hội
+    B.festHit = function () {
+      return party(1, 1.35, 420);
+    };
+    // có chuyện ở ô góc: chép đúng mảng tranh của ô đó ra một tấm nhỏ, cho nó nảy rồi bỏ. Cùng tên động tác với bàn 3D
+    const ACTS = {
+      tap: [260, ['scale(1)', 'scale(1.05,.9)', 'scale(.98,1.07)', 'none']],
+      go: [380, ['none', 'scale(1.08)', 'none']],
+      bust: [380, ['none', 'rotate(3deg)', 'rotate(-3deg)', 'rotate(2deg)', 'rotate(-1deg)', 'none']],
+      lock: [320, ['none', 'scale(1.04,.9)', 'scale(1,1.04)', 'none']],
+      free: [300, ['none', 'scale(1.04)', 'none']],
+      zoo: [360, ['none', 'rotate(-2deg) scale(1.05)', 'rotate(2deg) scale(1.03)', 'none']]
+    };
+    ACTS.pot = ACTS.zoo;
+    B.cornerAct = function (i, kind) {
+      const a = ACTS[kind];
+      if (!A.LIT[i] || !a || calm()) return;
+      const c = A.cell(i),
+        k = cv.width / 13,
+        e = document.createElement('canvas');
+      e.className = 'cjump';
+      e.width = e.height = Math.round(c.w * k);
+      e.getContext('2d').drawImage(cv, (c.x + 0.5) * k, (c.y + 0.5) * k, c.w * k, c.h * k, 0, 0, e.width, e.height);
+      e.style.cssText = 'left:' + pct(c.x) + ';top:' + pct(c.y) + ';width:' + (c.w / 13) * 100 + '%';
+      el.insertBefore(e, tiles);
+      e.animate(
+        a[1].map(function (t, n) {
+          const col = kind === 'bust' && n % 2 ? '#2d7dff' : A.LIT[i];
+          return { transform: t, boxShadow: '0 0 0 3px ' + (n === a[1].length - 1 ? 'transparent' : col) };
+        }),
+        { duration: a[0], easing: 'ease-in-out' }
+      );
+      later(function () {
+        e.remove();
+      }, a[0]);
+    };
+    // song sắt: sập xuống; on = false thì kéo lên rồi mới biến mất
+    B.bars = function (on) {
+      if (on === false) {
+        jb.classList.remove('on');
+        if (calm()) return;
+        jb.style.display = 'flex';
+        jb.animate([{ transform: 'none' }, { transform: 'translateY(-130%)', opacity: 0 }], {
+          duration: 240,
+          easing: 'ease-in'
+        });
+        later(function () {
+          jb.style.display = '';
+        }, 235);
+        return;
+      }
+      jb.style.display = '';
       jb.classList.add('on');
+      if (calm()) return;
       jb.animate(
         [
           { transform: 'translateY(-130%)' },
@@ -501,11 +790,12 @@
     B.lotSpot = function (i, k) {
       return xy(A.plot(i, k));
     };
-    B.tokenSpot = function (p) {
+    // foot: ngay dưới chân quân cờ, không thì ngang đầu
+    B.tokenSpot = function (p, foot) {
       const e = tok[p];
       if (!e || e.hidden) return B.center();
       const r = e.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height * 0.2 };
+      return { x: r.left + r.width / 2, y: r.top + r.height * (foot ? 0.9 : 0.2) };
     };
     B.center = function () {
       return xy({ x: 6, y: 6 });

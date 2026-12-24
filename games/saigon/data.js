@@ -87,7 +87,7 @@
 
     card('x', tr('Khai trương đầu năm'), tr('Tiến thẳng về Chợ Bến Thành, nhận 2.000đ.'), ['go', 0], 'card0'),
     card('x', tr('TRÚNG GIẢI ĐẶC BIỆT!'), tr('Kho bạc trả bạn 2.000đ.'), ['get', 2000], 'card4', 'firework'),
-    card('x', tr('Đêm cải lương ở Nhà hát Lớn'), tr('Bạn đứng ra bán vé: thu mỗi người chơi khác 500đ.'), ['from', 500], 'card5'),
+    card('x', tr('Đêm cải lương ở Nhà hát Lớn'), tr('Ngân hàng trả bạn 1.000đ.'), ['get', 1000], 'card5'),
     card('x', tr('Hốt hụi quỹ Tết'), tr('Ngân hàng trả bạn 1.000đ.'), ['get', 1000], 'card4', 'mai'),
     card('x', tr('Bán lô lụa ở Chợ Bình Tây'), tr('Ngân hàng trả bạn 500đ.'), ['get', 500], 'card7'),
     card('x', tr('Hoàn thuế môn bài cuối năm'), tr('Kho bạc trả bạn 200đ.'), ['get', 200], 'card6'),
@@ -99,7 +99,7 @@
     card('x', tr('Lệnh tạm giam'), tr('Vào thẳng Khám Chí Hòa, không nhận tiền qua Bến Thành.'), ['jail'], 'corner1', 'siren'),
     card('x', tr('Bốc thuốc Bắc ở Chợ Lớn'), tr('Nộp ngân hàng 500đ.'), ['pay', 500], 'card7'),
     card('x', tr('Viện phí Nhà thương Chợ Rẫy'), tr('Nộp ngân hàng 1.000đ.'), ['pay', 1000], 'card8'),
-    card('x', tr('Đóng học phí cho con'), tr('Nộp ngân hàng 1.500đ.'), ['pay', 1500], 'card7'),
+    card('x', tr('Đóng học phí cho con'), tr('Nộp ngân hàng 500đ.'), ['pay', 500], 'card7'),
     card('x', tr('Tu sửa vỉa hè và mái hiên'), tr('Trả 400đ mỗi nhà phố, 1.150đ mỗi biệt thự.'), ['fix', 400, 1150], 'card7'),
 
     card('c', tr('Hội hoa xuân Nguyễn Huệ'), tr('Chọn một ô đất của bạn mở Lễ Hội: tiền thuê gấp đôi.'), ['fest'], 'card4', 'firework'),
@@ -123,6 +123,12 @@
       buy: tr('Mở thêm quán cà phê ở đây là hợp!'), rent: tr('Sáng giờ đắt khách quá trời!') },
     { name: tr('Danh Ca Phòng Trà'), short: tr('Danh Ca'), a: '#7c3f6b', tok: tr('Micro và đĩa than'), like: [4, 5, 7], w: 0.12, auc: 1, build: 1.1, deal: 4,
       buy: tr('Đêm nay hát xong là đủ tiền cất biệt thự!'), rent: tr('Mời ghé phòng trà ủng hộ nhé!') }
+  ];
+  // màu người chơi chọn được. Sáu màu đầu đúng thứ tự nhân vật: không chọn riêng thì màu đi theo nhân vật
+  SG.COLORS = [
+    { name: tr('Đỏ gạch'), a: '#c43d2b' }, { name: tr('Vàng nghệ'), a: '#d89a32' }, { name: tr('Xanh cổ vịt'), a: '#1e6f73' },
+    { name: tr('Chàm đen'), a: '#2d384a' }, { name: tr('Nâu cà phê'), a: '#7c4a2b' }, { name: tr('Tím mận'), a: '#7c3f6b' },
+    { name: tr('Xanh lá me'), a: '#4f8a3c' }, { name: tr('Xanh biển'), a: '#2f74b5' }, { name: tr('Hồng sen'), a: '#d4587e' }
   ];
   // lời thoại chung theo tình huống
   SG.TALK = {

@@ -203,9 +203,9 @@
   };
 
   /* ---------- trí tuệ nhân tạo (chỉ dùng thông tin mà người chơi p được biết) ---------- */
+  const ALL = each(9, function (v) { return COUNTS[v] || 0; });
   function unseen(G, p) {
-    const c = {};
-    for (let v = 1; v <= 8; v++) c[v] = COUNTS[v];
+    const c = ALL.slice();
     const use = function (v) { if (c[v] > 0) c[v]--; };
     G.hands[p].forEach(use);
     G.discards.forEach(function (d) { d.forEach(use); });
@@ -222,9 +222,7 @@
     return c;
   }
   function distOf(G, p, q) {
-    const d = {};
-    for (let v = 1; v <= 8; v++) d[v] = 0;
-    const k = G.know[p][q];
+    const d = [0, 0, 0, 0, 0, 0, 0, 0, 0], k = G.know[p][q];
     if (k != null) { d[k] = 1; return d; }
     const c = unseenExcept(G, p, q);
     let tot = 0;
@@ -239,9 +237,10 @@
     for (let v = 1; v <= 8; v++) { tot += c[v]; s += c[v] * v; }
     return tot ? s / tot : 3;
   }
-  function scoreMedium(G, p, pl) {
+  // dist: bảng đoán bài từng người, dùng chung cho mọi nước đang xét trong cùng một lượt
+  function scoreMedium(G, p, pl, dist) {
     const h = G.hands[p], c = h[pl.i], keep = h[1 - pl.i];
-    const q = pl.target, other = q != null && q !== p, D = other ? distOf(G, p, q) : null;
+    const q = pl.target, other = q != null && q !== p, D = other ? dist[q] || (dist[q] = distOf(G, p, q)) : null;
     const late = G.deck.length <= G.n;
     let s = keep * (late ? 1.6 : 0.55);
     const lead = other ? G.tokens[q] * 0.25 : 0;
@@ -295,12 +294,14 @@
     return pool[Math.floor(rnd(G) * pool.length)];
   }
   function chooseMedium(G, p, noise) {
-    return pickMax(G, distinctPlays(G, p), function (pl) { return scoreMedium(G, p, pl); }, noise == null ? 0.6 : noise);
+    const dist = [];
+    return pickMax(G, distinctPlays(G, p), function (pl) { return scoreMedium(G, p, pl, dist); }, noise == null ? 0.6 : noise);
   }
   // Mức Khó: xáo ngẫu nhiên các lá chưa biết nhiều lần rồi chơi thử đến hết vòng
+  const dup = function (a) { return a.slice(); };
   function cloneSim(G, p, seed) {
-    const S = JSON.parse(JSON.stringify(Object.assign({}, G, { log: [], ev: [] })));
-    S.seed = seed; S.level = 'medium'; S.result = null; S.winner = -1; S.goal = 99;
+    // chép tay các mảng mà lúc chơi thử có sửa: nhanh hơn chép qua JSON nhiều lần, mỗi nước chép khoảng 900 bản
+    const S = Object.assign({}, G, { log: [], ev: [], seed: seed, level: 'medium', result: null, winner: -1, goal: 99, hands: G.hands.map(dup), discards: G.discards.map(dup), know: G.know.map(dup), tokens: dup(G.tokens), protect: dup(G.protect), out: dup(G.out) });
     const pool = [], c = unseen(G, p);
     for (let v = 1; v <= 8; v++) for (let k = 0; k < c[v]; k++) pool.push(v);
     shuffle(S, pool);
@@ -336,7 +337,7 @@
     legal.forEach(function (pl) {
       let tot = 0;
       for (let i = 0; i < N; i++) tot += rollout(cloneSim(G, p, (G.seed ^ (i * 7919 + 13)) | 0), p, pl);
-      const s = tot / N + scoreMedium(G, p, pl) * 0.0009;
+      const s = tot / N + scoreMedium(G, p, pl, []) * 0.0009;
       if (s > bs) { bs = s; best = pl; }
     });
     return best;

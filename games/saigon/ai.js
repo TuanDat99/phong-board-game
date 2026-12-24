@@ -16,7 +16,7 @@
     nearest = K.nearest,
     countOf = K.countOf,
     freeLots = K.freeLots,
-    setHouses = K.setHouses,
+    housed = K.housed,
     tradeKey = K.tradeKey;
   const sib = SG.sib,
     hasSet = SG.hasSet,
@@ -95,6 +95,10 @@
   const thaw = (SG.thaw = function (G) {
     return Math.max(0, Math.min(1, (G.still - 7) / 12));
   });
+  // đủ bộ đáng giá bao nhiêu lần tiền đất: luật gốc thì đủ bộ mới được xây nên rất đáng; kiểu Sài Gòn chỉ còn thuê ×2 và biệt thự
+  const FULL = function (G, k) {
+    return G.rule.spot ? 1.5 * POWER[k] : 2.3 * POWER[k];
+  };
   const reserve = function (G, p) {
     const lv = G.P[p].lv;
     const k = 1 - 0.6 * thaw(G);
@@ -126,7 +130,7 @@
     else if (t.k === 'ut') v = t.price * (0.75 + 0.35 * mine);
     else {
       v = t.price * (lv === 'easy' ? 0.95 : 0.6 + 0.4 * POWER[t.g]);
-      if (mine === S.length - 1) v += t.price * (lv === 'easy' ? 0.5 : 0.9) * POWER[t.g];
+      if (mine === S.length - 1) v += t.price * (lv === 'easy' ? 0.5 : G.rule.spot ? 0.6 : 0.9) * POWER[t.g];
       else if (mine) v *= 1.15;
     }
     if (lv !== 'easy')
@@ -144,7 +148,7 @@
           ) ===
             S.length - 1
         ) {
-          v += t.price * 0.4 * POWER[t.g];
+          v += t.price * (G.rule.spot ? 0.25 : 0.4) * POWER[t.g];
           break;
         }
     return v * taste(G, p, i);
@@ -160,7 +164,7 @@
       const sum = S.reduce(function (s, i) {
         return s + (own[i] === p ? T[i].price : 0);
       }, 0);
-      v += sum * (n === S.length ? 2.3 * POWER[k] : n === S.length - 1 ? 1.3 : 1.05);
+      v += sum * (n === S.length ? FULL(G, k) : n === S.length - 1 ? 1.3 : 1.05);
       S.forEach(function (i) {
         if (own[i] === p) v += G.h[i] * T[i].build * 1.1;
       });
@@ -288,6 +292,249 @@
     }
     return G.P[p].cash >= need;
   }
+
+  /* ---------- Cố vấn cho người chơi: thiếu nợ thì thế chấp hay bán gì, rủng rỉnh thì chuộc ô nào. Thông tin công khai, không đổi ván ---------- */
+  // tiền thuê trông đợi ở các ô S trong mỗi lượt tung của một đối thủ
+  const income = function (G, S) {
+    return S.reduce(function (s, i) {
+      return s + SG.rent(G, i, 7) * PROB[i];
+    }, 0);
+  };
+  // bản sao để làm thử qua đúng luật; coi như p đang bị đòi nợ nên lúc nào cũng được xoay tiền
+  const sandbox = function (G, p) {
+    return JSON.parse(
+      JSON.stringify(Object.assign({}, G, { log: [], ev: [], offer: null, phase: 'debt', debts: [{ p: p }] }))
+    );
+  };
+  /* Các chuỗi việc ra tiền. Ô lẻ, bến, tiện ích: mỗi ô một việc. Đủ bộ màu: bán đều từng nấc, hết nhà mới thế chấp, nên phải làm từ đầu chuỗi.
+     Xây kiểu Sài Gòn thì mỗi ô phố là một chuỗi riêng.
+     loss là thiệt hại ước tính bằng đồng, chung một thang cho mọi việc: tiền thuê mất trong chừng mười vòng, cộng nửa giá nhà mất hẳn
+     hoặc 10% tiền chuộc, cộng quyền xây khi khoá một bộ, cộng 40đ để ít bước hơn thì hơn. Tụt dưới mốc 3 nhà (mốc sinh lời nhất) tính nặng
+     thêm 30%; kho hết nhà làm sập cả bộ thì tính gấp 4 */
+  function chains(G, p) {
+    const span = 10 * (SG.alive(G).length - 1),
+      out = [];
+    const spot = G.rule.spot,
+      groups = spot
+        ? SG.lotsOf(G, p)
+            .filter(function (i) {
+              return T[i].k === 'st';
+            })
+            .map(function (i) {
+              return [i];
+            })
+        : SETS.filter(function (S, k) {
+            return hasSet(G, p, k);
+          });
+    groups.forEach(function (S) {
+      const k = T[S[0]].g,
+        full = hasSet(G, p, k),
+        W = sandbox(G, p),
+        lock = !full
+          ? countOf(G, p, SETS[k]) > 1
+            ? 60
+            : 0
+          : S.reduce(function (s, i) {
+              return s + T[i].price * POWER[k] * 0.2;
+            }, 0),
+        fall = function (i) {
+          const r = T[i].rent,
+            h = W.h[i];
+          return (h ? r[h] - (h > 1 ? r[h - 1] : r[0] * (full ? 2 : 1)) : r[0]) * PROB[i];
+        },
+        list = [];
+      for (;;) {
+        const built = S.filter(function (i) {
+            return SG.sellPlan(W, p, i).ok;
+          }),
+          can = built.length
+            ? built
+            : S.filter(function (i) {
+                return !SG.whyNotMortgage(W, p, i);
+              });
+        if (!can.length) break;
+        const i = can.reduce(function (a, b) {
+            return fall(b) < fall(a) ? b : a;
+          }),
+          from = W.h[i],
+          whole = !!from && SG.sellPlan(W, p, i).whole,
+          free = S.every(function (x) {
+            return !W.mort[x];
+          }),
+          cash = W.P[p].cash,
+          was = income(W, S);
+        SG[from ? 'sell' : 'mortgage'](W, p, i);
+        const gain = W.P[p].cash - cash,
+          lost = (was - income(W, S)) * span;
+        list.push({
+          act: from ? 'sell' : 'mortgage',
+          i: i,
+          from: from,
+          gain: gain,
+          alone: G.rule.spot,
+          tag: whole ? 'whole' : from > 3 ? 'trim4' : from ? 'sell3' : full ? 'set' : 'loose',
+          loss: 40 + (from ? (lost + gain) * (whole ? 4 : from > 3 ? 1 : 1.3) : lost + gain * 0.1 + (free ? lock : 0))
+        });
+      }
+      if (list.length) out.push(list);
+    });
+    SG.lotsOf(G, p).forEach(function (i) {
+      const st = T[i].k === 'st';
+      if (G.mort[i] || (st && (spot || hasSet(G, p, T[i].g)))) return;
+      out.push([
+        {
+          act: 'mortgage',
+          i: i,
+          from: 0,
+          gain: mortVal(i),
+          tag: T[i].k === 'rr' ? 'station' : 'loose',
+          loss: 40 + income(G, [i]) * span + mortVal(i) * 0.1 + (st && countOf(G, p, sib(i)) > 1 ? 60 : 0)
+        }
+      ]);
+    });
+    return out;
+  }
+  const ORDER = ['loose', 'station', 'set', 'trim4', 'sell3', 'whole'];
+  // tổ hợp việc thu đủ `short` mà tổng thiệt hại nhỏ nhất, dư oan tính 15%. Quy hoạch động theo tờ 50đ: mọi khoản thu đều chia hết cho 50
+  function cheapest(G, p, short) {
+    const all = chains(G, p),
+      goal = Math.ceil(short / 50),
+      most = all.reduce(function (m, L) {
+        return L.reduce(function (x, s) {
+          return Math.max(x, s.gain / 50);
+        }, m);
+      }, 0),
+      N = goal + most; // thu quá mức này thì chắc chắn bỏ bớt được một việc
+    let best = new Array(N + 1).fill(Infinity);
+    best[0] = 0;
+    const took = all.map(function (L) {
+      const next = best.slice(),
+        how = new Array(N + 1).fill(0);
+      let sum = 0,
+        loss = 0;
+      L.forEach(function (s, k) {
+        sum += s.gain / 50;
+        loss += s.loss;
+        for (let t = sum; t <= N; t++)
+          if (best[t - sum] + loss < next[t]) {
+            next[t] = best[t - sum] + loss;
+            how[t] = k + 1;
+          }
+      });
+      best = next;
+      return how;
+    });
+    let at = goal;
+    for (let t = goal; t <= N; t++) if (best[t] + (t - goal) * 7.5 < best[at] + (at - goal) * 7.5) at = t;
+    const pick = [];
+    for (let j = all.length - 1; j >= 0; j--) {
+      const L = all[j].slice(0, took[j][at]);
+      if (!L.length) continue;
+      pick.push(L);
+      L.forEach(function (s) {
+        at -= s.gain / 50;
+      });
+    }
+    // dễ mất trước: đất lẻ, bến, đất trong bộ chưa xây, rồi mới tới nhà
+    const rank = function (L) {
+      return ORDER.indexOf(L[0].tag) * 100 + L[0].loss / L[0].gain;
+    };
+    return [].concat.apply(
+      [],
+      pick.sort(function (a, b) {
+        return rank(a) - rank(b);
+      })
+    );
+  }
+  /* Kế hoạch gom đủ `need` cho p. ok = false khi bán và thế chấp hết vẫn thiếu (steps rỗng, totalGain là số gom được tối đa).
+     summary: loose_first (không phải bán nhà), keep_3h (chỉ bán nhà từ căn thứ tư), keep_core (còn giữ trọn một bộ), last_resort, short_all */
+  SG.rescuePlan = function (G, p, need) {
+    const cash = G.P[p].cash,
+      all = SG.liquid(G, p),
+      plan = { ok: all >= need, need: need, short: need - cash, totalGain: 0, leftCash: 0, steps: [], summary: '' };
+    if (plan.ok && plan.short > 0) {
+      const S = sandbox(G, p),
+        doIt = function (s) {
+          const had = S.P[p].cash;
+          // bộ khác vừa bán nhà làm kho đổi, cú bán này không còn như đã tính: thôi, tính lại từ đây
+          if (s.act === 'sell' && SG.sellPlan(S, p, s.i).whole !== (s.tag === 'whole')) return false;
+          if (!SG[s.act](S, p, s.i).ok) return false;
+          plan.steps.push({ act: s.act, i: s.i, gain: S.P[p].cash - had, tag: s.tag, from: s.from, alone: s.alone });
+          return S.P[p].cash < need;
+        };
+      for (let k = 0; k < 200 && S.P[p].cash < need; k++) cheapest(S, p, need - S.P[p].cash).every(doIt);
+      // tính lại giữa chừng thì có khi dư ra một ô: khỏi cầm ô đó, các bước khác vẫn làm được như thường
+      let spare = S.P[p].cash - need;
+      for (let k = plan.steps.length - 1; k >= 0; k--)
+        if (plan.steps[k].act === 'mortgage' && plan.steps[k].gain <= spare) spare -= plan.steps.splice(k, 1)[0].gain;
+      const tags = plan.steps.map(function (s) {
+        return s.tag;
+      });
+      plan.totalGain = need + spare - cash;
+      plan.summary = !tags.some(function (t) {
+        return /^(trim4|sell3|whole)$/.test(t);
+      })
+        ? 'loose_first'
+        : tags.every(function (t) {
+              return !/^(sell3|whole)$/.test(t);
+            })
+          ? 'keep_3h'
+          : SETS.some(function (L, k) {
+                return (
+                  hasSet(G, p, k) &&
+                  L.every(function (i) {
+                    return (
+                      !G.mort[i] &&
+                      !plan.steps.some(function (s) {
+                        return s.i === i;
+                      })
+                    );
+                  })
+                );
+              })
+            ? 'keep_core'
+            : 'last_resort';
+    } else if (plan.short > 0) {
+      plan.totalGain = all - cash;
+      plan.summary = 'short_all';
+    }
+    plan.leftCash = cash + plan.totalGain - need;
+    return plan;
+  };
+  // ô đang thế chấp đáng chuộc nhất trong lượt của p: mở khoá quyền xây, rồi tới ô trong đủ bộ (thuê ×2), rồi ô thu tiền thuê khá nhất trên mỗi đồng chuộc
+  SG.bestRedeem = function (G, p) {
+    if (G.cur !== p || G.offer || !/^(roll|end)$/.test(G.phase)) return null;
+    const RANK = ['unlock_set', 'set_x2', 'high_roi'];
+    const list = SG.lotsOf(G, p)
+      .filter(function (i) {
+        return G.mort[i];
+      })
+      .map(function (i) {
+        const full = T[i].k === 'st' && hasSet(G, p, T[i].g),
+          alone = sib(i).every(function (x) {
+            return x === i || !G.mort[x];
+          }),
+          back = Object.assign({}, G, {
+            mort: G.mort.map(function (m, x) {
+              return m && x !== i;
+            })
+          });
+        return {
+          i: i,
+          cost: redeemCost(i),
+          reason: full ? (alone && !G.rule.spot ? 'unlock_set' : 'set_x2') : 'high_roi',
+          worth: (income(back, [i]) * (full ? POWER[T[i].g] : 1)) / redeemCost(i)
+        };
+      })
+      .filter(function (x) {
+        return G.P[p].cash - x.cost >= (x.reason === 'unlock_set' ? 0 : 1000);
+      })
+      .sort(function (a, b) {
+        return RANK.indexOf(a.reason) - RANK.indexOf(b.reason) || b.worth - a.worth;
+      });
+    return list.length ? { i: list[0].i, cost: list[0].cost, reason: list[0].reason } : null;
+  };
+
   function wantBuy(G, p, i) {
     const P = G.P[p],
       price = T[i].price,
@@ -324,7 +571,7 @@
   function gainOf(G, i) {
     const t = T[i],
       h = G.h[i],
-      now = h ? t.rent[h] : t.rent[0] * 2;
+      now = h ? t.rent[h] : t.rent[0] * (hasSet(G, G.owner[i], t.g) ? 2 : 1);
     return ((t.rent[h + 1] - now) * PROB[i]) / t.build;
   }
   function wantBuild(G, p) {
@@ -340,13 +587,16 @@
       const a = can.filter(function (i) {
         return G.h[i] < 3 || P.cash > 9000 - 5000 * thaw(G);
       });
-      return a.length && P.cash - T[a[0]].build >= 3800 * (1 - 0.6 * thaw(G)) && rnd(G) < 0.5
+      // kiểu Sài Gòn: lâu mới dừng đúng ô mình một lần, để dành và chần chừ như luật gốc thì cả bàn chẳng ai có nhà
+      const keep = G.rule.spot ? 2000 : 3800;
+      return a.length && P.cash - T[a[0]].build >= keep * (1 - 0.6 * thaw(G)) && rnd(G) < (G.rule.spot ? 0.8 : 0.5)
         ? a[Math.floor(rnd(G) * a.length)]
         : -1;
     }
     // giữ 4 nhà để kho cạn, đối thủ không xây được; giằng co 15 vòng, mình đã quá giàu hoặc họ hết tiền xây thì thôi, lên biệt thự kết liễu
     const locked =
       lv === 'hard' &&
+      !G.rule.spot &&
       G.still < 15 &&
       G.bank.house <= 6 &&
       P.cash < SG.START * 2 &&
@@ -356,7 +606,8 @@
       });
     const ok = can.filter(function (i) {
       return (
-        P.cash - T[i].build >= (G.h[i] < 3 ? res * (lv === 'hard' ? 0.7 : 1) : res * 1.3) && !(locked && G.h[i] === 4)
+        P.cash - T[i].build >= (G.h[i] < 3 ? res * (lv !== 'hard' ? 1 : G.rule.spot ? 0.4 : 0.7) : res * 1.3) &&
+        !(locked && G.h[i] === 4)
       );
     });
     if (!ok.length) return -1;
@@ -371,7 +622,7 @@
   /* kho hết nhà phố, nhiều vòng không ai xây được gì: bán nhà ở các bộ rẻ, dồn cho một bộ lên hẳn biệt thự (mỗi biệt thự trả 4 nhà về kho).
      Làm trọn trong một lần, không đủ nhà hay tiền thì không bán gì cả */
   function regroup(G, p) {
-    if (G.still < 10) return false;
+    if (G.rule.spot || G.still < 10) return false; // đứng xa thì không xây được, dồn nhà vô ích
     const sum = function (S, f) {
       return S.reduce(function (s, i) {
         return s + f(i);
@@ -460,7 +711,7 @@
       });
     };
     const sellable = function (q, i) {
-      return T[i].k !== 'st' || (!setHouses(G, T[i].g) && !hasSet(G, q, T[i].g));
+      return T[i].k !== 'st' || (!housed(G, i) && !hasSet(G, q, T[i].g));
     };
     SETS.forEach(function (S, k) {
       if (hasSet(G, p, k) || !mineOf(k).length) return;

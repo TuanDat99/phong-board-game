@@ -227,3 +227,9 @@ svg.ic{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-w
 .regain{display:block;animation:regain .45s ease-out both}
 @keyframes to-dead{0%,30%{filter:grayscale(0) brightness(1)}}
 @keyframes regain{from{filter:grayscale(1) brightness(.7)}}
+
+/* máy bật "giảm chuyển động": bỏ hoạt ảnh lặp mãi của nền và màn chờ, chuyển trạng thái ngay lập tức */
+@media (prefers-reduced-motion:reduce){
+  .gd-wrap,.bt-cards i,.amb i,.dead.fresh,.fresh .dead,.regain{animation:none!important}
+  *,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important}
+}

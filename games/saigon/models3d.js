@@ -15,6 +15,7 @@
     this.c = [];
     this.u = painted ? [] : null;
     this.k = []; // 1: kim loại, 0: sơn, gỗ, vải (chất liệu quân cờ trong board3d.js đọc số này)
+    this.t = null; // nhãn từng đỉnh cho nhà của người chơi, xem tagged() trong town3d.js
     this.ao = false; // sẫm dần về phía chân tường, như bóng tiếp xúc
   }
   const METAL = '#a8803c #c69a4e #d8d8d4 #cfd0cc #c9c9c6 #8f8f8c #8f8f8a #d08a3c #c79a45 #8f6a28 #a2561f'.split(' ');
@@ -48,6 +49,7 @@
         const f = this.ao ? 0.7 + 0.3 * Math.min(1, Math.max(0, p[t + j * 3 + 1] / 0.2)) : 1;
         this.c.push(COL.r * f, COL.g * f, COL.b * f);
         this.k.push(hard);
+        if (this.t) this.t.push(this.tag[0], this.tag[1], this.tag[2]);
         if (this.u) this.u.push(0.985, 0.025);
       }
     }
@@ -97,6 +99,7 @@
     q.setAttribute('normal', new H.Float32BufferAttribute(this.n, 3));
     q.setAttribute('color', new H.Float32BufferAttribute(this.c, 3));
     if (this.u) q.setAttribute('uv', new H.Float32BufferAttribute(this.u, 2));
+    if (this.t) q.setAttribute('st', new H.Float32BufferAttribute(this.t, 3));
     if (this.shiny) q.setAttribute('metal', new H.Float32BufferAttribute(this.k, 1));
     return q;
   };
@@ -583,7 +586,14 @@
       ou = outerGeo.attributes.uv;
     for (let i = 0; i < op.count; i++) ou.setXY(i, op.getX(i) / SIZE + 0.5, op.getY(i) / SIZE + 0.5);
     outerGeo.rotateX(-PI / 2);
-    const outerMesh = add(outerGeo, keep(new H.MeshBasicMaterial({ map: oakOut, toneMapped: false })), 0, FLOOR, 0, wide);
+    const outerMesh = add(
+      outerGeo,
+      keep(new H.MeshBasicMaterial({ map: oakOut, toneMapped: false })),
+      0,
+      FLOOR,
+      0,
+      wide
+    );
     outerMesh.renderOrder = -4;
     const outerSh = outerGeo.clone();
     add(

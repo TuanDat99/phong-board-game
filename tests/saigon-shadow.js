@@ -26,12 +26,14 @@ function shadow(G0) {
     pairs = S.dbl,
     jailed = false, // ra đôi lần ba: việc kế tiếp phải là vào khám
     drawn = null,
+    round = S.round,
     gone = false; // người đang đi vừa phá sản
   S.debts.forEach((d) => owed.push({ p: d.p, to: d.to, amt: d.amt, why: d.why }));
   const free = (d) => CARDS.findIndex((c) => c.d === d && c.e[0] === 'free'),
     kin = (i) =>
       T.map((t, k) => k).filter((k) => (T[i].k === 'st' ? T[k].g === T[i].g && T[k].k === 'st' : T[k].k === T[i].k)),
     whole = (i) => kin(i).every((k) => S.owner[k] === S.owner[i]),
+    joint = (i) => (rule.spot ? [i] : kin(i)), // các ô phải hết nhà mới cầm, mới đổi được ô i
     pass = (i, q) => {
       S.owner[i] = q;
       if (S.mort[i]) fees.push(q + ':' + i);
@@ -118,7 +120,9 @@ function shadow(G0) {
       P.pos = e.to;
       how = e.how;
       if (e.steps > 0 && e.from + e.steps >= 40)
-        due.push({ p: e.p, why: 'go', amt: e.to === 0 && rule.go2 ? 4000 : 2000 });
+        if (S.cap || !rule.spot || round <= 60)
+          // Tới Cùng kiểu Sài Gòn: từ vòng 61 không còn tiền qua Bến Thành
+          due.push({ p: e.p, why: 'go', amt: e.to === 0 && rule.go2 ? 4000 : 2000 });
     },
     land(e) {
       const t = T[e.i];
@@ -227,11 +231,19 @@ function shadow(G0) {
       S.P[e.p].cash -= e.amt;
     },
     build(e) {
-      is(S.owner[e.i] === e.p && whole(e.i) && !kin(e.i).some((k) => S.mort[k]), 'xây khi chưa đủ bộ');
-      is(
-        kin(e.i).every((k) => S.h[k] >= S.h[e.i]),
-        'xây không đều'
-      );
+      eq(S.owner[e.i], e.p, 'xây trên đất người khác');
+      if (rule.spot) {
+        eq(S.P[e.p].pos, e.i, 'xây ở ô không đứng');
+        is(!S.mort[e.i], 'xây trên ô đang thế chấp');
+        if (S.h[e.i] === 4) is(whole(e.i), 'lên biệt thự khi chưa đủ bộ');
+        else is(S.h[e.i] < round, 'vòng ' + round + ' mà xây nhà thứ ' + (S.h[e.i] + 1));
+      } else {
+        is(whole(e.i) && !kin(e.i).some((k) => S.mort[k]), 'xây khi chưa đủ bộ');
+        is(
+          kin(e.i).every((k) => S.h[k] >= S.h[e.i]),
+          'xây không đều'
+        );
+      }
       eq(e.h, ++S.h[e.i]);
       eq(e.amt, T[e.i].build);
       S.P[e.p].cash -= e.amt;
@@ -243,7 +255,7 @@ function shadow(G0) {
       S.h[e.i] = e.h;
     },
     mort(e) {
-      is(S.owner[e.i] === e.p && !S.mort[e.i] && !kin(e.i).some((k) => S.h[k]), 'thế chấp sai');
+      is(S.owner[e.i] === e.p && !S.mort[e.i] && !joint(e.i).some((k) => S.h[k]), 'thế chấp sai');
       S.mort[e.i] = true;
       if (S.fest === e.i) S.fest = -1;
     },
@@ -265,7 +277,7 @@ function shadow(G0) {
       ].forEach(([x, p]) =>
         x.lots.forEach((i) => {
           eq(S.owner[i], p, 'đổi đất không phải của mình');
-          is(!kin(i).some((k) => S.h[k]), 'đổi đất còn nhà trong bộ');
+          is(!joint(i).some((k) => S.h[k]), 'đổi đất còn nhà');
         })
       );
       is(o.give.cash <= A.cash && o.get.cash <= B.cash, 'bù quá số tiền đang có');
@@ -301,6 +313,10 @@ function shadow(G0) {
       Object.assign(P, { cash: 0, free: [], out: true, jail: 0 });
       if (e.p === turn) gone = true;
       for (let k = owed.length - 1; k >= 0; k--) if (owed[k].p === e.p || owed[k].to === e.p) owed.splice(k, 1);
+    },
+    round(e) {
+      eq(e.n, round + 1, 'nhảy vòng');
+      round = e.n;
     },
     turn(e) {
       let q = turn;

@@ -1,71 +1,37 @@
-# Bàn giao: Gemini viết code, Claude Code review và test
+# Bàn giao giữa Gemini và Claude Code
 
-Cập nhật: 23/12/2026, 16:55. Đọc file này trước, rồi `CLAUDE.md` ở gốc (kiến trúc, bẫy đã gặp) và `docs/rules/<game>.md` khi đụng tới luật.
+Cập nhật: 24/12/2026, 02:20. Đọc file này trước, rồi `CLAUDE.md` ở gốc (kiến trúc, bẫy đã gặp) và `docs/rules/<game>.md` khi đụng tới luật.
 
 ## 1. Cách làm việc
 
 | Việc | Ai |
 |---|---|
-| Thiết kế và viết code | Gemini |
-| Review, chạy test, viết thêm test, ghi lỗi vào mục 6 | Claude Code |
+| Thiết kế, vẽ tranh, kiểm thử tổng lực, viết kế hoạch `docs/SAIGON-*-PLAN.md` | Gemini |
+| Viết code theo kế hoạch, sửa lỗi tìm thấy, viết và chạy test, ghi kết quả vào mục 6 | Claude Code |
 | Quyết định thiết kế còn phân vân, cho phép đẩy lên GitHub | Chủ dự án |
 
-- Làm xong một phần thì ghi một dòng vào **mục 5** (sửa file nào, để làm gì) rồi báo chủ dự án. Claude Code review đúng phần đó và ghi kết quả vào **mục 6**.
+- Gemini làm xong một phần thì ghi một dòng vào **mục 5** rồi báo chủ dự án. Claude Code làm xong thì ghi vào **mục 6**. Phân vai này theo lời chủ dự án ngày 23 và 24/12; trước đó thì ngược lại.
+- Chạy test giao diện thì báo nhau: hai bên cùng dùng cổng 8123 là test của nhau sẽ hỏng.
 - **Đẩy lên nhánh `main` là trang web công khai tự cập nhật sau khoảng một phút.** Chỉ commit và push khi chủ dự án bảo.
 - Hai bên dùng chung một thư mục: khi commit thì thêm từng file theo tên, đừng `git add -A`.
 
 ## 2. Đang ở đâu
 
-Bản trên web là commit `b86ded4`. Trong thư mục còn hai phần **chưa commit**, đã chạy chung với nhau và đạt hết test:
+Mọi thứ tới hết ngày 24/12 (tranh 14 ô đặc biệt, khay Sổ Đỏ, các mục 24/12 ở phần 6) đã đẩy lên GitHub và lên web. Xem `git log` để biết commit mới nhất.
 
-**Phần của Claude Code** (xong, chờ chủ dự án cho đẩy)
-- `games/saigon/engine.js`: sửa lỗi lô đất thế chấp đi vòng rồi quay lại thì bị thu tiền chuộc hai lần (`askMort`). Bản trên web vẫn còn lỗi này.
-- `games/saigon/ui.js`, `flat.js`, `board3d.js`, `style.css`: rê chuột lên mảnh đất trong khay của thẻ nhân vật, hoặc lên thẻ đất trong hộp Giao dịch, thì hiện Sổ Đỏ; ô tương ứng sáng trên bàn (mục 7.5 của kế hoạch).
-- `tests/saigon-shadow.js`, `saigon-soak.js`, `saigon-edge.test.js`, `tests/e2e/monkey.spec.js`: bộ thử ngẫu nhiên. `tests/saigon-money.test.js`: bảng tiền. Kèm theo: `tests/saigon-{rules,sim,matrix,abuse,trade}.test.js`, `tests/e2e/saigon.spec.js`, `package.json`, `CLAUDE.md`, `docs/rules/saigon.md`.
+## 3. Việc còn lại
 
-**Phần của Gemini**: trang chủ và cảnh Gia Định 19xx của SaiGonMonopoly, xem mục 5.
+### 3.1 Chờ chủ dự án quyết, đừng làm trước
+1. **Hai hay ba xúc xắc.** Mục 3.1 cũ ghi "chỉ hai xúc xắc"; mục 5 (23/12, 17:08) ghi chủ dự án nói "đừng sửa luật". Luật Xe Lam vẫn bật sẵn, test S27 để `TODO`.
+2. **Chặn tẩu tán tài sản lúc đang nợ**: `SG.propose` khi `G.phase === 'debt'` chỉ cho giao dịch mà người nợ không bù tiền ra và thu về nhiều hơn giá thế chấp của các ô đem đổi. Đây là thêm luật nhà.
 
-## 3. Việc tiếp theo cho Gemini
-
-### 3.1 Tiền và xúc xắc đúng Monopoly gốc — LÀM TRƯỚC
-Chủ dự án chốt 23/12: chỉ dùng **hai xúc xắc**, theo luật Monopoly và cờ tỉ phú Việt Nam, tiền đúng một hệ số (gốc × 10), tránh dư tiền làm nhà mọc tràn lan.
-
-Bảng giá 40 ô, tiền thuê, thuế, thế chấp, chuộc **đã đúng hết, đừng sửa số nào**. Nhà mọc nhanh là do mặc định đang bật Luật Xe Lam (chia sẵn đất, ba xúc xắc). Bốn máy mức Trung bình, 600 ván mỗi dòng:
-
-| Cài đặt | Nhà đầu tiên | Số cấp nhà cả bàn, vòng 10 | Phá sản đầu | Ván dài (giữa) |
-|---|---|---|---|---|
-| Tới Cùng hiện tại | vòng 4 | 14 | vòng 15 | 28 vòng |
-| **Tới Cùng sau khi sửa** | vòng 9 | 5 | vòng 22 | 38 vòng |
-| **Nhanh sau khi sửa** (vẫn chia 2 ô; đo khi chưa chặn ở vòng 45) | vòng 6 | 9 | vòng 21 | 38 vòng |
-
-**a) Mặc định hai xúc xắc**
-- `engine.js`, `SG.newGame`: `speed` chỉ bật khi được truyền vào (`!!o.speed`). Thêm luật `G.rule.deal` = `o.deal` nếu có truyền, không thì `mode === 'fast'`. Đoạn chia 2 ô đang nằm trong `if (speed)`, đổi thành `if (deal)`. Vẫn trừ đúng giá mua: đây là luật "chơi hẹn giờ" của bản gốc.
-- `ui.js`, `toLobby()`: bỏ công tắc `speed` (Luật Xe Lam), dòng `set('speed', …)` trong `onChange` và `speed: v.speed` trong `onStart`. Chỗ gọi `SG.newGame` bỏ `speed: opt.speed`.
-- **Bẫy**: lựa chọn cũ đã lưu trong trình duyệt (`sg-opt`) còn `speed: true`. Phải bỏ qua giá trị này, nếu không máy chủ dự án vẫn ra ba viên.
-- Ghi chú của nhịp Nhanh: "Chia sẵn 2 đất, dừng ở vòng 45".
-- `guide.js` và `en.js`: bỏ trang "Xúc xắc Xe Lam" (`sg4`) và dòng "Luật Xe Lam" ở trang Chuẩn bị; dòng Nhanh ghi thêm "chia sẵn 2 ô, đã trừ tiền mua".
-- Giữ nguyên phần luật viên thứ ba trong engine và hai bàn: test đang phủ, sau này muốn bật lại thì có sẵn.
-
-**b) Hai lá Xổ Số đang là của bộ thẻ trước 2008**, trong khi 30 lá kia và hai ô thuế theo bộ từ 2008 (`data.js`, sửa cả chữ, `en.js`, và VH-03, VH-15 trong kế hoạch):
-
-| Lá | Đang là | Sửa thành |
-|---|---|---|
-| Đêm cải lương ở Nhà hát Lớn | thu mỗi người 500đ | ngân hàng trả 1.000đ: `['get', 1000]` |
-| Đóng học phí cho con | nộp 1.500đ | nộp 500đ: `['pay', 500]` |
-
-**c) Tiền giấy bay ra chưa đúng số tiền** (`A.NOTES` trong `art.js`): trả 20đ mà bay ra tờ 100đ, trả 250đ chỉ bay ra tờ 200đ. Dùng đúng bảy mệnh giá gốc × 10: 5.000, 1.000, 500, 200, 100, 50, 10. `fx.js` đang lấy `A.NOTES[i % 7]` nên giữ đủ bảy tờ.
-
-**d) Không làm**: không tăng vốn lên 25.000đ. Luật giấy của viên thứ ba có phát thêm 10.000đ, nhưng đo thử thì vòng 10 đã có 34 cấp nhà. Hũ Thảo Cầm Viên và "dừng đúng Bến Thành nhận 4.000đ" cứ để tắt sẵn. Lễ Hội giữ như cũ: đo thấy không làm nhà mọc nhanh hơn.
-
-**Xong khi**: ba test S27 trong `tests/saigon-money.test.js` chuyển từ `not ok … # TODO` sang `ok`, và `npm test` không có `fail`. Claude Code đã làm thử theo đúng bản này trên một bản sao: engine, thẻ và tiền giấy qua hết test. Phần màn bắt đầu và hướng dẫn chưa thử.
-
-### 3.2 Việc khác
-- **Máy chơi giống người hơn**: chủ dự án có hỏi, **chưa chốt làm**. Ba chỗ yếu: mỗi tình huống chỉ có khoảng hai câu thoại (`SG.TALK` trong `data.js`), máy không nhớ ai vừa thu tiền mình, chưa phản ứng theo nước đi của người chơi. Máy chỉ được dùng thông tin công khai.
+### 3.2 Chưa làm
+- **Máy chơi giống người hơn**: chủ dự án có hỏi, chưa chốt. Ba chỗ yếu: mỗi tình huống chỉ có khoảng hai câu thoại (`SG.TALK` trong `data.js`), máy không nhớ ai vừa thu tiền mình, chưa phản ứng theo nước đi của người chơi. Máy chỉ được dùng thông tin công khai.
 
 ## 4. Chỗ code khác kế hoạch SaiGonMonopoly
 
 **Chủ dự án đã quyết, đừng đổi lại**
-- Bàn không có chân. Mặc định không giới hạn vòng. Chỉ hai xúc xắc, vốn 15.000đ.
+- Bàn không có chân. Mặc định không giới hạn vòng. Vốn 15.000đ, không phát thêm. Số xúc xắc: xem mục 3.1.
 - Các nút máy quay gom vào một nút Cài đặt (bánh răng) trên thanh đầu.
 - Máy đi chậm lại (`easy()` và `thinkMs()` trong `ui.js`).
 - Kết quả xúc xắc hiện trên biển số nhà tráng men, số chạy kiểu lồng cầu (`plate()` trong `ui.js`).
@@ -75,7 +41,7 @@ Bảng giá 40 ô, tiền thuê, thuế, thế chấp, chuộc **đã đúng h�
 
 | Kế hoạch ghi | Thực tế | Lý do |
 |---|---|---|
-| Tối đa 42.000 tam giác | Khoảng 95.000 khi bật phố mở rộng, 64.000 khi tắt | Khu phố dày theo tranh bìa. Đo trên máy chủ dự án vẫn 60 khung hình/giây. Test chặn ở 105.000 tam giác và 52 lượt vẽ |
+| Tối đa 42.000 tam giác | Khoảng 100.000 khi bật phố mở rộng, 64.000 khi tắt | Khu phố dày theo tranh bìa. Đo trên máy chủ dự án vẫn 60 khung hình/giây. Test chặn ở 105.000 tam giác và 52 lượt vẽ |
 | Góc nhìn mặc định 25°/42° | Khoảng 14°/50° (`STD` trong `board3d.js`) | Theo góc chụp của tranh bìa |
 | Vùng đổ bóng ±7,8 | Ngang ±10,4 | ±7,8 cắt mất bóng ở mép bàn |
 | `shadow.radius` làm mềm bóng | Không có tác dụng | Kiểu bóng PCFSoft bỏ qua số này |
@@ -84,6 +50,26 @@ Bảng giá 40 ô, tiền thuê, thuế, thế chấp, chuộc **đã đúng h�
 
 ## 5. Gemini ghi việc đã làm (mới nhất ở trên)
 
+- **24/12, 01:02 — Thiết kế Nano Banana 2 Chồng Thẻ + Mockup Form Xây Nhà & Lập kế hoạch sửa lỗi chuột Chrome MacBook (`docs/SAIGON-MACBOOK-POINTER-FIX-PLAN.md`, `docs/SAIGON-FORMS-AND-DECKS-PLAN.md`)**:
+  - Tạo bằng Nano Banana 3 hình chất lượng cao (lưu trong Lookbook artifact `saigon_forms_decks_lookbook.md`): mặt lưng/nắp chồng thẻ **Cơ Hội** 197x, mặt lưng/nắp chồng thẻ **Xổ Số Kiến Thiết** 197x (không chữ cứng để phủ VI/EN sắc nét) và concept **Form Hỏi Xây Dựng Nhà** minh họa quy tắc nhà liền kề / xây đều.
+  - Chẩn đoán chính xác lỗi kẹt kéo chuột trái/phải trên Chrome MacBook trong `board3d.js` (thiếu kiểm `e.buttons === 0`, thiếu `lostpointercapture`/`window.blur`/`window.pointerup`, macOS bắn `contextmenu` lúc `pointerdown` và nuốt `pointerup`) và viết kế hoạch sửa + test hồi quy tại `docs/SAIGON-MACBOOK-POINTER-FIX-PLAN.md`.
+  - Viết kế hoạch thiết kế lại `P.site`, `P.tile` (thêm nút gạ đổi trực tiếp khi thiếu lô) và đồng bộ khung "Phiếu Giao Dịch 197x" cho `P.buy`, `P.auction`, `P.mort`, `P.bus`, `P.fest` + cài 2 chồng thẻ Nano Banana tại `docs/SAIGON-FORMS-AND-DECKS-PLAN.md`.
+- **23/12, 18:22 — Hoàn tất kiểm thử giả lập 10.000+ ván & đa PC (`docs/QA-10000-REPORT.md`) + Lên kế hoạch 4 Ô Góc 3D tương tác (`docs/SAIGON-CORNERS-3D-PLAN.md`)**:
+  - Chạy tổng lực trên bản mới nhất (gồm cả bộ hoạt ảnh `SAIGON-ANIMATION-PLAN.md` Claude Code vừa làm xong): `10.000` ván `S32` + `6.250` ván `soak` (tổng `16.250+` ván / `6,25 triệu` nước đi / `0` lỗi luật), `35.486` tổ hợp `S28–S31`, `5/5` `saigon-popup.spec.js`, `34/34` `saigon.spec.js`, `8` cấu hình màn hình PC (`1024×768` → `1920×1080`), đo benchmark 3D trên PC có GPU vs PC không GPU rời (phát hiện & ghi chi tiết 4 lỗi/tối ưu vào `docs/QA-10000-REPORT.md`).
+  - Khảo sát thực tế 4 ô góc (`art.js`, `board3d.js`, `town3d.js`, `models3d.js`, `sg-corner0..3.jpg`) & tham khảo *Monopoly Plus 3D / Monopoly GO!*, lập kế hoạch đầy đủ tại `docs/SAIGON-CORNERS-3D-PLAN.md` để thêm ảnh chìm đồng bộ cho Khám Chí Hòa, Thảo Cầm Viên, Vào Khám, Chợ Bến Thành và tách 4 khối 3D tương tác nổi khối (giữ `<= 52` draw calls).
+- **23/12, 17:33 — Tranh full ô 100% cho toàn bộ 14 ô đặc biệt SaiGonMonopoly (4 Bến, 2 Tiện Ích, 2 Thuế, 3 Cơ Hội, 3 Xổ Số)**:
+  - Thêm 6 ảnh mới `assets/art/sg-card24..29.jpg` (tổng 59 ảnh `sg-*.jpg`, đã chạy `npm run embed-art` cập nhật `assets/art/sg-local.js`, ghi nguồn `docs/CREDITS.md` và cập nhật `tests/e2e/saigon.spec.js` D4 = 59):
+    - `sg-card24.jpg` (Bến Xe Miền Đông) & `sg-card25.jpg` (Thuế Môn Bài): tranh màu nước sepia 1970 tạo bằng Nano Banana.
+    - `sg-card26.jpg` (Bưu Điện Sài Gòn): tách toàn chiều ngang mặt tiền Bưu điện Trung tâm từ bản vẽ Nano Banana `sg-card6.jpg`.
+    - `sg-card27..29.jpg` (Thuế Xa Xỉ Phẩm nhung đỏ kim cương, Cơ Hội xanh ngọc viền đồng `?`, Xổ Số Kiến Thiết tia đỏ–xanh lồng cầu & hoa mai): áp phích cổ điển 1970 đồng bộ 2 chồng bài giữa bàn.
+  - `games/saigon/art.js`, `ui.js`, `tools/embed-art.js`: đưa toàn bộ 4 Bến (`card2`, `card10`, `card0`, `card24`), 2 Tiện Ích (`card11`, `card26`), 2 Thuế (`card25`, `card27`), Cơ Hội (`card28`) và Xổ Số (`card29`) lên full ô `alpha = 1`, bỏ lớp icon nét đen che tranh, thêm viền chữ đậm cho 3 ô áp phích tối màu. `ESLint` sạch, `D4 + D8` đạt 10/10.
+- **23/12, 17:16 — Khay Sổ Đỏ Cổ Điển (Option A) trên thẻ nhân vật SaiGonMonopoly**:
+  - `games/saigon/ui.js`, `style.css`, `en.js`: nâng cấp khay `.pips` từ các ô vuông màu trơn sang **Sổ Đỏ thu nhỏ** (giấy kem, dải màu cụm đầu thẻ, dòng chữ mảnh / icon đầu tàu & bóng đèn cho bến & tiện ích, 1–4 mái nhà phố xanh ngọc, mái biệt thự đỏ son viền vàng, khung đồng vàng phát sáng + dấu `★` dưới đáy cho đủ bộ màu, dải sọc đỏ chéo + chấm đỏ cho đất thế chấp, viền vàng-đỏ cho ô Lễ Hội, nhãn `Sổ đỏ · rê xem` & 3 khe mờ khi chưa có đất). Giữ nguyên `<i data-i>` chỉ cho đất thật để khớp `window.__sgCheck()` và thêm cache HTML trên `.pips` tránh giật hover.
+- **23/12, 17:08 — SaiGonMonopoly §3.1b & §3.1c (giữ nguyên luật theo yêu cầu chủ dự án, chỉ chuẩn hoá giá trị tiền)**:
+  - Đã khôi phục nguyên trạng luật Luật Xe Lam / xúc xắc thứ ba (`engine.js`, `ui.js`, `guide.js`, `en.js`, `docs/rules/saigon.md`) vì chủ dự án nhắn rõ *"chỉ hỏi giá trị tiền có chuẩn không, đừng sửa luật"*.
+  - Giữ lại 2 chỉnh sửa thuần giá trị tiền chuẩn Monopoly 2008+ × 10:
+    - `games/saigon/data.js`, `en.js`, `docs/SAIGONOPOLY-PLAN.md`: 2 lá Xổ Số Kiến Thiết (`Đêm cải lương ở Nhà hát Lớn` → `['get', 1000]`; `Đóng học phí cho con` → `['pay', 500]`).
+    - `games/saigon/art.js`: 7 mệnh giá tiền giấy `A.NOTES` (`5000, 1000, 500, 200, 100, 50, 10`).
 - **23/12, 16:47 — SaiGonMonopoly 19xx · Gia Định (Nano Banana + 3D Landmarks/Layers/Perf/Static Sailing Junks)**:
   - Tạo bằng Nano Banana & cài trực tiếp vào `assets/art/` (+ `tools/embed-art.js`, `assets/art/sg-local.js`, `docs/CREDITS.md`, `tests/e2e/saigon.spec.js` D4 = 53 ảnh): 6 huy hiệu men sứ viền đồng (`sg-crest0..5.jpg`), mặt bàn gỗ gụ khảm đồng (`sg-desk-wood.jpg`), nền địa hình phố cổ lát đá & sân gạch Gia Định 19xx (`sg-city-19xx.jpg`).
   - `games/saigon/art.js`, `board3d.js`, `flat.js`, `ui.js`, `style.css`: gắn 6 huy hiệu `sg-crest0..5.jpg` đồng bộ trên cột biển hiệu 3D, ô bàn phẳng 2D và góc chân dung 4 thẻ nhân vật.
@@ -95,9 +81,65 @@ Bảng giá 40 ô, tiền thuê, thuế, thế chấp, chuộc **đã đúng h�
 
 ## 6. Kết quả review của Claude Code (mới nhất ở trên)
 
+### 24/12, 08:50: hai lỗi E2E và bốn hộp thoại Gemini gợi ý
+**Hai lỗi E2E: đã sửa**
+- `saigon-popup.spec.js` thiếu nhánh `jail` trong `situation()`: đã thêm, 9/9 đạt.
+- D8 vượt trần tam giác: không đụng tới lan can hay cổng hội mà bỏ các tấm lá mọc lọt vào giữa tán cây (`tree()` trong `town3d.js`, cây được vẽ gần hai trăm lần). Còn 99.919 tam giác, ảnh chụp trước và sau giống nhau.
+
+**Bốn hộp thoại**
+- *Bán biệt thự lúc kho thiếu nhà*: hỏi lại, ghi rõ từng ô còn mấy nhà và thu về bao nhiêu. Kho đủ 4 nhà thì bán luôn, không hỏi.
+- *Ván mới, Đổi thiết lập trong Cài đặt*: có hỏi lại; ván đã xong thì khỏi hỏi. Có một dòng ghi các luật đang bật.
+- *Phiếu tiền thuê* và *bảng kết quả*: theo mẫu trong `SAIGON-POPUPS-POLISH-PLAN`. Bảng kết quả làm thêm ruy băng, huân chương hạng và nhãn Phá sản như hình mẫu. Thống kê nằm ở `G.tally` (kế hoạch ghi `G.stat`).
+- *Bỏ qua ô mua là đủ bộ*: chỉ hỏi khi đang đủ tiền.
+
+`Common.confirm({ id })` gắn `data-k` lên hộp hỏi để test phân biệt được hộp nào.
+
+**Test mới**: S38 (ba tem danh hiệu, cộng lại từ từng lần trả thuê), sáu test trong `saigon-ui.spec.js`.
+
+### 24/12, 02:20: kiểu xây Sài Gòn, năm cấp nhà, phiếu Khám Chí Hòa, cổng Lễ Hội
+Đã làm bốn kế hoạch: `SAIGON-BUILDING-LEVELS-AND-RULES-PLAN` (**chủ dự án chọn phương án C**), `SAIGON-BEHAVIOR-AND-HOUSES-3D-PLAN`, `SAIGON-JAIL-AND-BUTTONS-UX-PLAN`, `SAIGON-FESTIVAL-TILE-PLAN`. Luật đầy đủ: `docs/rules/saigon.md` mục "Hai kiểu xây nhà".
+
+**Chủ dự án dặn thêm**: xây một nhà cũng được, bấm nút xây là chốt luôn. Vì vậy bảng xây đóng ngay sau một lần bấm, ở cả hai kiểu.
+
+**Khác kế hoạch**
+- *Phương án C, "tối đa 1 nấc mỗi lần dừng"*: đổi thành lên bao nhiêu nấc cũng được. Một nấc thì gần một phần ba số ván chưa xong ở vòng 300.
+- *Thêm một luật nhà*: Tới Cùng với kiểu Sài Gòn thì từ vòng 61 qua Bến Thành không nhận tiền. Không có luật này thì 2–3% số ván không bao giờ hết.
+- *Nhà cấp 4 cao hơn*: thêm lầu thật thay vì kéo giãn theo chiều cao, để cửa sổ không bị méo. Một chất liệu lo cả số lầu và màu mái (`homeM` trong `board3d.js`), không tốn thêm lượt vẽ.
+- *Dây điện, dây đèn*: tốn một lượt vẽ. Bù lại, thuyền gộp một lượt, xe và kim đồng hồ gộp một lượt (`medley`). Bàn trống còn 41 lượt, đầy nhà 44.
+- *Phiếu khám*: bỏ dòng trạng thái dài, mỗi nút chỉ một dòng hậu quả. Bấm Thu gọn thì thanh dưới hiện nút Khám Chí Hòa; tới lượt sau phiếu tự mở lại.
+- *Lễ Hội*: mề đay ×2 vẽ chung với dây đèn nên không tốn thêm lượt vẽ. Bỏ cánh mai rơi mỗi 2,8 giây: lớp hiệu ứng phủ cả màn hình sẽ phải vẽ lại suốt lúc bàn đứng yên. Tám đốm sáng quanh cổng (bàn 3D) làm thay việc đó.
+- *Bàn phẳng*: dây đèn lồng nằm dọc mép trong, huy hiệu ×2 ở góc ngoài, để không che tên và giá.
+
+**Lỗi tìm thêm và đã sửa**
+- Lá Cơ Hội, Xổ Số: nút "Được rồi" hiện khi lá còn đang lật, bấm lúc đó không ăn. Giờ lật xong nút mới hiện.
+- Ngồi một chỗ từ lượt trước mà đầu lượt sau vẫn xây được (B2): máy cũng đang dùng khe này để vượt giới hạn ba vòng đầu.
+- Kiểu Sài Gòn: một ô có nhà thì bảng Giao dịch khoá luôn cả bộ màu, dù luật cho đổi các ô còn trống. Bảng giờ hỏi `SG.unit` như luật; test popup soát chỗ này ở mọi ván.
+- Cổng Lễ Hội đẩy bàn 3D lên 106.090 tam giác, quá trần 105.000. Bỏ các tấm lá mọc lọt vào giữa tán cây (không góc nào thấy): còn 99.919.
+
+**Test mới**: S36 (155.520 thế xây nhà), S37 (19.440 cảnh ra khám, đổi giấy, phá sản khi còn giấy), quét 192 tổ hợp công tắc. Trên trình duyệt (`saigon-ui.spec.js`): bấm là xây, kiểu xây ở màn bắt đầu, phiếu khám, phiếu bắt buộc không lướt qua được, giấy bảo lãnh bay về thẻ, ô Lễ Hội.
+
+### 24/12, 01:50: làm xong sáu kế hoạch và báo cáo QA
+Đã làm: `SAIGON-ANIMATION-PLAN`, `SAIGON-CORNERS-3D-PLAN`, `SAIGON-RESCUE-ADVISOR-PLAN`, `SAIGON-FORMS-AND-DECKS-PLAN`, `SAIGON-MACBOOK-POINTER-FIX-PLAN`, 5 mục của `QA-10000-REPORT`, công thức tiền thuê và hai lỗi hiển thị Lễ Hội, xáo bài bằng `crypto`.
+
+**Lỗi tìm thêm và đã sửa**
+- Đang được hỏi (mua, thế chấp…) mà mở hộp khác rồi đóng thì câu hỏi biến mất, ván đứng luôn. Test P3 mở chồng và đóng mọi kiểu ở hơn 200 tình huống.
+- Thư Tình 4 người ở 1366 × 768: hết vòng, nút "Vòng tiếp theo" nằm dưới mép màn hình.
+- Kéo bản đồ Tàu Xuyên Âu cũng dính chuột như SaiGonMonopoly.
+- Lá Cơ Hội đưa quân về đúng ô cũ trong cùng một vòng thì không được mời xây lại.
+
+**Khác kế hoạch**
+- *Bốn góc 3D*: cọ thành khối thứ năm; bốn khối và cọ gộp vào một lưới có xương, hai nắp chồng thẻ cũng gộp một lưới. Tách rời thì vượt trần 45 lượt vẽ của test D7.
+- *Cố vấn trả nợ*: chỉ dùng một thang "mất bao nhiêu tiền thuê" và quy hoạch động, bỏ điểm thưởng "chặn đối thủ". So với thử hết mọi cách ở 130.000 thế: không lần nào kém hơn.
+- *Máy nghĩ chậm*: chép ván bằng JSON không phải chỗ tốn nhất. Phố Geisha lâu nhất từ 348 còn 107 ms, Thư Tình từ 81 còn 42 ms.
+- *Bảng xây nhà*: bấm thẳng vào thẻ lô là xây; nút lớn xây ô ít nhà nhất, bằng nhau thì ưu tiên ô đang đứng. Tự mời chỉ khi quân dừng trên đất của mình; lúc khác thì có nút ở thanh dưới.
+- *Bảng ô đất*: Sổ Đỏ bên trái, nút bên phải. Xếp dọc thì tràn màn hình laptop.
+- *Chồng thẻ*: chữ vẽ bằng mã theo ngôn ngữ, tranh không có chữ.
+
+**Test mới**: S28 đến S35 (`tests/saigon-table.test.js`, `saigon-popup.test.js`), P1 đến P3, D11, `chaos.spec.js`. S35 so số tiền ghi trên Sổ Đỏ, bảng Nhà đất và nhật ký với số tiền bị trừ thật.
+
 ### 23/12, 16:55: tiền trong SaiGonMonopoly
 - **Đúng**: 40 ô, 16 lá Cơ Hội, 14 lá Xổ Số, vốn, lương, thuế, phạt, thế chấp, chuộc, bán nhà; số ghi trên Sổ Đỏ, thẻ và hướng dẫn ở cả hai thứ tiếng.
-- **Cần sửa**: ba việc ở mục 3.1. Đã thêm `tests/saigon-money.test.js`, thử cài 10 lỗi tiền vào bản sao thì bắt được cả 10.
+- Hai lá Xổ Số và bảy mệnh giá tiền giấy: Gemini đã sửa. Đã thêm `tests/saigon-money.test.js`, thử cài 10 lỗi tiền vào bản sao thì bắt được cả 10.
 - Phần Gemini ghi lúc 16:34 và 16:47 (trang chủ, Gia Định 19xx): test giao diện trang chủ 2/2, SaiGonMonopoly 33/33. **Chưa đọc code và chưa soi hình hai phần này.**
 
 ### 23/12, 16:15: trang chủ mới

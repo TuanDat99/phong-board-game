@@ -7,8 +7,8 @@ const path = require('path');
 
 const ART = path.join(__dirname, '..', 'assets', 'art');
 const OUT = path.join(ART, 'sg-local.js');
-const NAMES = ['board-sepia', 'board-wood', 'desk-wood', 'city-19xx'];
-for (let k = 0; k < 24; k++) NAMES.push('card' + k);
+const NAMES = ['board-sepia', 'board-wood', 'desk-wood', 'city-19xx', 'deck-c', 'deck-x'];
+for (let k = 0; k < 30; k++) NAMES.push('card' + k);
 for (let k = 0; k < 4; k++) NAMES.push('corner' + k);
 for (let k = 0; k < 6; k++) NAMES.push('char' + k, 'crest' + k);
 

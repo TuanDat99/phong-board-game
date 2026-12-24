@@ -299,7 +299,7 @@ test('Sài Gòn S19: người chơi câu giờ, giữ nhà, từ chối mọi gi
   let offers = 0;
   let trades = 0;
   for (let seed = 1; seed <= 20; seed++) {
-    const G = bare({ seed, levels: ['medium', 'hard', 'hard', 'medium'] });
+    const G = bare({ seed, spot: seed % 2 > 0, levels: ['medium', 'hard', 'hard', 'medium'] });
     own(G, 0, TRI);
     TRI.forEach((i) => {
       G.h[i] = 4;

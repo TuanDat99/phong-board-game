@@ -510,3 +510,8 @@ html[lang="en"] .lc.peek::before{content:"👁 You know this"}
   #meRow .disc{grid-column:1;grid-row:2;justify-self:start;align-self:start;width:100%;padding:4px 0 0 6px;overflow:visible}
   #meRow .dc{margin-left:0;flex:0 1 24px;min-width:0}#meRow .dc:last-child{flex:none}
 }
+/* hết vòng 4 người: bốn lá nằm một hàng, nút Vòng tiếp theo luôn thấy được trên màn laptop, khỏi phải cuộn */
+@media (min-width:700px) and (min-aspect-ratio:1/1){
+  .ov-cards:has(figure:nth-child(4)){gap:14px}
+  .ov-cards:has(figure:nth-child(4)) .lc{--cw:min(122px,20vh)}
+}

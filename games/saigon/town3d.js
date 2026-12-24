@@ -497,6 +497,12 @@
         y = (n >> 4) * 256;
       return [(x + 2) / AW, 1 - (y + 254) / AH, (x + 126) / AW, 1 - (y + 2) / AH];
     },
+    // một khúc của ô mặt tiền, tính từ trên xuống theo điểm ảnh 0–256
+    uvPart = function (name, top, low) {
+      const q = uvCell(name),
+        y = (CELL[name] >> 4) * 256;
+      return [q[0], 1 - (y + low - 2) / AH, q[2], 1 - (y + top + 2) / AH];
+    },
     uvWide = function (name) {
       const w = WIDE[name];
       return [(w[0] + 2) / AW, 1 - 766 / AH, (w[0] + w[1] - 2) / AW, 1 - 514 / AH];
@@ -528,6 +534,7 @@
       kit.n.push(0, 1, 0);
       kit.u.push(q[1], q[2]);
       kit.c.push(COL.r * q[3], COL.g * q[3], COL.b * q[3]);
+      if (kit.t) kit.t.push(kit.tag[0], kit.tag[1], kit.tag[2]);
     });
     return this;
   };
@@ -594,6 +601,13 @@
     });
   };
   Kit.prototype.roof = function (kind, w0, h, d0, y, col, tx) {
+    const tag = this.tag;
+    if (this.t) this.tag = [tag[0], tag[1], 1]; // mái: nhuộm theo màu chủ đất
+    this.roof0(kind, w0, h, d0, y, col, tx);
+    this.tag = tag;
+    return this;
+  };
+  Kit.prototype.roof0 = function (kind, w0, h, d0, y, col, tx) {
     const w = w0 / 2,
       d = d0 / 2,
       t = uvWide(tx),
@@ -649,6 +663,9 @@
   const TILE = '#bd6c48',
     RUST = '#a95a40',
     CLAY = '#c9804f',
+    ROOF = '#ebe4d8', // mái nhà của người chơi: trắng ngà, màu chủ nhân vào sau
+    // nhà phố của người chơi: cao tầng trệt, cao một lầu, nhiều nhất mấy lầu, từ trần lầu trên cùng tới nóc
+    TIER = { ground: 0.12, floor: 0.108, most: 3, cap: 0.112 },
     BLD = {
       // bưu điện: hai cánh mái ngói, giữa là vòm kính
       post: function (k) {
@@ -1118,33 +1135,52 @@
             }
           });
       },
-      // nhà phố của người chơi: rộng 0,2 để bốn căn đứng sát nhau thành một dãy
+      /* nhà phố của người chơi: rộng 0,2 để bốn căn đứng sát nhau thành một dãy. Dựng sẵn tầng trệt và ba lầu; mỗi căn trên bàn tự nói mình có
+         mấy lầu (thuộc tính tall), shader hạ mái xuống và giấu các lầu thừa. Nhờ vậy nhà cao thấp khác nhau mà cửa sổ không méo, vẫn một lượt vẽ.
+         Nhãn từng đỉnh: [1 tường lầu · 2 đồ gắn trên đỉnh, đi theo mái; chỉ hiện khi có từ mấy lầu; 1 là mái] */
       house: function (k) {
-        k.box('#cfc3a8', 0.21, 0.016, 0.27, 0, 0, 0.012).block({
-          y: 0.014,
-          w: 0.188,
-          d: 0.19,
-          h: 0.215,
-          f: 'house',
-          n: 1,
-          s: 'houseSide',
-          m: 1,
-          roof: 'gable',
-          rh: 0.1,
-          over: 0.035,
-          rc: '#3f9c97',
-          rt: 'tin',
-          trim: '#fffaf0'
-        });
+        const G = TIER.ground,
+          F = TIER.floor,
+          top = G + F * TIER.most,
+          w = 0.094,
+          d = 0.095,
+          IRON = '#31574c';
+        k.t = [];
+        k.tag = [0, 0, 0];
+        k.box('#cfc3a8', 0.21, 0.016, 0.27, 0, 0, 0.012);
+        const ring = function (y0, y1, from, low, sh) {
+          [
+            [-w, d, w, d, 'house'],
+            [w, d, w, -d, 'houseSide'],
+            [w, -d, -w, -d, 'house'],
+            [-w, -d, -w, d, 'houseSide']
+          ].forEach(function (e) {
+            const at = uvPart(e[4], from, low);
+            k.quad([e[0], y0, e[1]], [e[2], y0, e[3]], [e[2], y1, e[3]], [e[0], y1, e[1]], at, '#ffffff', sh);
+          });
+        };
+        ring(0.014, G, 130, 256, [0.7, 0.93]);
+        k.tag = [1, 0, 0];
+        for (let n = 0; n < TIER.most; n++) ring(G + n * F, G + (n + 1) * F, 0, 130, [0.93, 1]);
+        k.tag = [2, 0, 0];
+        k.box('#fffaf0', 0.228, 0.026, 0.23, 0, top - 0.012, 0);
+        k.roof('gable', 0.223, 0.1, 0.225, top + 0.012, ROOF, 'tin');
+        k.tag = [0, 0, 0];
         k.awning('red', 0.186, 0, 0.118, 0.096, 0.062);
-        // ban công nhô ra, lan can sắt
-        k.box('#e9dcb8', 0.17, 0.01, 0.045, 0, 0.128, 0.115).box('#31574c', 0.17, 0.006, 0.006, 0, 0.165, 0.136);
-        for (let i = 0; i < 6; i++) k.box('#31574c', 0.005, 0.03, 0.005, -0.08 + i * 0.032, 0.138, 0.136);
+        // ban công nhô ra, lan can sắt; mỗi lầu một cái
+        for (let n = 0; n < TIER.most; n++) {
+          const y = G + 0.008 + n * F;
+          k.tag = [0, n + 1, 0];
+          k.box('#e9dcb8', 0.17, 0.01, 0.045, 0, y, 0.115).box(IRON, 0.17, 0.006, 0.006, 0, y + 0.037, 0.136);
+          for (let i = 0; i < 6; i++) k.pan(IRON, 0.006, 0.03, -0.08 + i * 0.032, y + 0.01, 0.138);
+        }
       },
       // biệt thự Pháp cổ: hành lang cột có chiều sâu, lan can con tiện, bậc tam cấp, hai chậu kiểng, cửa sổ sáng đèn
       villa: function (k) {
         const W = '#fffaf0',
           at = 0.135;
+        k.t = [];
+        k.tag = [0, 0, 0];
         k.box('#cfc3a8', 0.68, 0.028, 0.36, 0, 0, 0.01);
         for (let i = 0; i < 3; i++) k.box('#e6dcc4', 0.2 - i * 0.02, 0.01 + i * 0.009, 0.035, 0, 0, 0.225 - i * 0.022);
         k.block({
@@ -1160,7 +1196,7 @@
           roof: 'hip',
           rh: 0.15,
           over: 0.07,
-          rc: '#c4633f',
+          rc: ROOF,
           trim: W
         });
         k.box(W, 0.6, 0.014, 0.1, 0, 0.158, 0.115);
@@ -1184,7 +1220,7 @@
           roof: 'cross',
           rh: 0.06,
           over: 0.035,
-          rc: '#c4633f',
+          rc: ROOF,
           trim: W
         });
         [-0.19, 0.19].forEach(function (x) {
@@ -1294,14 +1330,22 @@
       n = new H.Vector3(),
       s = new H.Vector3(),
       t = new H.Vector3();
-    k.cyl('#7a5a38', 0.012, 0.024, 0.13, 0, 0, 0, 5);
-    [
+    // thân hở nắp, vì đầu trên nằm trong tán
+    k.add(new H.CylinderGeometry(0.012, 0.024, 0.13, 5, 1, true), '#7a5a38', 0, 0.065, 0);
+    const tufts = [
       [0, 0.205, 0, 0.078],
       [0.055, 0.165, 0.03, 0.058],
       [-0.05, 0.17, -0.03, 0.06],
       [0.005, 0.16, -0.062, 0.05],
       [-0.025, 0.155, 0.062, 0.052]
-    ].forEach(function (b, m) {
+    ];
+    // lá mọc lọt vào lõi cụm bên cạnh thì không ai thấy: gần hai trăm cây nên mỗi tấm thừa đều tốn
+    const buried = function (c, own) {
+      return tufts.some(function (o) {
+        return o !== own && Math.hypot(c[0] - o[0], c[1] - o[1], c[2] - o[2]) < o[3] * 0.72;
+      });
+    };
+    tufts.forEach(function (b, m) {
       k.add(new H.IcosahedronGeometry(b[3] * 0.93, 0), '#3d5c26', b[0], b[1], b[2]);
       for (let i = 0; i < (m ? 12 : 21); i++) {
         // hướng đều trên nửa cầu trên, hơi chúi xuống mép
@@ -1321,6 +1365,7 @@
         green.setHSL(0.262 - h * 0.045 + r() * 0.02, 0.42 + r() * 0.08, 0.2 + h * 0.15 + r() * 0.05);
         // pháp tuyến hướng ra khỏi giữa tán: cả tán sáng tối như một khối tròn mềm
         const N = new H.Vector3(c[0], c[1] - TOP + 0.09, c[2]).normalize();
+        if (buried(c, b)) continue;
         [
           [-1, -1],
           [1, -1],
@@ -1962,7 +2007,172 @@
     return { trees: trees, lamps: lamps, dark: dark };
   }
 
+  /* ---------- ô Lễ Hội: cổng chào, dây đèn lồng, mề đay ×2, hào quang (docs/SAIGON-FESTIVAL-TILE-PLAN.md) ---------- */
+  const WHITE = [0.985, 0.025, 0.985, 0.025]; // chỗ trắng trong tranh: khối chỉ tô màu trơn
+  // lá cờ đuôi nheo, nhìn được cả hai mặt
+  const pennant = function (k, a, b, c, col) {
+    k.quad(a, b, c, c, WHITE, col, [1, 1]).quad(b, a, c, c, WHITE, col, [0.86, 0.86]);
+  };
+  function gate(k) {
+    const RED = '#a92822',
+      GOLD = '#f2c651',
+      BRASS = '#d8a642',
+      arch = function (x) {
+        return 0.6 - 0.1 * (x / 0.42) * (x / 0.42);
+      };
+    [-1, 1].forEach(function (s) {
+      const x = s * 0.45;
+      k.box('#8b6a3a', 0.11, 0.05, 0.11, x)
+        .box('#7a2f1c', 0.07, 0.5, 0.07, x, 0.05, 0)
+        .box(GOLD, 0.078, 0.014, 0.078, x, 0.16, 0)
+        .box(BRASS, 0.1, 0.03, 0.1, x, 0.55, 0)
+        .cyl(BRASS, 0.004, 0.006, 0.25, x, 0.58, 0, 4);
+      pennant(k, [x, 0.75, 0], [x, 0.82, 0], [x + 0.15, 0.775, 0.02], '#d8341f');
+      pennant(k, [x, 0.67, 0], [x, 0.74, 0], [x + 0.13, 0.695, -0.02], s < 0 ? '#f2b632' : '#1e6f73');
+      // chậu mai vàng dưới chân trụ
+      const px = s * 0.34,
+        pz = 0.075;
+      k.cyl('#7b4a2c', 0.034, 0.024, 0.07, px, 0, pz, 7);
+      [
+        [-0.35, 0.2],
+        [0.3, -0.15]
+      ].forEach(function (r) {
+        k.cyl('#5b3a1c', 0.004, 0.007, 0.17, px - r[1] * 0.09, 0.06, pz + r[0] * 0.09, 4, r[0], r[1]);
+      });
+      for (let i = 0; i < 8; i++) {
+        const a = i * 2.4,
+          d = 0.02 + (i % 4) * 0.014;
+        k.add(
+          new H.OctahedronGeometry(0.02 + (i % 3) * 0.004),
+          i % 3 ? '#ffd13b' : '#f5a623',
+          px + Math.cos(a) * d * 1.3,
+          0.13 + i * 0.016,
+          pz + Math.sin(a) * d * 1.3
+        );
+      }
+    });
+    // vòm cong năm đốt: thân đỏ, hai viền vàng
+    for (let i = 0; i < 5; i++) {
+      const x0 = -0.42 + i * 0.168,
+        x1 = x0 + 0.168,
+        dx = x1 - x0,
+        dy = arch(x1) - arch(x0),
+        l = Math.hypot(dx, dy) + 0.012,
+        r = Math.atan2(dy, dx),
+        x = (x0 + x1) / 2,
+        y = (arch(x0) + arch(x1)) / 2;
+      k.box(RED, l, 0.09, 0.05, x, y - 0.045, 0, 0, 0, r);
+      [-0.047, 0.047].forEach(function (o) {
+        k.box(GOLD, l, 0.016, 0.062, x - Math.sin(r) * o, y + Math.cos(r) * o - 0.008, 0, 0, 0, r);
+      });
+    }
+    k.cyl(BRASS, 0.056, 0.056, 0.075, 0, 0.6225, 0, 12, PI / 2).cyl(RED, 0.036, 0.036, 0.085, 0, 0.6175, 0, 10, PI / 2);
+  }
+  // treo dưới vòm, gốc toạ độ ở điểm treo để cả dây đung đưa: sáu đèn lồng, năm cờ tam giác, mề đay ×2 hai mặt
+  function garland(k) {
+    [-0.37, -0.27, -0.17, 0.17, 0.27, 0.37].forEach(function (x, i) {
+      const y = -0.13 + x * x * 0.35,
+        b = new H.SphereGeometry(0.044, 8, 5);
+      b.scale(1, 0.86, 1);
+      k.add(b, i % 2 ? '#ffb52e' : '#ea3a22', x, y, 0)
+        .box('#f2c651', 0.03, 0.01, 0.03, x, y + 0.034, 0)
+        .cyl('#d8341f', 0.012, 0.005, 0.045, x, y - 0.082, 0, 4);
+    });
+    for (let i = 0; i < 5; i++) {
+      const x = -0.32 + i * 0.16,
+        y = -0.045;
+      pennant(
+        k,
+        [x + 0.034, y, 0.03],
+        [x - 0.034, y, 0.03],
+        [x, y - 0.06, 0.034],
+        ['#d8341f', '#f2c651', '#1e6f73'][i % 3]
+      );
+    }
+    const R = 0.15,
+      Y = -0.215,
+      art = [0, 0.102, 0.898, 1];
+    [1, -1].forEach(function (s) {
+      k.quad(
+        [-R * s, Y - R, 0.006 * s],
+        [R * s, Y - R, 0.006 * s],
+        [R * s, Y + R, 0.006 * s],
+        [-R * s, Y + R, 0.006 * s],
+        art,
+        '#ffffff',
+        [1, 1]
+      );
+    });
+  }
+  const medal = function () {
+    const c = document.createElement('canvas'),
+      k = c.getContext('2d');
+    c.width = c.height = 256;
+    const disc = function (r, col) {
+      k.fillStyle = col;
+      k.beginPath();
+      k.arc(115, 115, r, 0, 7);
+      k.fill();
+    };
+    disc(113, '#f2c651');
+    disc(101, '#8f1d18');
+    disc(95, '#f2c651');
+    disc(90, '#a92822');
+    k.fillStyle = '#fff0c4';
+    k.font = '900 108px "Be Vietnam Pro", Rokkitt, sans-serif';
+    k.textAlign = 'center';
+    k.textBaseline = 'middle';
+    k.fillText('×2', 113, 122);
+    k.fillStyle = '#fff';
+    k.fillRect(236, 236, 20, 20);
+    return c;
+  };
+  // khung sáng ôm khít ô đất 1 × 1,5, loang nhẹ ra ngoài; giữa ô để trống cho dễ đọc tên phố
+  const aura = function () {
+    const c = document.createElement('canvas'),
+      k = c.getContext('2d'),
+      u = 200; // điểm ảnh cho một ô bề ngang
+    c.width = 1.24 * u;
+    c.height = 1.74 * u;
+    const box = function (o) {
+      k.strokeRect(0.12 * u + o, 0.12 * u + o, u - 2 * o, 1.5 * u - 2 * o);
+    };
+    [
+      [34, 'rgba(226,66,24,.13)', 0],
+      [24, 'rgba(240,96,30,.2)', 0],
+      [15, 'rgba(255,150,40,.36)', 1],
+      [8, 'rgba(255,196,66,.85)', 2],
+      [3, '#fff3c0', 2]
+    ].forEach(function (s) {
+      k.lineWidth = s[0];
+      k.strokeStyle = s[1];
+      k.lineJoin = 'round';
+      box(s[2]);
+    });
+    // bốn góc nẹp đồng
+    k.strokeStyle = '#ffdf7e';
+    k.lineWidth = 5;
+    [0, 1].forEach(function (i) {
+      [0, 1].forEach(function (j) {
+        const x = (0.12 + i) * u,
+          y = (0.12 + j * 1.5) * u,
+          a = i ? -1 : 1,
+          b = j ? -1 : 1;
+        k.beginPath();
+        k.moveTo(x + a * 14, y + b * 44);
+        k.lineTo(x + a * 14, y + b * 14);
+        k.lineTo(x + a * 44, y + b * 14);
+        k.stroke();
+      });
+    });
+    return c;
+  };
+
   MD.TOWN = {
+    gate: gate,
+    garland: garland,
+    medal: medal,
+    aura: aura,
     atlas: atlas,
     print: print,
     noise: noise,
@@ -1976,6 +2186,7 @@
     LOOP: LOOP,
     build: build,
     BLD: BLD,
+    TIER: TIER,
     STREAM: STREAM,
     PLAZA: PLAZA,
     CLOCK: { x: 5.28, y: 0.66 * (1 - 66 / 256) * 0.9, z: 4.98 + 0.32 * 0.9, w: 0.144, d: 0.135 },

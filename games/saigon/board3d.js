@@ -60,6 +60,7 @@
     C2 = new H.Color(),
     UP = new H.Vector3(0, 1, 0),
     FWD = new H.Vector3(0, 0, 1),
+    SIDE = new H.Vector3(1, 0, 0),
     qC = new H.Quaternion();
 
   /* ---------- dựng bàn ---------- */
@@ -293,29 +294,6 @@
       return m.material;
     });
 
-    // bốn góc bàn: chợ Bến Thành (nhích nhẹ vào trong để quân cờ ở ô ĐI không cấn mái hiên), khám Chí Hoà, Thảo Cầm Viên, bốt cảnh sát
-    (function () {
-      const k = fixed;
-      k.ao = true;
-      k.at(wx(11.34), wx(10.88), 0, 0.88);
-      TOWN.BLD.benthanh(k);
-      k.at(wx(0.975), wx(11.025), 0, 1.02);
-      TOWN.BLD.jail(k);
-      k.at(wx(0.76), wx(0.52), 0.2, 1.12);
-      TOWN.BLD.zoo(k);
-      k.at(wx(11.25), wx(0.55), 0, 1.4);
-      BLD.booth(k);
-      [
-        [1.24, 0.2, 0.72],
-        [1.36, 0.52, 0.6],
-        [0.98, 0.16, 0.86]
-      ].forEach(function (p) {
-        k.at(wx(p[0]), wx(p[1]), p[0] * 5, 1.15);
-        TOWN.BLD.palm(k, p[2]);
-      });
-      k.ao = false;
-      k.m = null;
-    })();
     const inst = function (geo, mat, n) {
       const m = new H.InstancedMesh(keep(geo), mat, n);
       m.count = 0;
@@ -385,7 +363,6 @@
       a.m = null;
     })();
     // hai chồng bài trắng dày bo góc, mặt trên in tên; ống lắc bằng da
-    const decks = {};
     const slab = function (w, h, r, d) {
       const s = new H.Shape(),
         a = w / 2,
@@ -414,14 +391,30 @@
           i * 0.038,
           (((i * 3) % 5) - 2) * 0.003
         );
-      const G2 = new H.Group(),
-        lid = keep(new H.MeshLambertMaterial({ map: tex(A.deckTop(d), 8), alphaTest: 0.5 }));
-      add(plane(1.5, 1.06), lid, 0, 0.345, 0, G2).receiveShadow = true;
-      G2.position.set(at[0], 0, at[1]);
-      G2.rotation.y = at[2];
-      scene.add(G2);
-      decks[d] = G2;
     });
+    // mặt trên của hai chồng bài: chung một tấm ảnh và một khối để chỉ tốn một lượt vẽ
+    (function () {
+      const two = document.createElement('canvas'),
+        names = Object.keys(TOWN.DECK),
+        at3 = { position: [], normal: [], uv: [] };
+      two.width = 1200;
+      two.height = 424;
+      names.forEach(function (d, k) {
+        const at = TOWN.DECK[d],
+          q = plane(1.5, 1.06).toNonIndexed();
+        two.getContext('2d').drawImage(A.deckTop(d, im.deck && im.deck[d]), k * 600, 0);
+        q.rotateY(at[2]).translate(at[0], 0.345, at[1]);
+        for (const n in at3)
+          at3[n] = at3[n].concat(
+            Array.from(q.attributes[n].array, function (x, j) {
+              return n === 'uv' && j % 2 === 0 ? (x + k) / 2 : x;
+            })
+          );
+      });
+      const q = new H.BufferGeometry();
+      for (const n in at3) q.setAttribute(n, new H.Float32BufferAttribute(at3[n], n === 'uv' ? 2 : 3));
+      add(q, keep(new H.MeshLambertMaterial({ map: tex(two, 8), alphaTest: 0.5 }))).receiveShadow = true;
+    })();
     const ck = new Kit();
     BLD.cup(ck);
     const cup = add(ck.geo(), tokM),
@@ -449,6 +442,82 @@
       ),
       still = add(fixed.geo(), townM);
     still.castShadow = still.receiveShadow = true;
+    /* công trình ở bốn ô góc và ba cây dừa bên cổng Thảo Cầm Viên: mỗi cái một khớp, gốc ở chân, để nhấc lên, nảy, đung đưa mà chân vẫn dính
+       mặt bàn. Tất cả nằm trong một khối có xương (SkinnedMesh) nên chỉ tốn một lượt vẽ */
+    const corners = {},
+      palms = new H.Bone();
+    (function () {
+      const k = new Kit(true),
+        joint = [],
+        of = []; // đỉnh thứ mấy thì theo khớp nào
+      const part = function (bone, build) {
+        build();
+        joint.push(bone);
+        while (of.length < k.p.length / 3) of.push(joint.length - 1);
+      };
+      k.ao = true;
+      [
+        [0, 11.34, 10.88, 0, 0.88, TOWN.BLD.benthanh], // chợ Bến Thành nhích vào trong để quân cờ ở ô ĐI không cấn mái hiên
+        [10, 0.975, 11.025, 0, 1.02, TOWN.BLD.jail],
+        [20, 0.76, 0.52, 0.2, 1.12, TOWN.BLD.zoo],
+        [30, 11.25, 0.55, 0, 1.4, BLD.booth]
+      ].forEach(function (e) {
+        const q = new H.Bone();
+        part(q, function () {
+          k.at(0, 0, e[3], e[4]);
+          e[5](k);
+        });
+        q.position.set(wx(e[1]), 0, wx(e[2]));
+        scene.add(q);
+        // up: nhấc lên bao nhiêu (0–1); y, w, t, r: độ cao, bề ngang, bề cao, độ nghiêng của động tác đang diễn
+        corners[e[0]] = { g: q, up: 0, y: 0, w: 1, t: 1, r: 0, run: false, idUp: 0, idAct: 0 };
+      });
+      part(palms, function () {
+        [
+          [1.24, 0.2, 0.72],
+          [1.36, 0.52, 0.6],
+          [0.98, 0.16, 0.86]
+        ].forEach(function (p) {
+          k.at(p[0] - 0.76, p[1] - 0.52, p[0] * 5, 1.15);
+          TOWN.BLD.palm(k, p[2]);
+        });
+      });
+      corners[20].g.add(palms);
+      const q = k.geo(),
+        id = new Uint16Array(of.length * 4),
+        w = new Float32Array(of.length * 4);
+      of.forEach(function (j, v) {
+        id[v * 4] = j;
+        w[v * 4] = 1;
+      });
+      q.setAttribute('skinIndex', new H.BufferAttribute(id, 4));
+      q.setAttribute('skinWeight', new H.BufferAttribute(w, 4));
+      const m = new H.SkinnedMesh(keep(q), keep(townM.clone()));
+      m.bind(
+        keep(
+          new H.Skeleton(
+            joint,
+            joint.map(function () {
+              return new H.Matrix4();
+            })
+          )
+        ),
+        new H.Matrix4()
+      );
+      m.frustumCulled = false;
+      m.castShadow = m.receiveShadow = true;
+      scene.add(m);
+    })();
+    // đèn còi trên nóc bốt cảnh sát, chỉ hiện lúc đang chớp
+    const lamp = add(
+      new H.SphereGeometry(0.052, 10, 8),
+      keep(new H.MeshBasicMaterial({ color: '#ff3b2f', toneMapped: false })),
+      0,
+      0.79,
+      0,
+      corners[30].g
+    );
+    lamp.visible = false;
     // bóng tiếp xúc mềm dưới chân nhà, gốc cây, ống lắc: rất nhạt, chỉ để chân dính đất
     const UNDER = 0.18,
       FOOT = 0.22; // dưới quân cờ và xúc xắc, tan nhanh khi bay lên
@@ -500,17 +569,44 @@
           t: s[1] + (s[2] - s[1]) * ((i * 0.37 + 0.4) % 1)
         };
       }),
-      ferry = (function () {
-        const k = new Kit();
-        BLD.boat(k, true);
-        return add(k.geo(), flatM);
-      })(),
-      punts = (function () {
-        const k = new Kit();
-        BLD.boat(k, false);
-        return inst(k.geo(), flatM, SAIL.length - 1);
-      })();
-    punts.count = SAIL.length - 1;
+      /* mấy hình nhỏ khác nhau nằm chung một khối, mỗi bản chỉ hiện hình của nó (pick): cả đám tốn một lượt vẽ.
+         draws: cách vẽ từng hình; kind: hình của từng bản */
+      medley = function (draws, kind) {
+        const k = new Kit(),
+          m = keep(flatM.clone()),
+          d = keep(new H.MeshDepthMaterial({ depthPacking: H.RGBADepthPacking }));
+        k.t = [];
+        draws.forEach(function (draw, i) {
+          k.m = null;
+          k.tag = [i, 0, 0];
+          draw(k);
+        });
+        m.onBeforeCompile = d.onBeforeCompile = function (s) {
+          s.vertexShader = s.vertexShader
+            .replace('#include <common>', '#include <common>\nattribute vec3 st;\nattribute float pick;')
+            .replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\nif (abs(st.x - pick) > 0.5) transformed = vec3(0.0);'
+            );
+        };
+        const q = k.geo();
+        q.setAttribute('pick', new H.InstancedBufferAttribute(new Float32Array(kind), 1));
+        const all = inst(q, m, kind.length);
+        all.count = kind.length;
+        all.customDepthMaterial = d;
+        return all;
+      },
+      // thuyền buồm đi đầu, sau là các ghe nhỏ
+      boats = medley(
+        [true, false].map(function (sails) {
+          return function (k) {
+            BLD.boat(k, sails);
+          };
+        }),
+        SAIL.map(function (b, i) {
+          return i ? 1 : 0;
+        })
+      );
     const wake = inst(
       plane(1, 1),
       keep(new H.MeshBasicMaterial({ map: tex(TOWN.wake()), transparent: true, depthWrite: false })),
@@ -539,42 +635,31 @@
           k = i ? 1.2 : 1.38;
         Q4.setFromAxisAngle(UP, ry);
         wake.setMatrixAt(i, M4.compose(V1.set(x, 0.022, z), Q4, V2.set(i ? 0.52 : 1.05, 1, i ? 0.26 : 0.46)));
-        if (i) punts.setMatrixAt(i - 1, M4.compose(V1.set(x, y, z), Q4, V2.set(k, k, k)));
-        else {
-          ferry.position.set(x, y, z);
-          ferry.quaternion.copy(Q4);
-          ferry.rotation.x += Math.sin(now * 0.0022) * 0.055; // thuyền buồm trong bàn nghiêng nhẹ theo sóng nước
-          ferry.scale.setScalar(k);
-        }
+        if (!i) Q4.multiply(qC.setFromAxisAngle(SIDE, Math.sin(now * 0.0022) * 0.055)); // thuyền buồm trong bàn nghiêng nhẹ theo sóng nước
+        boats.setMatrixAt(i, M4.compose(V1.set(x, y, z), Q4, V2.set(k, k, k)));
       });
-      punts.instanceMatrix.needsUpdate = wake.instanceMatrix.needsUpdate = true;
+      boats.instanceMatrix.needsUpdate = wake.instanceMatrix.needsUpdate = true;
     }
 
     // chi tiết biết động: kim đồng hồ chợ Bến Thành, hai chiếc xe nhỏ, bụi nắng
-    const hands = inst(
-        (function () {
-          const k = new Kit();
-          k.box('#2b1d12', 0.012, 0.1, 0.006);
-          return k.geo();
-        })(),
-        flatM,
-        6
-      ),
-      cars = inst(
-        (function () {
-          const k = new Kit();
-          TOWN.BLD.car(k, '#ffffff', false);
-          return k.geo();
-        })(),
-        flatM,
-        2
+    const toys = medley(
+        [
+          function (k) {
+            TOWN.BLD.car(k, '#ffffff', false);
+          },
+          function (k) {
+            k.box('#2b1d12', 0.012, 0.1, 0.006);
+          }
+        ],
+        [0, 0, 1, 1, 1, 1, 1, 1] // hai xe, rồi sáu kim đồng hồ
       ),
       motes = (function () {
-        // 14 hạt bụi nắng chiều Sài Gòn + 6 làn khói ấm mảnh bốc nhẹ từ ly cà phê phin (chung 1 draw call!)
+        // 14 hạt bụi nắng chiều Sài Gòn + 6 làn khói ấm mảnh bốc nhẹ từ ly cà phê phin + 8 đốm sáng quanh ô Lễ Hội (chung 1 draw call!)
         const q = new H.BufferGeometry(),
           p = [];
         for (let i = 0; i < 14; i++) p.push(((i * 5.3) % 11) - 5.5, 0.6 + ((i * 1.7) % 3), ((i * 3.1) % 10) - 5);
         for (let i = 0; i < 6; i++) p.push(MD.CITY.PLACE.cafe[0], 0.35 + i * 0.16, MD.CITY.PLACE.cafe[1]);
+        for (let i = 0; i < 8; i++) p.push(0, -10, 0);
         q.setAttribute('position', new H.Float32BufferAttribute(p, 3));
         const m = new H.Points(
           keep(q),
@@ -594,11 +679,7 @@
         scene.add(m);
         return m;
       })();
-    hands.count = 6;
-    cars.count = 2;
-    ['#d8432f', '#3f8f8a'].forEach(function (c, i) {
-      cars.setColorAt(i, COL.set(c));
-    });
+    for (let i = 0; i < 8; i++) toys.setColorAt(i, COL.set(['#d8432f', '#3f8f8a'][i] || '#ffffff'));
     function street() {
       // mặt đồng hồ ở mặt trước và hai bên tháp chợ (tháp cao 0,66, rộng 0,32 × 0,3, chợ thu 0,9 lần)
       const at = TOWN.CLOCK;
@@ -610,20 +691,19 @@
           Q4.setFromAxisAngle(UP, ry).multiply(qC.setFromAxisAngle(FWD, h[1]));
           const out = (ry ? at.w : at.d) + 0.004 + j * 0.004;
           V1.set(at.x + Math.sin(ry) * out, at.y, at.z + Math.cos(ry) * out);
-          hands.setMatrixAt(f * 2 + j, M4.compose(V1, Q4, V2.set(1.5 - j * 0.1, h[0], 1)));
+          toys.setMatrixAt(2 + f * 2 + j, M4.compose(V1, Q4, V2.set(1.5 - j * 0.1, h[0], 1)));
         });
       });
-      hands.instanceMatrix.needsUpdate = true;
       for (let i = 0; i < 2; i++) {
         const u = (now * 0.000021 + i * 0.47) % 1,
           p = TOWN.LOOP.getPointAt(u),
           d = TOWN.LOOP.getTangentAt(u);
-        cars.setMatrixAt(
+        toys.setMatrixAt(
           i,
           M4.compose(V1.set(p.x, 0.004, p.z), Q4.setFromAxisAngle(UP, Math.atan2(-d.z, d.x)), V2.set(1.1, 1.1, 1.1))
         );
       }
-      cars.instanceMatrix.needsUpdate = true;
+      toys.instanceMatrix.needsUpdate = true;
       const p = motes.geometry.attributes.position,
         cf = MD.CITY.PLACE.cafe;
       for (let i = 0; i < 14; i++) {
@@ -644,6 +724,13 @@
           cf[1] + Math.cos(phase * 5.2 + i) * (0.04 + phase * 0.1)
         );
       }
+      // đốm sáng xoáy lên quanh cổng chào; không có hội thì nằm khuất dưới mặt bàn
+      for (let i = 0; i < 8; i++) {
+        const up = (now * 0.00026 + i / 8) % 1,
+          a = now * 0.0009 + i * 2.4,
+          o = lan.position;
+        p.setXYZ(20 + i, o.x + Math.cos(a) * 0.45, lan.visible ? 0.08 + up * 0.87 : -10, o.z + Math.sin(a) * 0.45);
+      }
       p.needsUpdate = true;
     }
 
@@ -652,9 +739,44 @@
     TOWN.BLD.house(hk);
     const tk = new Kit(true);
     TOWN.BLD.villa(tk);
-    const houses = inst(hk.geo(), townM, 88),
-      hotels = inst(tk.geo(), townM, 22),
-      TINT = ['#ffffff', '#ffe9b4', '#ffd9cc', '#dcefe4']; // bốn căn cùng ô mỗi căn một màu tường
+    /* nhà phố và biệt thự: màu chủ đất chỉ nhuộm phần mái, tường giữ màu vôi (mỗi căn hơi khác nhau). Số lầu của từng căn đọc từ tall,
+       xem nhãn đỉnh ở TOWN.BLD.house; bóng đổ phải hạ mái y như vậy nên có chất liệu bóng riêng */
+    const TIER = TOWN.TIER,
+      STOREY =
+        '#include <begin_vertex>\nif (st.x > 1.5) transformed.y -= (' +
+        TIER.most.toFixed(1) +
+        ' - tall.x) * ' +
+        TIER.floor +
+        ';\nelse if (st.x > 0.5) transformed.y = min(transformed.y, ' +
+        TIER.ground +
+        ' + tall.x * ' +
+        TIER.floor +
+        ');\nif (st.y > tall.x + 0.01) transformed = vec3(0.0, 0.05, 0.0);',
+      storeys = function (vs) {
+        return vs
+          .replace('#include <common>', '#include <common>\nattribute vec3 st;\nattribute vec2 tall;')
+          .replace('#include <begin_vertex>', STOREY);
+      },
+      homeM = keep(townM.clone()),
+      homeD = keep(new H.MeshDepthMaterial({ depthPacking: H.RGBADepthPacking }));
+    homeM.onBeforeCompile = function (s) {
+      s.vertexShader = storeys(s.vertexShader).replace(
+        '#include <color_vertex>',
+        '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvec3 lime = vec3(1.0, 1.0 - 0.05 * mod(tall.y, 3.0), 1.0 - 0.1 * mod(tall.y, 2.0) - 0.07 * mod(tall.y, 3.0));\n' +
+          'vColor.rgb = color.rgb * (st.z > 0.5 ? mix(vec3(0.95, 0.92, 0.86), instanceColor, 0.84) : lime);\n#endif'
+      );
+    };
+    homeD.onBeforeCompile = function (s) {
+      s.vertexShader = storeys(s.vertexShader);
+    };
+    const houseG = hk.geo(),
+      villaG = tk.geo(),
+      tall = new H.InstancedBufferAttribute(new Float32Array(88 * 2), 2);
+    houseG.setAttribute('tall', tall);
+    villaG.setAttribute('tall', new H.InstancedBufferAttribute(new Float32Array(22 * 2), 2));
+    const houses = inst(houseG, homeM, 88),
+      hotels = inst(villaG, homeM, 22);
+    houses.customDepthMaterial = hotels.customDepthMaterial = homeD;
     houses.castShadow = hotels.castShadow = houses.receiveShadow = hotels.receiveShadow = true;
     // hai khung giàn giáo tre dùng lại cho mọi công trình, chỉ hiện trong lúc xây
     const scaf = [false, true].map(function (big) {
@@ -665,6 +787,73 @@
       m.castShadow = true;
       return m;
     });
+    /* dây điện và dây đèn vàng giăng trên nóc dãy nhà. Mỗi nhịp là một bản của cùng một khối nên cả bàn chỉ tốn một lượt vẽ.
+       hang: điểm trên sợi dây võng (x từ −0,5 tới 0,5; y là độ võng); position chỉ là phần lệch quanh điểm đó, nên nhịp dài ngắn gì bóng đèn vẫn tròn */
+    const wires = (function () {
+      const k = new Kit(),
+        hang = [],
+        dip = function (x) {
+          return 4 * x * x - 1; // −1 ở giữa nhịp, 0 ở hai đầu
+        },
+        put = function (n, x, y) {
+          while (hang.length < n * 3) hang.push(x, y, 0);
+        },
+        N = 8,
+        R = 0.0042;
+      k.full = true;
+      // hai sợi dây: mỗi đoạn là hai mặt chéo nhau, đầu và cuối đoạn neo vào hai điểm khác nhau trên dây
+      [
+        ['#231c17', 0.2, 0.016],
+        ['#3a2a1c', 1, 0]
+      ].forEach(function (w) {
+        COL.set(w[0]);
+        for (let i = 0; i < N; i++)
+          [
+            [R, 0],
+            [0, R]
+          ].forEach(function (o) {
+            const a = i / N - 0.5,
+              b = (i + 1) / N - 0.5;
+            [
+              [a, -1],
+              [b, -1],
+              [b, 1],
+              [a, -1],
+              [b, 1],
+              [a, 1]
+            ].forEach(function (q) {
+              k.p.push(0, w[2] + q[1] * o[0], q[1] * o[1]);
+              k.n.push(0, 1, 0);
+              k.c.push(COL.r, COL.g, COL.b);
+              hang.push(q[0], dip(q[0]) * w[1], 0);
+            });
+          });
+      });
+      for (let i = 0; i < 5; i++) {
+        const x = (i - 2) * 0.19;
+        k.cyl('#231c17', 0.003, 0.003, 0.016, 0, -0.018, 0, 3);
+        k.add(new H.OctahedronGeometry(0.022, 0), i % 2 ? '#ff9a3c' : '#ffe07a', 0, -0.036, 0);
+        put(k.p.length / 3, x, dip(x));
+      }
+      // hai cọc gỗ nhỏ ở hai đầu, chân nằm trên nóc nhà
+      [-0.5, 0.5].forEach(function (x) {
+        k.cyl('#5a3a22', 0.006, 0.007, 0.075, 0, -0.055, 0, 5);
+        put(k.p.length / 3, x, 0);
+      });
+      const q = k.geo(),
+        m = keep(new H.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: H.DoubleSide }));
+      q.setAttribute('hang', new H.Float32BufferAttribute(hang, 3));
+      m.onBeforeCompile = function (s) {
+        s.vertexShader = s.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute vec3 hang;')
+          .replace(
+            '#include <begin_vertex>',
+            'float span = length(instanceMatrix[0].xyz);\nfloat fit = clamp(span * 1.6, 0.55, 1.0);\n' +
+              'vec3 transformed = vec3(hang.x + position.x * fit / span, hang.y * clamp(span * 0.12, 0.03, 0.12) + position.y * fit, position.z * fit);'
+          );
+      };
+      return inst(q, m, 48);
+    })();
     const own = inst(
       (function () {
         const k = new Kit();
@@ -675,12 +864,14 @@
       28
     );
     // huy hiệu chủ đất: mỗi ô đất một biển, cả 28 biển vẽ một lần. cell chỉ ô ảnh của nhân vật trong A.badges
+    let worn = A.worn();
     const LOTN = SG.LOTS.length,
+      crests = opt.im.crest && opt.im.crest.length ? opt.im.crest : opt.im.face || [],
       signG = MD.sign(),
       cell = new H.InstancedBufferAttribute(new Float32Array(LOTN * 2), 2),
       signM = keep(
         new H.MeshBasicMaterial({
-          map: tex(A.badges(opt.im.crest && opt.im.crest.length ? opt.im.crest : opt.im.face || []), 8),
+          map: tex(A.badges(crests), 8),
           toneMapped: false,
           side: H.DoubleSide
         })
@@ -842,7 +1033,8 @@
       glows = [0, 1, 2, 3, 4, 5].map(function () {
         return quad('#fff', 0);
       });
-    let gi = 0;
+    let gi = 0,
+      mslot = {}; // ô đang thế chấp → thứ tự tấm bảng của nó trong mort
     // viền màu quanh mọi ô đất của một người (rê chuột lên thẻ nhân vật)
     const zone = inst(
       plane(1, 1),
@@ -860,40 +1052,37 @@
     });
     const bars = add(barsK.geo(), tokM, wx(0.975), 0, wx(11.025));
     bars.visible = false;
-    const lan = new H.Group();
-    (function () {
-      const k = new Kit();
-      [-0.44, 0.44].forEach(function (x) {
-        k.cyl('#8a5a2c', 0.012, 0.014, 0.6, x, 0, 0, 6);
-      });
-      k.cyl('#5b3a1c', 0.004, 0.004, 0.88, 0, 0.12, 0, 4, 0, PI / 2);
-      add(k.geo(), flatM, 0, 0, 0, lan);
-      const l = new Kit();
-      [-0.3, -0.1, 0.1, 0.3].forEach(function (x, i) {
-        const b = new H.SphereGeometry(0.062, 10, 7);
-        b.scale(1, 0.85, 1);
-        l.add(b, i % 2 ? '#f2b632' : '#d8341f', x, -0.075, 0)
-          .cyl('#f2c651', 0.02, 0.02, 0.012, x, -0.028, 0, 8)
-          .cyl('#f2c651', 0.02, 0.02, 0.012, x, -0.135, 0, 8)
-          .cyl('#d8341f', 0.004, 0.012, 0.04, x, -0.175, 0, 5);
-      });
-      B._l = add(l.geo(), keep(new H.MeshBasicMaterial({ vertexColors: true })), 0, 0.56, 0, lan);
-    })();
-    add(
-      plane(1.5, 1.9),
-      keep(
-        new H.MeshBasicMaterial({
-          map: tex(soft('rgba(255,184,58,.62)', 'rgba(255,170,50,0)')),
-          transparent: true,
-          depthWrite: false,
+    let shut = false, // đang có người bị giam
+      barId = 0;
+    /* ô Lễ Hội (docs/SAIGON-FESTIVAL-TILE-PLAN.md): cổng chào, dây đèn lồng kèm mề đay ×2, hào quang ôm khung ô.
+       Ba khối, ba lượt vẽ; mề đay nằm chung hình với dây đèn. sway: đèn đang lắc mạnh tới đâu (vừa khai hội, vừa có người trúng) */
+    let sway = 0;
+    const lan = new H.Group(),
+      garland = (function () {
+        const k = new Kit(true),
+          l = new Kit(true);
+        TOWN.gate(k);
+        TOWN.garland(l);
+        add(k.geo(), flatM, 0, 0, 0, lan);
+        const m = new H.MeshBasicMaterial({
+          map: tex(TOWN.medal(), 8),
+          vertexColors: true,
+          alphaTest: 0.5,
           toneMapped: false
-        })
-      ),
-      0,
-      0.026,
-      0,
-      lan
-    ).renderOrder = 3;
+        });
+        return add(l.geo(), keep(m), 0, 0.56, 0, lan);
+      })(),
+      aura = add(
+        plane(1.24, 1.74),
+        keep(
+          new H.MeshBasicMaterial({ map: tex(TOWN.aura(), 8), transparent: true, depthWrite: false, toneMapped: false })
+        ),
+        0,
+        0.028,
+        0.33,
+        lan
+      );
+    aura.renderOrder = 3;
     lan.visible = false;
     scene.add(lan);
     // hũ tiền Thảo Cầm Viên
@@ -975,7 +1164,7 @@
     function buildToks() {
       dropToks();
       toks = V.P.map(function (P, p) {
-        const c = SG.CHARS[P.ch].a,
+        const c = SG.color(V, p),
           k = new Kit();
         k
           .cyl('#a8803c', 0.235, 0.25, 0.03, 0, 0, 0, 22)
@@ -986,7 +1175,7 @@
         const body = new H.Mesh(k.geo(), shineM);
         body.castShadow = body.receiveShadow = true;
         scene.add(body);
-        return { g: body, s: feet[p], act: 0 }; // act tăng mỗi khi quân bắt đầu một động tác mới
+        return { g: body, s: feet[p], act: 0, sl: 0 }; // act tăng mỗi khi quân bắt đầu một động tác mới, sl: mỗi khi đổi chỗ đứng
       });
     }
     const face = function (i, s) {
@@ -999,6 +1188,20 @@
       t.g.position.set(x, y || 0, z);
       // bóng tiếp xúc nằm đúng dưới chân, bay lên thì tan nhanh; bóng xiên theo nắng do đèn vẽ
       t.s.put(x, z, y || 0);
+    };
+
+    // đứng vào chỗ: quân đang ở ngay ô đó (nhường chỗ cho người mới tới) thì dịch sang êm, còn lại đặt thẳng
+    const settle = function (t, x, z, still) {
+      const x0 = t.g.position.x,
+        z0 = t.g.position.z,
+        far = Math.hypot(x - x0, z - z0),
+        id = ++t.sl;
+      if (still || far < 0.01 || far > 1.2 || calm()) return place(t, x, z);
+      tween(200, function (f) {
+        if (t.sl !== id) return;
+        place(t, x0 + (x - x0) * eo(f), z0 + (z - z0) * eo(f), t.g.position.y);
+        if (V && t === toks[V.cur]) halo.position.set(t.g.position.x, 0.044, t.g.position.z);
+      });
     };
 
     // xúc xắc gỗ bo góc, 6 mặt vẽ bằng canvas
@@ -1048,7 +1251,7 @@
     }
     for (let k = 0; k < 3; k++) dice.push(die(k === 2));
 
-    [ferry, punts, cars, own, signs, flags, bars, lan, pot].forEach(function (o) {
+    [boats, toys, own, signs, flags, bars, lan, pot].forEach(function (o) {
       o.traverse(function (m) {
         if (m.isMesh && !m.material.transparent) m.castShadow = true;
       });
@@ -1059,9 +1262,11 @@
       raf = 0,
       dirty = true,
       dead = false,
-      weak = false,
+      weak = 0, // 0: máy khoẻ; 1: giảm độ nét, nền chạy chậm; 2: đứng yên thì thôi vẽ
       beat = 0,
-      slow = 0;
+      slow = 0,
+      steady = false, // khung trước có gọi tiếp khung này không: có thì khoảng cách giữa hai khung mới là tốc độ máy
+      busy = false; // khung trước có việc đang chạy, không phải nhịp nền
     // gen tăng khi bỏ dở mọi hoạt ảnh (ván mới, đổi bàn): việc đang chờ thấy gen khác thì dừng
     let gen = 0;
     const tws = [];
@@ -1078,9 +1283,12 @@
       raf = 0;
       if (dead) return;
       now = t;
-      const dt = Math.min(0.1, (t - last) / 1000),
+      const gap = (t - last) / 1000,
+        dt = Math.min(0.1, gap),
         act = tws.length > 0 || dirty || moving;
-      if (!act && t - last < 31) return ask();
+      if (!act && gap < (weak ? 0.088 : 0.031)) return ask();
+      if (steady && weak < 2) pace(gap, weak ? 0.15 : act && busy ? 0.026 : 0.055);
+      busy = act;
       last = t;
       dirty = false;
       for (let i = tws.length - 1; i >= 0; i--) {
@@ -1094,10 +1302,17 @@
         }
       }
       if (!calm()) {
-        sail(dt);
-        street();
+        // máy yếu: thuyền xe đứng yên, vì bóng của chúng không được tính lại theo
+        if (!weak) {
+          sail(dt);
+          street();
+        }
+        if (!weak) palms.rotation.z = Math.sin(t * 0.0014) * 0.012;
         if (poles.length) wave(t);
-        if (lan.visible) B._l.rotation.x = Math.sin(t * 0.0021) * 0.16;
+        if (lan.visible && !weak) {
+          garland.rotation.x = Math.sin(t * 0.0022) * 0.16 + Math.sin(t * 0.021) * sway;
+          aura.material.opacity = 0.74 + Math.sin(t * 0.0032) * 0.2 + sway * 0.5;
+        }
         if (halo.visible) halo.scale.setScalar(1 + Math.sin(t * 0.005) * 0.05);
         if (marks.count) marks.material.opacity = 0.7 + Math.sin(t * 0.006) * 0.28;
       }
@@ -1109,23 +1324,25 @@
       }
       // khi bàn đứng yên chỉ có thuyền và xe chạy: 6 khung tính lại bóng một lần (~5Hz) để tiết kiệm ~60% GPU mà bóng vẫn mượt!
       if (!weak && !calm() && !tws.length && ++beat % 6 === 0) shade();
-      if (tws.length && !weak) {
-        shade(); // quân cờ, xúc xắc đang chuyển động: bóng đổ chạy theo
-        slow = dt > 0.026 ? slow + dt : Math.max(0, slow - dt * 2);
-        // dưới 40 khung hình/giây suốt 2 giây: card đồ hoạ yếu, thôi tính lại bóng từng khung và giảm độ nét
-        if (slow > 2) {
-          weak = true;
-          ren.setPixelRatio(1);
-          sun.shadow.mapSize.set(1024, 1024);
-          if (sun.shadow.map) sun.shadow.map.dispose();
-          sun.shadow.map = null;
-          shade();
-          B.resize();
-        }
-      }
+      if (tws.length && !weak) shade(); // quân cờ, xúc xắc đang chuyển động: bóng đổ chạy theo
       if (ren.getContext().isContextLost()) return; // onLost sẽ chuyển sang bàn phẳng
       ren.render(scene, cam);
-      if (!calm() || tws.length || dirty || moving) ask();
+      steady = (weak < 2 && !calm()) || tws.length > 0 || dirty || moving;
+      if (steady) ask();
+    }
+    // vẽ chậm hơn mức cho phép suốt 1,5 giây (cả lúc bàn đứng yên) thì giảm tải một nấc.
+    // Một khung khựng lẻ tính tối đa 0,4 giây, nên phải chậm liên tiếp nhiều khung mới bị coi là máy yếu
+    function pace(gap, limit) {
+      slow = gap > limit ? slow + Math.min(gap, 0.4) : Math.max(0, slow - gap * 2);
+      if (slow < 1.5) return;
+      slow = 0;
+      if (++weak === 2) return B.onSlow && B.onSlow();
+      ren.setPixelRatio(1);
+      sun.shadow.mapSize.set(1024, 1024);
+      if (sun.shadow.map) sun.shadow.map.dispose();
+      sun.shadow.map = null;
+      shade();
+      B.resize();
     }
     function ask() {
       if (!raf && !dead && !document.hidden) raf = requestAnimationFrame(tick);
@@ -1135,7 +1352,8 @@
       ask();
     }
     const vis = function () {
-      if (!document.hidden) {
+      if (document.hidden) dropAll();
+      else {
         last = performance.now();
         draw();
       }
@@ -1244,8 +1462,8 @@
       cam.lookAt(tx, 0, tz);
       cam.updateMatrixWorld();
     }
-    function fit() {
-      // khoảng cách để cả bàn lọt vùng trống ở góc nhìn hiện tại
+    // khoảng cách để cả bàn lọt vùng trống ở góc nhìn hiện tại. quick: góc đang đổi liên tục, chỉ dò quanh khoảng cách của khung trước
+    function fit(quick) {
       const w = host.clientWidth,
         h = host.clientHeight,
         S = safe(),
@@ -1255,11 +1473,8 @@
       cam.clearViewOffset();
       cam.updateProjectionMatrix();
       const v = { az: view.az, pol: view.pol, x: 0, z: 0 };
-      let lo = 12,
-        hi = 80,
-        box = null;
-      for (let k = 0; k < 16; k++) {
-        const d = (lo + hi) / 2;
+      // đứng ở khoảng cách d thì bàn chiếm khung nào trên màn hình; null nếu chưa lọt
+      const see = function (d) {
         aim(v, d);
         let x0 = 1e9,
           x1 = -1e9,
@@ -1288,9 +1503,23 @@
               dy = Math.abs(p[1] - cy);
             if (dy > H2 / 2 - 128 && dx > w / 2 - S.side) ok = false;
           });
-        if (ok) {
+        return ok ? [x0, x1, y0, y1] : null;
+      };
+      let lo = 12,
+        hi = 80,
+        n = 16,
+        box = quick ? see(base + 1) : null;
+      if (box && !see(base - 1)) {
+        lo = base - 1;
+        hi = base + 1;
+        n = 8;
+      }
+      for (let k = 0; k < n; k++) {
+        const d = (lo + hi) / 2,
+          b = see(d);
+        if (b) {
           hi = d;
-          box = [x0, x1, y0, y1];
+          box = b;
         } else lo = d;
       }
       base = hi;
@@ -1326,15 +1555,16 @@
         }
       });
       if (far || moving || glide.first) {
-        if (glide.pol !== view.pol || glide.az !== view.az) {
-          fit();
-          glide.pol = view.pol;
-          glide.az = view.az;
-        }
+        // góc đang đổi từng khung thì canh nhanh, góc vừa đứng yên thì canh lại một lần cho thật khít
+        const turn = glide.pol !== view.pol || glide.az !== view.az;
+        if (turn || glide.turn) fit(turn && glide.turn);
+        glide.pol = view.pol;
+        glide.az = view.az;
+        glide.turn = turn;
         aim(view, base * view.zoom * l.z0, l.x, l.z);
         glide.first = false;
       }
-      moving = !!far;
+      moving = !!far || !!glide.turn;
     }
     glide.l = { x: 0, z: 0, z0: 1 };
     glide.first = true;
@@ -1403,13 +1633,15 @@
       }
     };
 
-    /* ---------- chuột và ngón tay: kéo để xoay, cuộn hoặc chụm để phóng, bấm vào ô ---------- */
+    /* ---------- chuột trái hoặc một ngón: kéo để xoay; chuột phải, chuột giữa, Shift hoặc Ctrl + chuột trái: rê để di chuyển bàn;
+       cuộn hoặc chụm để phóng; bấm vào ô ---------- */
     const ray = new H.Raycaster(),
       ground = new H.Plane(new H.Vector3(0, 1, 0), 0),
       hit = new H.Vector3(),
-      ptr = {};
+      ptr = {}; // con trỏ đang giữ: { x, y, pan: rê bàn hay xoay, tap: thả tại chỗ thì có tính là bấm vào ô không }
     let drag = 0,
-      pinch = 0;
+      pinch = 0,
+      right = 0; // lúc vừa dùng chuột phải: chặn bảng chuột phải của trình duyệt, kể cả khi thả ngoài bàn
     function ground3(e) {
       const r = W.getBoundingClientRect();
       ray.setFromCamera(
@@ -1430,12 +1662,152 @@
       }
       return -1;
     }
+    /* ---------- bốn công trình góc cử động ---------- */
+    const stance = function (c) {
+      const s = 1 + c.up * 0.065;
+      c.g.position.y = c.up * 0.03 + c.y;
+      c.g.scale.set(s * c.w, s * c.t, s * c.w);
+      c.g.rotation.z = c.r;
+    };
+    // đi lần lượt qua các mốc [thời điểm, giá trị], vào ra êm ở mỗi mốc
+    const along = function (f, pts) {
+      let k = 1;
+      while (k < pts.length - 1 && f > pts[k][0]) k++;
+      const a = pts[k - 1],
+        b = pts[k];
+      return a[1] + (b[1] - a[1]) * eio(clamp((f - a[0]) / (b[0] - a[0]), 0, 1));
+    };
+    const blink = function (f, n) {
+      lamp.visible = f < 1;
+      lamp.material.color.set(Math.floor(f * n) % 2 ? '#2d7dff' : '#ff3b2f');
+    };
+    // động tác: [mili giây, hàm sửa c theo f 0…1]
+    const ACTS = {
+      // bấm vào: lún xuống rồi bật lên
+      tap: [
+        260,
+        function (c, f) {
+          c.t = along(f, [[0, 1], [0.25, 0.88], [0.62, 1.1], [1, 1]]); // prettier-ignore
+          c.w = along(f, [[0, 1], [0.25, 1.06], [0.62, 0.96], [1, 1]]); // prettier-ignore
+        }
+      ],
+      // có người qua chợ lãnh lương
+      go: [
+        380,
+        function (c, f) {
+          const s = Math.sin(f * PI);
+          c.y = s * 0.08;
+          c.w = c.t = 1 + s * 0.15;
+        }
+      ],
+      // bốt gác bắt người: nhảy dựng, lắc, đèn chớp
+      bust: [
+        480,
+        function (c, f) {
+          c.y = Math.abs(Math.sin(f * PI * 2)) * 0.07 * (1 - f);
+          c.r = Math.sin(f * PI * 8) * 0.12 * (1 - f);
+          blink(f, 8);
+        }
+      ],
+      // sập cửa khám
+      lock: [
+        320,
+        function (c, f) {
+          c.t = along(f, [[0, 1], [0.3, 0.85], [0.7, 1.05], [1, 1]]); // prettier-ignore
+        }
+      ],
+      free: [
+        300,
+        function (c, f) {
+          c.t = 1 + Math.sin(f * PI) * 0.06;
+        }
+      ],
+      zoo: [
+        360,
+        function (c, f) {
+          c.t = 1 + Math.sin(f * PI * 2) * 0.07 * (1 - f);
+          c.r = Math.sin(f * PI * 4) * 0.04 * (1 - f);
+        }
+      ],
+      // hai động tác lúc rê chuột
+      wind: [
+        420,
+        function (c, f) {
+          c.r = Math.sin(f * PI * 2) * 0.032;
+        }
+      ],
+      alarm: [
+        400,
+        function (c, f) {
+          c.r = Math.sin(f * PI) * 0.05;
+          blink(f, 4);
+        }
+      ]
+    };
+    const calmDown = function (c) {
+      c.y = c.r = 0;
+      c.w = c.t = 1;
+      c.run = false;
+      if (c === corners[30]) lamp.visible = false;
+    };
+    // hũ tiền nảy lên, k: mạnh nhẹ
+    const jig = function (k) {
+      if (!pot.visible) return;
+      tween(360, function (f) {
+        pot.scale.setScalar(pot.userData.fat * (1 + Math.sin(f * PI) * k));
+      });
+    };
+    // có chuyện ở ô góc i. kind: tap, go, bust, lock, free, zoo, pot (xem ACTS)
+    B.cornerAct = function (i, kind) {
+      const c = corners[i],
+        a = ACTS[kind === 'pot' ? 'zoo' : kind];
+      if (!c || !a || calm()) return;
+      const id = ++c.idAct;
+      calmDown(c);
+      c.run = true;
+      if (kind === 'pot') jig(0.3);
+      if (kind === 'tap') B.glow(i, A.LIT[i], 360);
+      if (kind === 'bust') {
+        B.glow(i, '#ff3b2f', 240);
+        B.glow(i, '#2d7dff', 240, 200);
+      }
+      tween(a[0], function (f) {
+        if (c.idAct !== id) return;
+        a[1](c, f);
+        if (f === 1) calmDown(c);
+        stance(c);
+      });
+    };
+    // rê chuột vào ô góc: công trình nhấc lên và có một phản ứng riêng; rời ra thì hạ xuống
+    function lift(i, on) {
+      const c = corners[i];
+      if (!c || calm()) return;
+      const from = c.up,
+        id = ++c.idUp;
+      tween(on ? 180 : 160, function (f) {
+        if (c.idUp !== id) return;
+        c.up = from + ((on ? 1 : 0) - from) * eo(f);
+        stance(c);
+      });
+      if (!on || c.run) return;
+      if (i === 20) {
+        B.cornerAct(i, 'wind');
+        jig(0.12);
+      } else if (i === 30) B.cornerAct(i, 'alarm');
+      else if (i === 10 && bars.visible)
+        tween(300, function (f) {
+          bars.rotation.z = Math.sin(f * PI * 3) * 0.03 * (f < 1 ? 1 : 0);
+        });
+    }
     let over = -1;
     const hover = function (i) {
       if (i === over) return;
+      lift(over, false);
       over = i;
+      lift(i, true);
       hov.visible = i >= 0;
       if (i >= 0) cover(hov, i);
+      hov.material.color.set(A.LIT[i] || '#f2c651');
       W.style.cursor = i >= 0 ? 'pointer' : 'grab';
       draw();
       if (B.onHover) B.onHover(i);
@@ -1453,8 +1825,70 @@
       push();
       remember();
     };
+    // rê bàn: điểm trên mặt bàn nằm dưới con trỏ đi theo đúng con trỏ
+    function pan(from, e) {
+      const a = ground3({ clientX: from[0], clientY: from[1] }),
+        x = a && a.x,
+        z = a && a.z,
+        b = a && ground3(e);
+      if (!b) return;
+      [
+        ['x', x - b.x],
+        ['z', z - b.z]
+      ].forEach(function (m) {
+        const to = clamp(goal[m[0]] + m[1], -5, 5);
+        view[m[0]] += to - goal[m[0]];
+        goal[m[0]] = to;
+      });
+      W.style.cursor = 'move';
+      push();
+    }
+    const menu = function (e) {
+      if (e.target === W || performance.now() - right < 500) e.preventDefault();
+    };
+    document.addEventListener('contextmenu', menu);
+    /* Chrome trên MacBook mở bảng chuột phải ngay lúc nhấn rồi thường nuốt luôn tin báo đã thả nút. Không được tin là lúc nào cũng có pointerup:
+       hễ chuột đi mà không còn nút nào giữ, mất quyền bắt con trỏ, thả ở chỗ khác hoặc rời cửa sổ thì buông bàn ra, nếu không bàn dính theo con trỏ. */
+    function dropPtr(id, save) {
+      const had = ptr[id];
+      if (!had) return null;
+      delete ptr[id];
+      try {
+        W.releasePointerCapture(id);
+      } catch (x) {
+        /* đã mất sẵn rồi */
+      }
+      pinch = 0;
+      if (!Object.keys(ptr).length) {
+        W.style.cursor = over >= 0 ? 'pointer' : 'grab';
+        if (save && drag >= 6) remember();
+      }
+      return had;
+    }
+    const dropAll = function () {
+      Object.keys(ptr).forEach(function (id) {
+        dropPtr(id, true);
+      });
+    };
+    const upElse = function (e) {
+      if (e.target !== W) dropPtr(e.pointerId, true);
+    };
+    window.addEventListener('pointerup', upElse);
+    window.addEventListener('blur', dropAll);
+    W.addEventListener('lostpointercapture', function (e) {
+      dropPtr(e.pointerId, true);
+    });
     W.addEventListener('pointerdown', function (e) {
-      ptr[e.pointerId] = [e.clientX, e.clientY];
+      if (e.button > 2) return; // nút Lùi, Tới trên thân chuột
+      const menuKey = e.button === 2 || (e.button === 0 && e.ctrlKey); // Ctrl + bấm trên MacBook là chuột phải
+      ptr[e.pointerId] = {
+        x: e.clientX,
+        y: e.clientY,
+        pan: menuKey || e.button === 1 || e.shiftKey,
+        tap: !menuKey && !e.button
+      };
+      if (menuKey) right = performance.now();
+      if (menuKey || e.button === 1) e.preventDefault();
       hero++;
       drag = 0;
       pinch = 0;
@@ -1466,18 +1900,25 @@
     });
     W.addEventListener('pointermove', function (e) {
       const o = ptr[e.pointerId],
-        ids = Object.keys(ptr);
-      if (!o) {
-        if (e.pointerType === 'mouse') hover(tileAt(e));
+        ids = Object.keys(ptr),
+        mouse = e.pointerType === 'mouse';
+      if (o && mouse && !e.buttons) dropPtr(e.pointerId, true);
+      if (!o || !ptr[e.pointerId]) {
+        if (mouse) hover(tileAt(e));
         return;
       }
-      const dx = e.clientX - o[0],
-        dy = e.clientY - o[1];
-      ptr[e.pointerId] = [e.clientX, e.clientY];
+      const was = [o.x, o.y],
+        dx = e.clientX - o.x,
+        dy = e.clientY - o.y;
+      o.x = e.clientX;
+      o.y = e.clientY;
+      // đang giữ chuột trái mà bấm thêm chuột phải: rê bàn trong lúc giữ cả hai, và cú này không còn là bấm vào ô
+      if (mouse && e.buttons !== 1) o.tap = false;
+      if (mouse && e.buttons & 2) right = performance.now();
       if (ids.length > 1) {
         const a = ptr[ids[0]],
           b = ptr[ids[1]],
-          d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+          d = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinch) zoomBy(pinch / d);
         pinch = d;
         drag = 99;
@@ -1486,6 +1927,7 @@
       drag += Math.abs(dx) + Math.abs(dy);
       if (drag < 6) return;
       hover(-1);
+      if (o.pan || (mouse && e.buttons & 2)) return pan(was, e);
       goal.az -= dx * 0.006;
       goal.pol = clamp(goal.pol - dy * 0.005, 0.05, 1.12);
       view.az = goal.az;
@@ -1504,10 +1946,10 @@
       remember();
     }
     const up = function (e) {
-      const had = ptr[e.pointerId];
-      delete ptr[e.pointerId];
-      if (!had || e.type === 'pointercancel') return;
-      if (drag >= 6) return remember();
+      const had = dropPtr(e.pointerId, e.type === 'pointerup');
+      if (!had) return;
+      if (e.button === 2) right = performance.now();
+      if (e.type === 'pointercancel' || drag >= 6 || !had.tap || e.button > 0) return; // chỉ chuột trái mới mở ô
       const i = tileAt(e),
         t = performance.now(),
         twice = t - tap.t < 320 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 14; // hai cú vào cùng một chỗ
@@ -1544,7 +1986,121 @@
       const p = A.plot(i, h === 5 ? null : h - 1);
       return [wx(p.x), wx(p.y), rotOf(i)];
     };
+    // dáng từng dãy nhà theo số nhà trên ô: bề ngang, rồi [mấy lầu, co giãn chiều cao] của từng căn. Nhà thứ tư là cả dãy ba bốn tầng
+    const ROW = [
+        null,
+        { w: 1.04, h: [[1, 0.84]] },
+        {
+          w: 1.08,
+          h: [
+            [1, 1],
+            [1, 1.12]
+          ]
+        },
+        {
+          w: 1.1,
+          h: [
+            [2, 0.98],
+            [1, 1.16],
+            [2, 1.04]
+          ]
+        },
+        {
+          w: 1.12,
+          h: [
+            [3, 0.98],
+            [2, 1.05],
+            [2, 0.98],
+            [3, 1.03]
+          ]
+        }
+      ],
+      VILLA = { w: 1.18, y: 1.24 },
+      site = {}; // ô đang xây hay đang dỡ: chưa giăng dây
+    // cách đặt căn thứ n của ô đang có h nhà: [bề ngang, chiều cao]; ridge: nóc cao tới đâu
+    const form = function (h, n) {
+        return h === 5 ? [VILLA.w, VILLA.y] : [ROW[h].w, ROW[h].h[n - 1][1]];
+      },
+      ridge = function (h, n) {
+        const q = h === 5 ? null : ROW[h].h[n - 1];
+        return q ? (TIER.ground + TIER.floor * q[0] + TIER.cap) * q[1] : 0.46 * VILLA.y;
+      };
+    function festoon() {
+      let n = 0;
+      const span = function (a, ya, b, yb) {
+        if (n >= 48) return;
+        const dx = b[0] - a[0],
+          dz = b[1] - a[1],
+          l = Math.hypot(dx, dz) || 1;
+        // trục x đi thẳng từ nóc này sang nóc kia (kể cả khi cao thấp khác nhau), trục y luôn thẳng đứng để bóng đèn không nghiêng
+        M4.set(
+          dx,
+          0,
+          -dz / l,
+          (a[0] + b[0]) / 2,
+          yb - ya,
+          1,
+          0,
+          (ya + yb) / 2,
+          dz,
+          0,
+          dx / l,
+          (a[1] + b[1]) / 2,
+          0,
+          0,
+          0,
+          1
+        );
+        wires.setMatrixAt(n++, M4);
+      };
+      // hai đầu dãy nhà của ô i: [chỗ, nóc cao]
+      const ends = function (i) {
+        const h = V.h[i];
+        if (h < 5)
+          return [1, h].map(function (k) {
+            return [where(i, k), ridge(h, k) + 0.05];
+          });
+        const c = where(i, 5),
+          x = 0.27 * VILLA.w;
+        return [-1, 1].map(function (k) {
+          return [[c[0] + Math.cos(c[2]) * x * k, c[1] - Math.sin(c[2]) * x * k], ridge(5) + 0.02];
+        });
+      };
+      SG.SETS.forEach(function (S) {
+        S.forEach(function (i, k) {
+          const h = V.h[i];
+          if (!h || site[i]) return;
+          const me = ends(i);
+          if (h > 1 && h < 5) span(me[0][0], me[0][1], me[1][0], me[1][1]);
+          // sang ô kế bên trong cùng cụm, cùng cạnh bàn, cùng chủ, đã có nhà
+          const j = S[k + 1];
+          if (j == null || !V.h[j] || site[j] || V.owner[j] !== V.owner[i] || A.cell(i).s !== A.cell(j).s) return;
+          let best = null;
+          me.forEach(function (a) {
+            ends(j).forEach(function (b) {
+              const l = Math.hypot(a[0][0] - b[0][0], a[0][1] - b[0][1]);
+              if (!best || l < best[0]) best = [l, a, b];
+            });
+          });
+          span(best[1][0], best[1][1], best[2][0], best[2][1]);
+        });
+      });
+      wires.count = n;
+      wires.visible = n > 0;
+      wires.instanceMatrix.needsUpdate = true;
+    }
     let slot = {};
+    // tấm bảng Thế chấp của ô i; up: 0 nằm trên mặt ô … 1 đang giơ cao, to và xoay lệch
+    function paper(i, up) {
+      const q = A.at(i, 0, 1.08);
+      M4.compose(
+        V1.set(wx(q.x), 0.039 + 0.71 * up, wx(q.y)),
+        Q4.setFromAxisAngle(UP, 0.16 + 0.35 * up),
+        V2.set(1 + 0.9 * up, 1, 1 + 0.9 * up)
+      );
+      mort.setMatrixAt(mslot[i], M4);
+      mort.instanceMatrix.needsUpdate = true;
+    }
     function setH(m, k, w, s, sy, y) {
       m.setMatrixAt(
         k,
@@ -1557,15 +2113,22 @@
         !V ||
         V.P.length !== v.P.length ||
         V.P.some(function (P, p) {
-          return P.ch !== v.P[p].ch;
+          return P.ch !== v.P[p].ch || SG.color(V, p) !== SG.color(v, p);
         });
       V = v;
       if (first) buildToks();
+      if (worn !== A.worn()) {
+        // có người đổi màu: vẽ lại các huy hiệu
+        worn = A.worn();
+        signM.map.image = A.badges(crests);
+        signM.map.needsUpdate = true;
+      }
       let a = 0,
         b = 0,
         o = 0,
         m = 0;
       slot = {};
+      mslot = {};
       SG.LOTS.forEach(function (i, k) {
         const h = v.h[i],
           w = v.owner[i],
@@ -1576,12 +2139,15 @@
         plant(k);
         if (h === 5) {
           slot[i + '-5'] = [hotels, b];
-          setH(hotels, b++, where(i, 5), 1.15);
+          hotels.setColorAt(b, COL.set(SG.color(v, w)));
+          setH(hotels, b++, where(i, 5), VILLA.w, VILLA.y);
         } else
           for (let k = 1; k <= h; k++) {
             slot[i + '-' + k] = [houses, a];
-            houses.setColorAt(a, COL.set(TINT[(k + i) % 4]));
-            setH(houses, a++, where(i, k), 1.12);
+            const q = form(h, k);
+            houses.setColorAt(a, COL.set(SG.color(v, w)));
+            tall.setXY(a, ROW[h].h[k - 1][0], k + i);
+            setH(houses, a++, where(i, k), q[0], q[1]);
           }
         if (w >= 0) {
           const q = A.at(i, 0, 1.815), // trên mặt khung gỗ, ngay ngoài ô đất
@@ -1594,16 +2160,13 @@
               V2.set(1, 1, 1)
             )
           );
-          COL.set(SG.CHARS[v.P[w].ch].a);
+          COL.set(SG.color(v, w));
           if (v.mort[i]) COL.lerp(C2.set('#8d867a'), 0.7);
           own.setColorAt(o++, COL);
         }
         if (v.mort[i]) {
-          const q = A.at(i, 0, 1.08);
-          mort.setMatrixAt(
-            m++,
-            M4.compose(V1.set(wx(q.x), 0.039, wx(q.y)), Q4.setFromAxisAngle(UP, 0.16), V2.set(1, 1, 1))
-          );
+          mslot[i] = m++;
+          paper(i, 0);
         }
       });
       houses.count = a;
@@ -1612,14 +2175,18 @@
       mort.count = m;
       own.instanceMatrix.needsUpdate = mort.instanceMatrix.needsUpdate = true;
       if (own.instanceColor) own.instanceColor.needsUpdate = true;
-      if (houses.instanceColor) houses.instanceColor.needsUpdate = true;
+      tall.needsUpdate = true;
+      [houses, hotels].forEach(function (x) {
+        if (x.instanceColor) x.instanceColor.needsUpdate = true;
+      });
+      festoon();
       // đủ bộ độc quyền: mép khung cạnh các ô của bộ đó ánh vàng
       let e = 0;
       poles.length = 0;
       SG.LOTS.forEach(function (i) {
         if (T[i].k !== 'st' || v.owner[i] < 0 || !SG.hasSet(v, v.owner[i], T[i].g)) return;
         const f = A.at(i, -0.38, 1.815);
-        flags.setColorAt(poles.length, COL.set(SG.CHARS[v.P[v.owner[i]].ch].a));
+        flags.setColorAt(poles.length, COL.set(SG.color(v, v.owner[i])));
         poles.push([wx(f.x), wx(f.y)]);
         const q = A.at(i, 0, 1.56); // đúng gờ khung, không che dòng giá
         sets.setMatrixAt(
@@ -1642,27 +2209,38 @@
             return q >= 0;
           }),
           q = A.stand(P.pos, same.indexOf(p), same.length, !!P.jail);
-        place(t, wx(q.x), wx(q.y));
+        settle(t, wx(q.x), wx(q.y), first);
         t.g.rotation.set(0, face(P.pos), 0);
         if (v.cur === p && v.phase !== 'over') {
           halo.visible = true;
-          halo.position.set(wx(q.x), 0.044, wx(q.y));
+          halo.position.set(t.g.position.x, 0.044, t.g.position.z);
         }
       });
       if (v.phase === 'over') halo.visible = false;
-      bars.visible = v.P.some(function (P) {
+      const jailed = v.P.some(function (P) {
         return P.jail && !P.out;
       });
-      bars.position.y = 0;
+      if (first || jailed) {
+        if (first || !shut) {
+          barId++;
+          bars.position.y = 0;
+        }
+        bars.visible = shut = jailed;
+      } else if (shut) B.bars(false); // người cuối cùng vừa ra khám
       lan.visible = v.fest >= 0;
       if (v.fest >= 0) {
-        const q = A.at(v.fest, 0, 0.5),
+        const q = A.at(v.fest, 0, 0.42),
           s = A.cell(v.fest).s;
         lan.position.set(wx(q.x), 0, wx(q.y));
-        lan.rotation.y = s === 'l' || s === 'r' ? PI / 2 : 0;
+        lan.rotation.y = { b: 0, t: PI, l: -PI / 2, r: PI / 2 }[s]; // mặt trước cổng luôn quay ra mép bàn
       }
       pot.visible = !!v.rule.pot;
-      pot.scale.setScalar(0.7 + Math.min(0.4, v.pot / 14000));
+      const fat = 0.7 + Math.min(0.4, v.pot / 14000);
+      pot.userData.fat = fat;
+      pot.scale.setScalar(fat);
+      // tiền vừa bỏ thêm vào hũ: hũ nhún một cái
+      if (!first && v.pot > pot.userData.has) jig(0.24);
+      pot.userData.has = v.pot;
       shade();
       draw();
     };
@@ -1677,6 +2255,7 @@
       while (dr < -PI) dr += 2 * PI;
       halo.visible = false;
       t.act++;
+      t.sl++;
       t.g.rotation.x = 0;
       return tween(d, function (f) {
         const y = 4 * f * (1 - f) * upH,
@@ -1687,6 +2266,7 @@
         if (f === 1) t.g.scale.set(1, 1, 1);
       });
     }
+    // o.end: chỗ đứng thật ở ô cuối (đã tính người đang đứng sẵn), để đáp xuống là đúng chỗ, khỏi giật sang bên
     B.move = async function (p, path, o) {
       const d = (o.d || clamp(1900 / path.length, 120, 235)) * (o.slow || 1);
       let from = V.P[p].pos;
@@ -1694,23 +2274,31 @@
         if (dead || (o.live && !o.live())) return;
         const back = (path[k] - from + 40) % 40 > 20 ? -1 : 1;
         from = path[k];
-        await hop(p, A.stand(path[k], 0, 1, false), d, o.d ? 0.16 : 0.42, face(path[k], back));
+        const to = (k === path.length - 1 && o.end) || A.stand(path[k], 0, 1, false);
+        await hop(p, to, d, o.d ? 0.16 : 0.42, face(path[k], back));
         if (o.step) o.step(k, path[k]);
       }
     };
     B.fly = function (p, i, jail) {
       return hop(p, A.stand(i, 0, 1, jail), 460, 2.6, face(i));
     };
-    B.glow = function (i, col) {
+    // ô i loé lên rồi tắt trong ms mili giây, sau khi chờ wait. Sáu tấm sáng dùng xoay vòng: tấm nào bị lấy cho ô khác thì thôi ô cũ
+    B.glow = function (i, col, ms, wait) {
       if (calm()) return;
-      const m = glows[(gi = (gi + 1) % glows.length)];
-      cover(m, i);
-      m.material.color.set(col);
-      m.visible = true;
-      tween(300, function (f) {
-        m.material.opacity = 1 - f;
-        if (f === 1) m.visible = false;
-      });
+      const m = glows[(gi = (gi + 1) % glows.length)],
+        id = (m.userData.id = (m.userData.id || 0) + 1);
+      m.visible = false;
+      tween(
+        ms || 300,
+        function (f) {
+          if (m.userData.id !== id) return;
+          cover(m, i);
+          m.material.color.set(col);
+          m.material.opacity = 1 - f;
+          m.visible = f < 1;
+        },
+        wait
+      );
     };
     B.mood = function (p, up2) {
       const t = toks[p];
@@ -1890,6 +2478,12 @@
       scaf.forEach(function (m) {
         m.visible = false;
       });
+      Object.keys(site).forEach(function (i) {
+        delete site[i];
+      });
+      if (V) festoon();
+      lan.scale.setScalar(1); // cổng Lễ Hội đang nảy dở
+      sway = 0;
       B.clearDice();
     };
     // đổ xong thì hai viên thường lăn về nằm cạnh ống lắc, viên thứ ba cất đi
@@ -1933,8 +2527,11 @@
       const s = slot[i + '-' + h];
       if (!s || calm()) return Promise.resolve();
       const w = where(i, h),
-        k0 = h === 5 ? 1.15 : 1.12,
-        frame = scaf[h === 5 ? 1 : 0];
+        q = form(h, h),
+        frame = scaf[h === 5 ? 1 : 0],
+        fy = h === 5 ? 1.06 : (ridge(h, h) + 0.02) / 0.37; // giàn giáo cao vừa quá nóc nhà
+      site[i] = true;
+      festoon();
       frame.position.set(w[0], 0, w[1]);
       frame.rotation.y = w[2];
       frame.visible = true;
@@ -1944,10 +2541,23 @@
           down = clamp((f - 0.61) / 0.22, 0, 1),
           roof = 1 + Math.sin(clamp((f - 0.83) / 0.17, 0, 1) * PI) * 0.08,
           shake = Math.sin(grow * PI * 6) * 0.025 * (1 - grow);
-        frame.scale.y = Math.max(0.01, eo(up) * (1 - eio(down)));
-        setH(s[0], s[1], w, k0 * roof, k0 * roof * (0.02 + up * 0.1 + eio(grow) * 0.88 + shake));
-        shade();
-        if (f >= 1) frame.visible = false;
+        frame.scale.y = Math.max(0.01, fy * eo(up) * (1 - eio(down)));
+        setH(s[0], s[1], w, q[0] * roof, q[1] * roof * (0.02 + up * 0.1 + eio(grow) * 0.88 + shake));
+        // các căn cũ trong dãy được cơi cao thêm cùng lúc
+        if (h < 5)
+          for (let n = 1; n < h; n++) {
+            const o = slot[i + '-' + n],
+              z = form(h, n),
+              low = ridge(h - 1, n) / ridge(h, n);
+            if (o) setH(o[0], o[1], where(i, n), z[0], z[1] * (low + (1 - low) * eio(grow)));
+          }
+        // bóng từng khung hình đã có tick() lo; ở đây chỉ chốt lại bóng của khung cuối
+        if (f >= 1) {
+          frame.visible = false;
+          delete site[i];
+          festoon();
+          shade();
+        }
       });
     };
     // trước khi sync: nhà cũ lún xuống (bán) hoặc cả 4 nhà gom vào giữa ô (lên biệt thự)
@@ -1956,20 +2566,115 @@
       const c = where(i, 5),
         four = !!merge,
         list = four ? [1, 2, 3, 4] : [h];
+      site[i] = true;
+      festoon();
+      delete site[i]; // sync() ngay sau đó giăng lại theo số nhà mới
       return tween(four ? 220 : 200, function (f) {
         list.forEach(function (n) {
           const s = slot[i + '-' + n];
           if (!s) return;
           const w = where(i, n);
-          setH(s[0], s[1], four ? [w[0] + (c[0] - w[0]) * f, w[1] + (c[1] - w[1]) * f, w[2]] : w, 1.12 * (1 - f * 0.9));
+          const q = form(V.h[i] || h, n),
+            k = 1 - f * 0.9;
+          setH(s[0], s[1], four ? [w[0] + (c[0] - w[0]) * f, w[1] + (c[1] - w[1]) * f, w[2]] : w, q[0] * k, q[1] * k);
         });
-        shade();
+        if (f >= 1) shade();
       });
     };
-    B.bars = function () {
-      bars.visible = true;
-      tween(300, function (f) {
-        bars.position.y = f < 0.6 ? (1 - Math.pow(f / 0.6, 2)) * 2.4 : Math.sin(((f - 0.6) / 0.4) * PI) * 0.09;
+    // sau khi sync: biệt thự vừa đổi ngược thành h nhà phố, các căn nở ra thay vì hiện cứng đơ
+    B.split = function (i, h) {
+      return tween(200, function (f) {
+        for (let n = 1; n <= h; n++) {
+          const s = slot[i + '-' + n];
+          const q = form(h, n),
+            k = 0.25 + 0.75 * eo(f);
+          if (s) setH(s[0], s[1], where(i, n), q[0] * k, q[1] * k);
+        }
+        if (f >= 1) shade();
+      });
+    };
+    // đủ bộ: sóng sáng chạy qua từng ô, biển của chủ nhảy lên xoay một vòng
+    B.setWave = function (lots, col) {
+      if (calm()) return Promise.resolve();
+      return Promise.all(
+        lots.map(function (i, n) {
+          const k = SG.LOTS.indexOf(i),
+            p = pose[k],
+            id = ++p.act;
+          p.w = p.to; // biển đang lật dở thì cho xong luôn
+          B.glow(i, col, 520, n * 110);
+          return tween(
+            520,
+            function (f) {
+              if (p.act !== id) return;
+              p.up = f === 1 ? 0 : Math.sin(f * PI) * 0.22;
+              p.spin = f === 1 ? 0 : eio(f) * 2 * PI;
+              plant(k);
+            },
+            n * 110
+          );
+        })
+      );
+    };
+    // sau khi sync: tấm bảng Thế chấp của ô i rơi từ trên cao, đập xuống rồi nảy nhẹ
+    B.stamp = function (i) {
+      return tween(260, function (f) {
+        if (mslot[i] == null) return;
+        paper(i, f < 0.7 ? 1 - Math.pow(f / 0.7, 2) : Math.sin(((f - 0.7) / 0.3) * PI) * 0.07);
+      });
+    };
+    // trước khi sync: quân của người phá sản nghiêng đổ, nhỏ dần rồi mất
+    B.vanish = function (p) {
+      const t = toks[p];
+      if (!t) return Promise.resolve();
+      const y0 = t.g.rotation.y,
+        id = ++t.act;
+      t.sl++;
+      if (V.cur === p) halo.visible = false;
+      return tween(380, function (f) {
+        if (t.act !== id) return;
+        t.g.rotation.set(0, y0 + f * 1.4, 0.55 * eo(Math.min(1, f * 1.7)));
+        t.g.scale.setScalar(1 - 0.99 * f * f);
+        if (f < 1) return;
+        t.g.visible = false;
+        t.s.show(false);
+        t.g.scale.setScalar(1);
+        t.g.rotation.set(0, y0, 0);
+      });
+    };
+    // sau khi sync: cổng chào bật từ đất lên ở ô vừa mở hội, đèn lồng lắc mạnh rồi êm dần
+    B.festPop = function () {
+      return tween(460, function (f) {
+        const y =
+          f < 0.55
+            ? 0.1 + 1.06 * eo(f / 0.55)
+            : f < 0.8
+              ? 1.16 - 0.2 * eio((f - 0.55) / 0.25)
+              : 0.96 + 0.04 * eio((f - 0.8) / 0.2);
+        sway = f === 1 ? 0 : 0.42 * (1 - f);
+        lan.scale.set(0.6 + 0.4 * eo(Math.min(1, f / 0.55)), f === 1 ? 1 : y, 0.6 + 0.4 * eo(Math.min(1, f / 0.55)));
+      });
+    };
+    // có người dừng đúng ô Lễ Hội: cổng nhún mừng, đèn rộn lên
+    B.festHit = function () {
+      if (!lan.visible) return;
+      return tween(420, function (f) {
+        sway = f === 1 ? 0 : 0.36 * (1 - f);
+        lan.scale.setScalar(1 + 0.14 * Math.sin(f * PI));
+      });
+    };
+    // song sắt: sập xuống khi có người vào khám; on = false thì kéo lên rồi mới biến mất
+    B.bars = function (on) {
+      const id = ++barId;
+      shut = on !== false;
+      if (shut) bars.visible = true;
+      else if (!bars.visible) return;
+      tween(shut ? 300 : 260, function (f) {
+        if (id !== barId) return;
+        if (on === false) {
+          bars.position.y = f < 1 ? f * f * 2.2 : 0;
+          bars.visible = f < 1;
+        } else bars.position.y = f < 0.6 ? (1 - Math.pow(f / 0.6, 2)) * 2.4 : Math.sin(((f - 0.6) / 0.4) * PI) * 0.09;
       });
     };
     B.mark = function (list) {
@@ -1999,7 +2704,7 @@
           n,
           M4.compose(V1.set(wx(c.x + c.w / 2), 0.035, wx(c.y + c.h / 2)), Q4.identity(), V2.set(c.w, 1, c.h))
         );
-        zone.setColorAt(n, COL.set(SG.CHARS[V.P[p].ch].a).lerp(C2.set('#ffd75e'), 0.35));
+        zone.setColorAt(n, COL.set(SG.color(V, p)).lerp(C2.set('#ffd75e'), 0.35));
       });
       zone.instanceMatrix.needsUpdate = true;
       if (zone.instanceColor) zone.instanceColor.needsUpdate = true;
@@ -2030,23 +2735,24 @@
       const p = A.plot(i, k);
       return scr(wx(p.x), 0.15, wx(p.y));
     };
-    B.tokenSpot = function (p) {
+    // foot: ngay dưới chân quân cờ, không thì ngang ngực
+    B.tokenSpot = function (p, foot) {
       const q = toks[p] && toks[p].g.position;
-      return q ? scr(q.x, 0.55, q.z) : B.center();
+      return q ? scr(q.x, foot ? 0.05 : 0.55, q.z) : B.center();
     };
     B.center = function () {
       return scr(DZ[0], 0.2, DZ[1]);
     };
     B.deck = function (k) {
-      const q = decks[k].position,
-        a = scr(q.x - 0.7, 0.2, q.z),
-        b = scr(q.x + 0.7, 0.2, q.z),
-        m = scr(q.x, 0.2, q.z),
+      const q = TOWN.DECK[k],
+        a = scr(q[0] - 0.7, 0.2, q[1]),
+        b = scr(q[0] + 0.7, 0.2, q[1]),
+        m = scr(q[0], 0.2, q[1]),
         w = Math.hypot(a.x - b.x, a.y - b.y);
       return { left: m.x - w / 2, top: m.y - w / 3, width: w, height: w * 0.66 };
     };
     B.setMap = function (img2) {
-      im = { map: img2, card: im.card, corner: im.corner };
+      im = Object.assign({}, im, { map: img2 });
       paint();
       draw();
     };
@@ -2062,6 +2768,15 @@
       const own = {
         on: raf !== 0,
         tweens: tws.length,
+        weak: weak,
+        corners: [0, 10, 20, 30].map(function (i) {
+          const q = corners[i].g;
+          return [q.position.y, q.scale.x, q.scale.y, q.rotation.z].map(function (x) {
+            return +x.toFixed(4);
+          });
+        }),
+        siren: lamp.visible,
+        fest: { on: lan.visible, scale: lan.scale.toArray() },
         geometries: ren.info.memory.geometries,
         scaffold: scaf[0].visible || scaf[1].visible
       };
@@ -2111,6 +2826,9 @@
       clearTimeout(wait);
       cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', vis);
+      document.removeEventListener('contextmenu', menu);
+      window.removeEventListener('pointerup', upElse);
+      window.removeEventListener('blur', dropAll);
       flush();
       dropToks();
       used.reverse().forEach(function (x) {

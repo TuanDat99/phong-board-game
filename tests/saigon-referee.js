@@ -24,7 +24,10 @@ function sound(G, tag) {
     }
     if (G.h[i])
       is(
-        SG.SETS[t.g].every((x) => G.owner[x] === G.owner[i] && !G.mort[x]),
+        // kiểu Sài Gòn: nhà của ô nào tính riêng ô đó; luật gốc: cả bộ một chủ, không ô nào thế chấp
+        G.rule.spot
+          ? t.k === 'st' && G.owner[i] >= 0 && !G.mort[i]
+          : SG.SETS[t.g].every((x) => G.owner[x] === G.owner[i] && !G.mort[x]),
         tag + ' nhà trên bộ không hợp lệ'
       );
     if (G.mort[i]) is(G.owner[i] >= 0 && !G.h[i], tag + ' thế chấp sai');
@@ -33,6 +36,7 @@ function sound(G, tag) {
   eq(H + G.bank.hotel, 12, tag + ' biệt thự');
   is(G.bank.house >= 0 && G.bank.hotel >= 0, tag + ' kho nhà âm');
   SG.SETS.forEach((S) => {
+    if (G.rule.spot) return;
     const v = S.map((i) => G.h[i]);
     is(Math.max(...v) - Math.min(...v) <= 1, tag + ' xây không đều');
   });

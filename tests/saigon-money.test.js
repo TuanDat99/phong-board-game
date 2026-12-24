@@ -255,8 +255,8 @@ const sums = (s) => (s.match(/\d[\d.,]*(?=[đ₫])/g) || []).map((x) => +x.repla
   })
 );
 
-/* ---------- S27: việc đã giao cho Gemini (docs/HANDOFF.md, mục 3). Xong việc nào thì Claude Code bỏ chữ todo của test đó ---------- */
-const WAIT = { todo: 'chờ Gemini làm theo docs/HANDOFF.md mục 3' };
+/* ---------- S27: mặc định hai hay ba xúc xắc còn chờ chủ dự án chốt (docs/HANDOFF.md, mục 3.1a): chọn hai thì bỏ todo, giữ ba thì xoá test đầu ---------- */
+const WAIT = { todo: 'chờ chủ dự án chốt hai hay ba xúc xắc' };
 test('Sài Gòn S27: mặc định hai xúc xắc, vốn 15.000đ; chỉ nhịp Nhanh chia sẵn 2 ô và trừ đúng giá', WAIT, () => {
   ['last', 'fast', 'classic'].forEach((mode) => {
     const G = SG.newGame({ n: 4, seed: 9, mode });
@@ -268,7 +268,7 @@ test('Sài Gòn S27: mặc định hai xúc xắc, vốn 15.000đ; chỉ nhịp 
     });
   });
 });
-test('Sài Gòn S27: 16 lá Xổ Số đúng tiền của bộ Community Chest từ 2008', WAIT, () => {
+test('Sài Gòn S27: 16 lá Xổ Số đúng tiền của bộ Community Chest từ 2008', () => {
   assert.deepStrictEqual(
     deck('x'),
     'go ô 0,get 200,get 100,get 100,get 100,get 50,get 25,get 20,get 10,from 10,free,jail,pay 50,pay 100,pay 50,fix 40 115'
@@ -276,7 +276,7 @@ test('Sài Gòn S27: 16 lá Xổ Số đúng tiền của bộ Community Chest t
       .sort()
   );
 });
-test('Sài Gòn S27: tiền giấy bay ra cộng lại đúng bằng số tiền', WAIT, () => {
+test('Sài Gòn S27: tiền giấy bay ra cộng lại đúng bằng số tiền', () => {
   const A = page('vi').SGArt,
     L = ledger();
   assert.deepStrictEqual(

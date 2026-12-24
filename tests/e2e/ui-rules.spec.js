@@ -255,3 +255,38 @@ test('Tàu Xuyên Âu: hết ván thì thẻ người chơi, quân trên đườ
   expect(r.lost.length).toBeGreaterThan(0); r.lost.forEach((x) => expect(x).toBe('lost✕'));
   expect(errors).toEqual([]);
 });
+
+test('Tàu Xuyên Âu: mất tin thả chuột (Chrome trên MacBook) thì bản đồ không dính theo con trỏ', async ({ page }) => {
+  const errors = await prepare(page);
+  await page.goto('games/ttr/index.html?fast');
+  await page.locator('.lby-go').click();
+  await page.locator('#sheet [data-k]').nth(0).click();
+  await page.locator('#sheet [data-k]').nth(1).click();
+  await page.locator('#keep').click();
+  const box = await page.locator('#board').boundingBox(),
+    x = box.x + box.width / 2,
+    y = box.y + box.height / 2,
+    view = () => page.locator('#board').getAttribute('viewBox');
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, -400); // phóng to thì mới kéo được; chờ phóng xong hẳn
+  for (let was = ''; was !== (was = await view()); ) await page.waitForTimeout(300);
+  // nuốt tin thả chuột trước khi trang kịp nghe, như lỗi trên máy thật
+  await page.evaluate(() => {
+    window.__mute = '';
+    for (const t of ['pointerup', 'lostpointercapture']) addEventListener(t, (e) => { if (window.__mute.includes(t)) e.stopImmediatePropagation(); }, true);
+  });
+  for (const mute of ['', 'pointerup', 'pointerup lostpointercapture']) {
+    const start = await view();
+    await page.evaluate((m) => { window.__mute = m; }, mute);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 40, y - 20, { steps: 4 });
+    const held = await view();
+    expect(held, 'đang giữ chuột thì bản đồ đi theo').not.toBe(start);
+    await page.mouse.up();
+    await page.mouse.move(x + 60, y + 40, { steps: 5 });
+    expect(await view(), 'đã thả chuột thì bản đồ đứng yên, nuốt: ' + (mute || 'không')).toBe(held);
+    await expect(page.locator('#board')).not.toHaveClass(/drag/);
+  }
+  expect(errors).toEqual([]);
+});

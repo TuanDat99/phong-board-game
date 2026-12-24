@@ -77,6 +77,11 @@
   const fmt = (SG.fmt = function (n) {
     return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, tr('.', 'sep')) + tr('đ', 'dong');
   });
+  // màu của người p (ván lưu từ bản cũ chưa có col: lấy màu nhân vật)
+  SG.color = function (G, p) {
+    const P = G.P[p];
+    return SG.COLORS[P.col == null ? P.ch : P.col].a;
+  };
   const nm = (SG.nm = function (G, p) {
     return p < 0 ? tr('Ngân hàng') : p === 0 ? tr('Bạn') : SG.CHARS[G.P[p].ch].short;
   });
@@ -95,7 +100,12 @@
       mode = CAP[o.mode] == null ? 'fast' : o.mode,
       real = o.seed == null,
       speed = o.speed != null ? !!o.speed : mode !== 'classic';
-    const seed = (real ? Math.random() * 4294967296 : o.seed) | 0;
+    const seed =
+      (!real
+        ? o.seed
+        : g.crypto && g.crypto.getRandomValues
+          ? g.crypto.getRandomValues(new Uint32Array(1))[0]
+          : Math.random() * 4294967296) | 0;
     const G = {
       seed: seed,
       dseed: mul(seed ^ 0x5bd1e995)[1] | 0,
@@ -106,6 +116,7 @@
       cap: CAP[mode],
       rule: {
         speed: speed,
+        spot: o.spot != null ? !!o.spot : mode !== 'classic', // xây kiểu Sài Gòn: đứng ô nào xây ô đó, khỏi đủ bộ
         fest: o.fest != null ? !!o.fest : mode !== 'classic',
         pot: !!o.pot,
         go2: !!o.go2,
@@ -143,11 +154,14 @@
       card: null,
       no: {},
       still: 0,
+      // sổ thống kê cho bảng kết quả: tiền thuê từng người thu, từng ô thu, số lần vào khám
+      tally: { got: Array(n).fill(0), lot: {}, jail: Array(n).fill(0) },
       log: [],
       ev: [],
       result: null
     };
     const mine = o.ch != null ? o.ch : 0,
+      hue = o.col != null ? o.col : mine, // màu bạn chọn; máy nào vốn mang màu đó thì đổi sang màu của nhân vật bạn
       rest = shuffle(
         G,
         [0, 1, 2, 3, 4, 5].filter(function (c) {
@@ -162,6 +176,7 @@
         free: [],
         out: false,
         ch: p ? rest[p - 1] : mine,
+        col: p ? (rest[p - 1] === hue ? mine : rest[p - 1]) : hue,
         lv: (o.levels && o.levels[p]) || G.level,
         laps: 0,
         wait: 2 + p
@@ -214,10 +229,31 @@
       return G.owner[i] === p;
     });
   });
-  const setHouses = function (G, k) {
-    return SETS[k].reduce(function (s, i) {
-      return s + G.h[i];
-    }, 0);
+  // các ô phố phải xây đều, bán đều cùng ô i: luật gốc là cả bộ màu, kiểu Sài Gòn thì ô nào tính ô đó
+  const unit = (SG.unit = function (G, i) {
+    return G.rule.spot ? [i] : SETS[T[i].g];
+  });
+  // còn nhà làm ô i chưa thế chấp, chưa đổi được
+  const housed = function (G, i) {
+    return (
+      T[i].k === 'st' &&
+      unit(G, i).some(function (x) {
+        return G.h[x] > 0;
+      })
+    );
+  };
+  // tên các ô p còn thiếu để đủ bộ k, kèm người đang giữ
+  const lacking = function (G, p, k) {
+    return (
+      SETS[k]
+        .filter(function (x) {
+          return G.owner[x] !== p;
+        })
+        .map(function (x) {
+          return T[x].name + (G.owner[x] < 0 ? '' : ' (' + nm(G, G.owner[x]) + ')');
+        })
+        .join(', ') + '.'
+    );
   };
   const countOf = function (G, p, list) {
     return list.filter(function (i) {
@@ -241,6 +277,28 @@
     }
     if (typeof mult === 'number') r *= mult;
     return G.fest === i ? r * 2 : r;
+  };
+  // vì sao ra số tiền thuê đó: "3 nhà · Lễ Hội ×2". Rỗng: thuê đất trống bình thường
+  SG.rentWhy = function (G, i, sum, mult) {
+    const t = T[i],
+      o = G.owner[i],
+      h = G.h[i],
+      w = [];
+    if (o < 0 || G.mort[i]) return '';
+    if (t.k === 'rr') {
+      const n = countOf(G, o, RR);
+      w.push(n + tr(' bến', n > 1 ? 'stations' : 'station'));
+    } else if (t.k === 'ut') {
+      const n = countOf(G, o, UT);
+      w.push(
+        mult === 'card' ? tr('Cơ Hội') : n + tr(' tiện ích', n > 1 ? 'utilities' : 'utility'),
+        tr('xúc xắc ') + (sum || 7)
+      );
+    } else if (h) w.push(h === 5 ? tr('Biệt thự') : h + tr(' nhà', h > 1 ? 'houses' : 'house'));
+    else if (hasSet(G, o, t.g)) w.push(tr('đủ bộ ×2'));
+    if (typeof mult === 'number' && mult > 1) w.push(tr('Cơ Hội') + ' ×' + mult);
+    if (G.fest === i) w.push(tr('Lễ Hội ×2'));
+    return w.join(' · ');
   };
   const mortVal = (SG.mortVal = function (i) {
     return T[i].price / 2;
@@ -281,8 +339,11 @@
   };
 
   /* ---------- Tiền và nợ ---------- */
-  function owe(G, p, to, amt, why, i) {
-    if (amt > 0) G.debts.push({ p: p, to: to, amt: amt, why: why, i: i == null ? -1 : i });
+  function owe(G, p, to, amt, why, i, note) {
+    if (amt <= 0) return;
+    const d = { p: p, to: to, amt: amt, why: why, i: i == null ? -1 : i };
+    if (note) d.note = note; // công thức tiền thuê, chỉ để ghi nhật ký
+    G.debts.push(d);
   }
   function gain(G, p, amt, why) {
     G.P[p].cash += amt;
@@ -292,6 +353,10 @@
     G.P[d.p].cash -= d.amt;
     if (d.to >= 0) G.P[d.to].cash += d.amt;
     else if (G.rule.pot && /^(tax|card|jail)$/.test(d.why)) G.pot += d.amt;
+    if (d.why === 'rent') {
+      G.tally.got[d.to] += d.amt;
+      G.tally.lot[d.i] = (G.tally.lot[d.i] || 0) + d.amt;
+    }
     ev(G, { t: 'pay', p: d.p, to: d.to, amt: d.amt, why: d.why, i: d.i });
     say(
       G,
@@ -301,7 +366,7 @@
         fmt(d.amt) +
         tr(' cho ') +
         nm(G, d.to) +
-        (d.i >= 0 ? ' (' + T[d.i].name + ')' : '') +
+        (d.i >= 0 ? ' (' + T[d.i].name + (d.note ? ': ' + d.note : '') + ')' : '') +
         '.'
     );
   }
@@ -461,6 +526,12 @@
   };
 
   /* ---------- Đi quân ---------- */
+  /* Kiểu Sài Gòn nhịp Tới Cùng: từ vòng 61 qua Chợ Bến Thành không còn nhận tiền. Không có dòng này thì cứ 100 ván có 3 ván hai người
+     càng đi càng giàu, 1.500 vòng vẫn chưa ai thua */
+  SG.DRY = 60;
+  SG.dry = function (G) {
+    return !!G.rule.spot && !G.cap && G.round > SG.DRY;
+  };
   function walk(G, p, steps, how) {
     const P = G.P[p],
       from = P.pos,
@@ -470,13 +541,15 @@
     ev(G, { t: 'move', p: p, from: from, to: to, steps: steps, how: how || '' });
     if (pass) {
       P.laps++;
-      const amt = to === 0 && G.rule.go2 ? SALARY * 2 : SALARY;
-      gain(G, p, amt, 'go');
-      say(
-        G,
-        p,
-        nm(G, p) + (to === 0 ? tr(' dừng ở Chợ Bến Thành, nhận ') : tr(' qua Chợ Bến Thành, nhận ')) + fmt(amt) + '.'
-      );
+      const amt = SG.dry(G) ? 0 : to === 0 && G.rule.go2 ? SALARY * 2 : SALARY;
+      if (amt) {
+        gain(G, p, amt, 'go');
+        say(
+          G,
+          p,
+          nm(G, p) + (to === 0 ? tr(' dừng ở Chợ Bến Thành, nhận ') : tr(' qua Chợ Bến Thành, nhận ')) + fmt(amt) + '.'
+        );
+      }
     }
     land(G, p, how);
   }
@@ -502,7 +575,8 @@
       let sum = G.sum,
         mult = 1;
       if (how === 'rr2') mult = 2;
-      if (how === 'ut10') {
+      // đất thế chấp thì miễn tiền thuê, khỏi tung lại xúc xắc
+      if (how === 'ut10' && !G.mort[i]) {
         mult = 'card';
         const a = die(G),
           b = die(G);
@@ -511,8 +585,9 @@
       }
       const amt = SG.rent(G, i, sum, mult);
       if (amt) {
-        ev(G, { t: 'rent', p: p, to: G.owner[i], i: i, amt: amt });
-        owe(G, p, G.owner[i], amt, 'rent', i);
+        const note = SG.rentWhy(G, i, sum, mult);
+        ev(G, { t: 'rent', p: p, to: G.owner[i], i: i, amt: amt, note: note });
+        owe(G, p, G.owner[i], amt, 'rent', i, note);
       } else ev(G, { t: 'free', p: p, i: i });
       return;
     }
@@ -536,6 +611,7 @@
     say(G, p, nm(G, p) + tr(' vào Khám Chí Hòa.'));
     P.pos = 10;
     P.jail = 1;
+    G.tally.jail[p]++;
     G.again = false;
     G.lord = false;
   }
@@ -548,8 +624,11 @@
     G.card = { id: id, p: p };
     ev(G, { t: 'card', p: p, id: id });
     say(G, p, nm(G, p) + tr(' rút: ') + c.title);
-    const others = SG.alive(G).filter(function (q) {
-      return q !== p;
+    // trả hay thu nhiều người: theo chiều vòng chơi, từ người ngay sau. Thiếu tiền thì ai trước được trước
+    const others = G.P.map(function (_, k) {
+      return (p + k) % G.P.length;
+    }).filter(function (q) {
+      return q !== p && !G.P[q].out;
     });
     switch (e[0]) {
       case 'go':
@@ -894,24 +973,66 @@
     const t = T[i];
     if (!t || t.k !== 'st') return tr('Chỉ xây được trên ô phố.');
     if (G.owner[i] !== p) return tr('Ô này không phải của bạn.');
-    if (!hasSet(G, p, t.g)) return tr('Phải có đủ bộ màu mới được xây.');
-    if (
-      SETS[t.g].some(function (x) {
-        return G.mort[x];
-      })
-    )
-      return tr('Bộ màu có ô đang thế chấp, chuộc lại rồi mới xây.');
-    if (G.h[i] >= 5) return tr('Ô này đã có biệt thự.');
-    if (
-      SETS[t.g].some(function (x) {
-        return G.h[x] < G.h[i];
-      })
-    )
-      return tr('Phải xây đều: xây ô ít nhà hơn trước.');
+    if (G.rule.spot) {
+      if (G.h[i] >= 5) return tr('Ô này đã có biệt thự.');
+      if (G.P[p].pos !== i) return tr('Dừng đúng ô này mới xây được.');
+      // đầu lượt sau quân còn đậu ở ô cũ: đó không phải là vừa dừng ở đây
+      if (G.phase === 'roll' && !G.dbl) return tr('Tung xúc xắc rồi dừng ở ô của bạn mới xây được.');
+      if (G.mort[i]) return tr('Ô này đang thế chấp, chuộc lại rồi mới xây.');
+      // ba vòng đầu chặn bớt: không thì mua xong dồn tiền xây 4 nhà ngay, có người phá sản từ vòng 5
+      if (G.h[i] < 4 && G.h[i] >= G.round) return tr('Vòng #: mỗi ô chỉ xây tới # nhà.').replace(/#/g, G.round);
+      if (G.h[i] === 4 && !hasSet(G, p, t.g))
+        return tr('Đủ bộ màu mới lên được biệt thự. Còn thiếu: ') + lacking(G, p, t.g);
+    } else {
+      if (!hasSet(G, p, t.g)) return tr('Đủ bộ màu mới được xây. Còn thiếu: ') + lacking(G, p, t.g);
+      if (
+        SETS[t.g].some(function (x) {
+          return G.mort[x];
+        })
+      )
+        return tr('Bộ màu có ô đang thế chấp, chuộc lại rồi mới xây.');
+      if (G.h[i] >= 5) return tr('Ô này đã có biệt thự.');
+      if (
+        SETS[t.g].some(function (x) {
+          return G.h[x] < G.h[i];
+        })
+      )
+        return tr('Phải xây đều: xây ô ít nhà hơn trước.');
+    }
     if (G.h[i] === 4 ? !G.bank.hotel : !G.bank.house)
       return G.h[i] === 4 ? tr('Ngân hàng đã hết biệt thự.') : tr('Ngân hàng đã hết nhà phố.');
     if (G.P[p].cash < t.build) return tr('Không đủ tiền xây.');
     return '';
+  };
+  // các bộ màu mà người p xây thêm được ngay lúc này (đúng lượt, đủ tiền, ngân hàng còn nhà)
+  SG.sites = function (G, p) {
+    if (gate(G, p)) return [];
+    return SETS.map(function (_, k) {
+      return k;
+    }).filter(function (k) {
+      return SETS[k].some(function (i) {
+        return !SG.whyNotBuild(G, p, i);
+      });
+    });
+  };
+  // đứng ở ô i thì p xây được tới nấc mấy ngay bây giờ, và vì sao chưa được nấc kế tiếp
+  SG.upTo = function (G, p, i) {
+    const W = Object.assign({}, G, {
+      h: G.h.slice(),
+      bank: Object.assign({}, G.bank),
+      P: G.P.map(function (x) {
+        return Object.assign({}, x);
+      })
+    });
+    let why;
+    while (!(why = SG.whyNotBuild(W, p, i))) {
+      W.P[p].cash -= T[i].build;
+      if (++W.h[i] === 5) {
+        W.bank.hotel--;
+        W.bank.house += 4;
+      } else W.bank.house--;
+    }
+    return { h: W.h[i], why: W.h[i] < 5 ? why : '' };
   };
   SG.build = function (G, p, i) {
     const b = gate(G, p) || SG.whyNotBuild(G, p, i);
@@ -930,7 +1051,7 @@
   // bán một nấc ở ô i. Biệt thự cần 4 nhà của ngân hàng; thiếu nhà thì phải hạ cả bộ xuống mức ngân hàng còn đủ
   SG.sellPlan = function (G, p, i) {
     const t = T[i],
-      S = t && t.k === 'st' ? SETS[t.g] : null;
+      S = t && t.k === 'st' ? unit(G, i) : null;
     if (!S || G.owner[i] !== p) return no(tr('Ô này không phải của bạn.'));
     if (!G.h[i]) return no(tr('Ô này chưa có nhà.'));
     if (
@@ -976,7 +1097,7 @@
     if (b) return no(b);
     const plan = SG.sellPlan(G, p, i);
     if (!plan.ok) return plan;
-    SETS[T[i].g].forEach(function (x, j) {
+    unit(G, i).forEach(function (x, j) {
       const was = G.h[x],
         now = plan.to[j];
       if (was === now) return;
@@ -993,7 +1114,8 @@
   SG.whyNotMortgage = function (G, p, i) {
     if (G.owner[i] !== p) return tr('Ô này không phải của bạn.');
     if (G.mort[i]) return tr('Ô này đã thế chấp.');
-    if (T[i].k === 'st' && setHouses(G, T[i].g)) return tr('Phải bán hết nhà của cả bộ màu trước.');
+    if (housed(G, i))
+      return G.rule.spot ? tr('Phải bán hết nhà ở ô này trước.') : tr('Phải bán hết nhà của cả bộ màu trước.');
     return '';
   };
   SG.mortgage = function (G, p, i) {
@@ -1137,8 +1259,12 @@
       if (x.free > G.P[p].free.length) return nm(G, p) + tr(' không có đủ giấy bảo lãnh.');
       for (const i of x.lots) {
         if (G.owner[i] !== p) return T[i].name + tr(' không thuộc về ') + nm(G, p) + '.';
-        if (T[i].k === 'st' && setHouses(G, T[i].g))
-          return tr('Phải bán hết nhà của bộ màu trước khi đổi ') + T[i].name + '.';
+        if (housed(G, i))
+          return (
+            (G.rule.spot ? tr('Phải bán hết nhà trước khi đổi ') : tr('Phải bán hết nhà của bộ màu trước khi đổi ')) +
+            T[i].name +
+            '.'
+          );
       }
       // nhận đất đang thế chấp thì phải nộp 10% ngay
       const fee = x.lots.reduce(function (s, i) {
@@ -1239,7 +1365,7 @@
     nearest: nearest,
     countOf: countOf,
     freeLots: freeLots,
-    setHouses: setHouses,
+    housed: housed,
     tradeKey: tradeKey
   };
 })(typeof window !== 'undefined' ? window : globalThis);

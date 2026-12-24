@@ -32,7 +32,7 @@ async function monkey([seed, many]) {
   // chỉ những thứ người chơi thật sự bấm trúng: đang hiện, không bị lớp khác che
   const reach = () =>
     $$('button, [data-do], [data-act], .tl').filter((e) => {
-      if (e.disabled || e.id === 'bQuit' || /^(lobby|new)$/.test(e.dataset.do || '')) return false;
+      if (e.disabled || e.id === 'bQuit' || /^(lobby|new|again|setup)$/.test(e.dataset.do || '')) return false;
       const r = e.getBoundingClientRect(),
         x = r.left + r.width / 2,
         y = r.top + r.height / 2;
@@ -92,8 +92,8 @@ async function monkey([seed, many]) {
       ),
       own = line(SG.LOTS.filter((i) => G.owner[i] >= 0).map((i) => i + ':' + G.owner[i]));
     if (seen !== own) return 'biển chủ đất ' + seen + ' khác ván ' + own;
-    if (SG.actor(G) === 0 && !reach().length) return 'tới lượt mà không có nút nào, pha ' + G.phase;
-    return '';
+    // thỉnh thoảng đóng hết các hộp đang mở: nút trả lời phải còn đó, nếu không là treo ván
+    return SG.actor(G) === 0 && !asking() && !rnd(3) ? window.__sgClear(rnd(3)) : '';
   };
   const MAIN = /^(roll|end|buy|decline|bid|pass|cardok|send|accept|refuse|paydebt|bankrupt|bus|keepmort)$/;
   for (let k = 0; k < many; k++) {

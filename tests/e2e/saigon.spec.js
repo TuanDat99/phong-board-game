@@ -21,7 +21,8 @@ async function open(page, url) {
 async function put(page, f) {
   await page.evaluate((code) => {
     if (window.Common.closeLobby) window.Common.closeLobby();
-    const G = SG.newGame({ n: 4, seed: 5, mode: 'last', speed: false, level: 'medium' });
+    // các thế ở file này dựng theo luật xây gốc (đủ bộ); kiểu Sài Gòn có test riêng trong saigon-ui.spec.js
+    const G = SG.newGame({ n: 4, seed: 5, mode: 'last', speed: false, level: 'medium', spot: false });
     G.ev = [];
     G.cur = 0;
     new Function('G', '(' + code + ')(G)')(G);
@@ -207,7 +208,7 @@ test.describe('SaiGonMonopoly', () => {
   test('D4: đủ ảnh sg-*.jpg và bản đóng gói cho máy mở thẳng file còn khớp', async ({ page }) => {
     const errors = await open(page);
     const files = fs.readdirSync(path.join(ROOT, 'assets/art')).filter((f) => /^sg-.*\.jpg$/.test(f));
-    expect(files.length).toBe(53);
+    expect(files.length).toBe(64);
     const bad = await page.evaluate(
       (list) =>
         Promise.all(
@@ -239,7 +240,7 @@ test.describe('SaiGonMonopoly', () => {
       const seen = [];
       for (let k = 0; k < 2; k++) {
         const a = await page.evaluate(() => SGUI.textureAudit());
-        expect(a.images).toEqual({ total: 53, loaded: 53 });
+        expect(a.images).toEqual({ total: 64, loaded: 64 });
         expect(a.center.dev, kind + ': giữa bàn phải có nét bản đồ').toBeGreaterThan(12);
         a.tiles.forEach((t) => expect(t.dev, kind + ' ô ' + t.i).toBeGreaterThan(20));
         // tranh phủ kín ô phố: sát mép trái và mép phải cũng là tranh, không còn lề giấy trống
@@ -979,6 +980,172 @@ test.describe('SaiGonMonopoly', () => {
     expect(errors).toEqual([]);
   });
 
+  test('D8: chuột trái xoay góc nhìn, chuột phải rê bàn, bấm chuột phải không mở ô', async ({ page }) => {
+    const errors = await prepare(page);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('games/saigon/index.html?view=3d&fast');
+    await page.locator('.lby-go').click();
+    await idle(page);
+    await page.evaluate(() => {
+      window.__menu = [];
+      window.__pick = [];
+      SGUI.view().onPick = (i) => window.__pick.push(i);
+      window.addEventListener('contextmenu', (e) => window.__menu.push(e.defaultPrevented));
+      SGUI.view().home();
+    });
+    await page.waitForTimeout(300);
+    const look = () =>
+        page.evaluate(() => {
+          const v = SGUI.view(),
+            [a, b, c] = [0, 10, 20].map((i) => v.spot(i));
+          return {
+            a,
+            turn: Math.atan2(b.y - a.y, b.x - a.x),
+            size: Math.hypot(c.x - a.x, c.y - a.y),
+            saved: (JSON.parse(localStorage.getItem('sg-angle3')) || { x: 0 }).x
+          };
+        }),
+      drag = async (button, x, y, to) => {
+        await page.mouse.move(x, y);
+        await page.mouse.down({ button });
+        await page.mouse.move(to[0], to[1], { steps: 8 });
+        await page.mouse.up({ button });
+        await page.waitForTimeout(300);
+      };
+    const s0 = await look();
+    // rê chuột phải từ ngay tâm ô ĐI: ô ấy đi theo đúng con trỏ, góc xoay giữ nguyên
+    await drag('right', s0.a.x, s0.a.y, [s0.a.x - 120, s0.a.y - 70]);
+    const s1 = await look();
+    expect(Math.abs(s1.a.x - (s0.a.x - 120)), 'ô bám theo con trỏ, ngang').toBeLessThan(6);
+    expect(Math.abs(s1.a.y - (s0.a.y - 70)), 'ô bám theo con trỏ, dọc').toBeLessThan(6);
+    expect(s1.saved, 'chỗ vừa rê tới được nhớ cho lần sau').not.toBe(0);
+    const c = await page.evaluate(() => SGUI.view().center());
+    // chuột trái: góc xoay đổi
+    await drag('left', c.x, c.y, [c.x + 120, c.y]);
+    const s2 = await look();
+    expect(Math.abs(s2.turn - s0.turn), 'chuột trái phải xoay bàn').toBeGreaterThan(0.2);
+    expect(await page.evaluate(() => window.__pick), 'kéo chuột không được mở ô').toEqual([]);
+    // bấm chuột phải tại chỗ: không mở ô, không hiện bảng của trình duyệt
+    await page.mouse.click(s2.a.x, s2.a.y, { button: 'right' });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__pick)).toEqual([]);
+    // rê ra ngoài bàn, thả trên thẻ nhân vật: cũng không hiện bảng của trình duyệt
+    const p = await page.locator('.pl').first().boundingBox();
+    await drag('right', c.x, c.y, [p.x + p.width / 2, p.y + p.height / 2]);
+    const menus = await page.evaluate(() => window.__menu);
+    expect(menus.length).toBeGreaterThan(0);
+    expect(menus.every(Boolean), 'bảng chuột phải của trình duyệt phải bị chặn: ' + menus).toBe(true);
+    // rê hết cỡ thì bàn vẫn còn trong màn hình
+    for (let k = 0; k < 4; k++) await drag('right', 200, 700, [1300, 60]);
+    const far = await page.evaluate(() => SGUI.view().center());
+    expect(far.x > 0 && far.x < 1366 && far.y > 0 && far.y < 768, JSON.stringify(far)).toBe(true);
+    await page.evaluate(() => SGUI.view().home());
+    await page.waitForTimeout(300);
+    const s3 = await look();
+    expect(Math.hypot(s3.a.x - s0.a.x, s3.a.y - s0.a.y), 'nút Góc chuẩn đưa bàn về giữa').toBeLessThan(3);
+    // Shift + chuột trái cũng là rê bàn (tiện cho bàn di của MacBook)
+    await page.keyboard.down('Shift');
+    await drag('left', s3.a.x, s3.a.y, [s3.a.x - 90, s3.a.y - 50]);
+    await page.keyboard.up('Shift');
+    const s4 = await look();
+    expect(Math.hypot(s4.a.x - (s3.a.x - 90), s4.a.y - (s3.a.y - 50)), 'Shift: ô bám theo con trỏ').toBeLessThan(6);
+    // giữ trái rồi bấm thêm phải, thả từng nút: không kẹt, không mở ô
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.up({ button: 'right' });
+    await page.mouse.up({ button: 'left' });
+    const s5 = await look();
+    await page.mouse.move(c.x + 200, c.y + 60, { steps: 5 });
+    await page.waitForTimeout(300);
+    const s6 = await look();
+    expect(Math.hypot(s6.a.x - s5.a.x, s6.a.y - s5.a.y), 'thả hết nút thì bàn đứng yên').toBeLessThan(1);
+    expect(await page.evaluate(() => window.__pick), 'bấm chồng hai nút không được mở ô').toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  /* Chrome trên MacBook mở bảng chuột phải ngay lúc nhấn rồi nuốt mất pointerup: bàn từng dính theo con trỏ tới khi bấm thêm phát nữa.
+     Giả lại đúng chuỗi sự kiện đó, và mọi cách khác làm mất pointerup */
+  test('D8: mất tin thả chuột (MacBook) thì bàn vẫn buông ra ngay', async ({ page }) => {
+    const errors = await prepare(page);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('games/saigon/index.html?view=3d&fast');
+    await page.locator('.lby-go').click();
+    await idle(page);
+    const r = await page.evaluate(async () => {
+      const v = SGUI.view(),
+        W = document.querySelector('#board canvas'),
+        c = v.center(),
+        nap = (ms) => new Promise((ok) => setTimeout(ok, ms)),
+        spot = () => [0, 10].flatMap((i) => [v.spot(i).x, v.spot(i).y]),
+        fire = (to, type, x, y, o) =>
+          to.dispatchEvent(
+            new PointerEvent(
+              type,
+              Object.assign(
+                {
+                  bubbles: true,
+                  cancelable: true,
+                  pointerId: 1,
+                  pointerType: 'mouse',
+                  clientX: c.x + x,
+                  clientY: c.y + y
+                },
+                o
+              )
+            )
+          ),
+        far = (a, b) => Math.max(...a.map((n, k) => Math.abs(n - b[k]))),
+        out = {},
+        picks = [];
+      v.onPick = (i) => picks.push(i);
+      const press = {
+          'chuột phải': { button: 2, buttons: 2 },
+          'chuột trái': { button: 0, buttons: 1 },
+          'Ctrl + trái': { button: 0, buttons: 1, ctrlKey: true },
+          'chuột giữa': { button: 1, buttons: 4 }
+        },
+        lose = {
+          'nuốt pointerup': () => {},
+          'rời cửa sổ': () => window.dispatchEvent(new Event('blur')),
+          'mất quyền bắt con trỏ': () => fire(W, 'lostpointercapture', 60, 30, {}),
+          'thả ở chỗ khác': () => fire(document.body, 'pointerup', 60, 30, { button: 0 })
+        };
+      for (const p in press)
+        for (const l in lose) {
+          v.home();
+          await nap(60);
+          const a = spot();
+          fire(W, 'pointerdown', 0, 0, press[p]);
+          const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+          W.dispatchEvent(menu);
+          for (let k = 1; k <= 4; k++) fire(W, 'pointermove', k * 15, k * 8, { button: -1, buttons: press[p].buttons });
+          await nap(40);
+          const b = spot();
+          lose[l]();
+          // đã thả hết nút: con trỏ đi tiếp mà bàn phải đứng yên. Cả khi trình duyệt vẫn báo còn giữ nút sau khi mất cửa sổ
+          const still = l === 'nuốt pointerup' ? 0 : press[p].buttons;
+          for (let k = 5; k <= 12; k++) fire(W, 'pointermove', k * 15, k * 8, { button: -1, buttons: still });
+          await nap(40);
+          out[p + ', ' + l] = [far(a, b) > 15, far(b, spot()) < 0.5, W.style.cursor !== 'move', menu.defaultPrevented];
+        }
+      // nút Lùi trên thân chuột: không đụng gì tới bàn
+      const a = spot();
+      fire(W, 'pointerdown', 0, 0, { button: 3, buttons: 8 });
+      fire(W, 'pointermove', 90, 40, { button: -1, buttons: 8 });
+      await nap(40);
+      out['nút Lùi'] = far(a, spot()) < 0.5;
+      await nap(300);
+      return { out, picks };
+    });
+    for (const k in r.out)
+      expect(r.out[k], k + ': [có đi theo tay, thả thì đứng yên, con trỏ trở lại, chặn bảng chuột phải]').toEqual(
+        k === 'nút Lùi' ? true : [true, true, true, true]
+      );
+    expect(r.picks).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
   for (const kind of ['3d', 'flat'])
     test(
       'D8: biển chủ đất đúng chủ, đủ bộ, thế chấp, đổi chủ; rê chuột lên thẻ thì đất sáng lên, bàn ' + kind,
@@ -1284,13 +1451,13 @@ test.describe('SaiGonMonopoly', () => {
     await gear.click();
     await page.locator('#cam [data-do="front"]').click();
     await expect(menu).toBeHidden();
-    // bàn phẳng: chỉ còn hai dòng dùng được
+    // bàn phẳng: chỉ còn hai dòng về bàn cờ, cộng Ván mới và Đổi thiết lập
     await gear.click();
     await page.locator('#cam [data-do="view"]').click();
-    await expect(page.locator('#cam button')).toHaveCount(2);
+    await expect(page.locator('#cam button')).toHaveCount(4);
     expect(await page.evaluate(() => SGUI.view().kind)).toBe('flat');
     await page.locator('#cam [data-do="view"]').click();
-    await expect(page.locator('#cam button')).toHaveCount(6);
+    await expect(page.locator('#cam button')).toHaveCount(8);
     expect(errors).toEqual([]);
   });
 
@@ -1311,6 +1478,389 @@ test.describe('SaiGonMonopoly', () => {
       return { frames, shades: SGUI.shadowAudit().count - from };
     });
     expect(r.shades).toBeGreaterThan(r.frames * 0.7);
+    expect(errors).toEqual([]);
+  });
+
+  /* ---------- D9: hoạt ảnh theo docs/SAIGON-ANIMATION-PLAN.md, chạy thật, không ?fast ---------- */
+  const real = async (page, kind) => {
+    const errors = await prepare(page);
+    await page.goto('games/saigon/index.html?view=' + kind);
+    await page.locator('.lby-go').waitFor();
+    await page.evaluate(() => {
+      // ép hai viên xúc xắc kế tiếp, và đặt một lá lên đầu chồng
+      window.rig = (G, want) => {
+        for (let s = 1; ; s++) {
+          const X = { dseed: s };
+          if (want.every((d) => SG.die(X) === d)) return (G.dseed = s);
+        }
+      };
+      window.top1 = (G, d, test) => {
+        const id = SG.CARDS.find((c) => c.d === d && test(c)).id;
+        G.decks[d] = [id].concat(G.decks[d].filter((x) => x !== id));
+      };
+      window.slides = 0; // bảng trượt vào mấy lần
+      document.addEventListener('animationstart', (e) => e.animationName === 'pnin' && window.slides++);
+    });
+    return errors;
+  };
+  const ROLL = '#bar [data-do="roll"]';
+
+  for (const kind of ['3d', 'flat']) {
+    test(
+      'D9: sóng đủ bộ, đóng dấu, sập nhà, bật cổng hội: chạy xong sạch, ngắt ngang không lỗi; bàn ' + kind,
+      async ({ page }) => {
+        const errors = await real(page, kind);
+        await put(page, () => {});
+        const r = await page.evaluate(async () => {
+          const v = SGUI.view(),
+            S = JSON.parse(JSON.stringify(SGUI.state())),
+            wait = (ms) => new Promise((ok) => setTimeout(ok, ms)),
+            out = {};
+          [1, 3, 6, 8, 9].forEach((i) => (S.owner[i] = 0));
+          S.h[1] = 4;
+          S.h[3] = 5;
+          S.mort[6] = true;
+          S.fest = 8;
+          v.sync(S);
+          await wait(600);
+          const all = () => [v.setWave([6, 8, 9], '#f2c651'), v.split(1, 4), v.stamp(6), v.festPop(), v.vanish(2)];
+          out.kinds = all().map((x) => x instanceof Promise);
+          await Promise.all(all());
+          await wait(250);
+          out.done = SGUI.animStats().tweens;
+          // ngắt giữa chừng: dừng ngay, vẽ lại vẫn đúng
+          S.pos = 0;
+          all();
+          v.lower(1, 4);
+          await wait(90);
+          v.stop();
+          out.cut = SGUI.animStats().tweens;
+          v.sync(S);
+          await wait(700);
+          out.after = SGUI.animStats().tweens;
+          out.signs = v.signs().list.length;
+          // người phá sản: quân cờ không còn trên bàn
+          S.P[2].out = true;
+          await v.vanish(2);
+          v.sync(S);
+          out.calls = SGUI.animStats().drawCalls;
+          return out;
+        });
+        expect(r.kinds).toEqual([true, true, true, true, true]);
+        expect(r).toMatchObject({ done: 0, cut: 0, after: 0, signs: 5 });
+        expect(r.calls).toBeLessThanOrEqual(52);
+        expect(errors).toEqual([]);
+      }
+    );
+
+    test('D9: quân đáp xuống ô có người đứng sẵn thì không giật sang bên; bàn ' + kind, async ({ page }) => {
+      const errors = await real(page, kind);
+      await put(page, (G) => {
+        window.rig(G, [2, 3]);
+        G.P[0].pos = 1;
+        G.P[1].pos = G.P[2].pos = 6;
+        G.owner[6] = 0;
+      });
+      await page.waitForTimeout(400);
+      const jump = await page.evaluate(async (roll) => {
+        const v = SGUI.view(),
+          sync = v.sync,
+          at = () => [0, 1, 2].map((q) => v.tokenSpot(q));
+        return new Promise((ok) => {
+          v.sync = function (V) {
+            const a = at();
+            sync(V);
+            const b = at();
+            if (V.P[0].pos !== 6) return;
+            v.sync = sync;
+            ok(Math.max(...a.map((s, q) => Math.hypot(s.x - b[q].x, s.y - b[q].y))));
+          };
+          document.querySelector(roll).click();
+        });
+      }, ROLL);
+      expect(jump).toBeLessThan(3);
+      await idle(page);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('D9: bảng đấu giá và bảng Nhà đất đổi số thì đứng yên, không trượt vào lại; xây nhà chỉ tính bóng một lần mỗi khung', async ({
+    page
+  }) => {
+    test.setTimeout(90000);
+    const errors = await real(page, '3d');
+    await put(page, (G) => {
+      G.phase = 'auction';
+      G.then = 'end';
+      G.auc = { i: 39, bid: 500, by: 3, turn: 1, in: [false, true, true, true], lim: [-1, -1, -1, -1] };
+    });
+    await page.waitForFunction(() => SGUI.state().phase !== 'auction', null, { timeout: 40000 });
+    expect(await page.evaluate(() => window.slides)).toBe(1);
+    await put(page, (G) => (G.owner[1] = G.owner[3] = 0));
+    await page.locator('#bar [data-do="assets"]').click();
+    await page.waitForTimeout(350);
+    await page.evaluate(() => {
+      window.slides = 0;
+      window.__f = { n: 0, from: SGUI.shadowAudit().count, on: true };
+      const tick = () => {
+        window.__f.n++;
+        if (window.__f.on) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.locator('#ov [data-do="build"][data-i="1"]').click();
+    await idle(page);
+    const f = await page.evaluate(() => {
+      window.__f.on = false;
+      return { frames: window.__f.n, shades: SGUI.shadowAudit().count - window.__f.from, slides: window.slides };
+    });
+    expect(f.slides).toBe(0);
+    expect(f.shades).toBeLessThan(f.frames * 1.25);
+    await expect(page.locator('#ov .assets')).toBeVisible();
+    // đóng rồi mở lại thì vẫn trượt vào như thường
+    await page.keyboard.press('Escape');
+    await page.locator('#bar [data-do="assets"]').click();
+    await expect.poll(() => page.evaluate(() => window.slides)).toBe(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('D9: vé số trúng độc đắc: số seri quay rồi chốt đúng, có dấu vàng; tiền thưởng bay ra từ tờ vé', async ({
+    page
+  }) => {
+    const errors = await real(page, 'flat');
+    await put(page, (G) => {
+      window.rig(G, [1, 2]);
+      G.P[0].pos = 39;
+      window.top1(G, 'x', (c) => c.e[0] === 'get' && c.e[1] >= 2000);
+    });
+    const want = await page.evaluate(() => {
+      const d = document.createElement('div');
+      d.innerHTML = SGArt.card(SGUI.state().decks.x[0]);
+      window.__ser = [];
+      new MutationObserver(() => {
+        const e = document.querySelector('#cardv .ser');
+        if (e) window.__ser.push(e.textContent);
+      }).observe(document.querySelector('#cardv'), { subtree: true, childList: true, characterData: true });
+      return d.querySelector('.ser').textContent;
+    });
+    await page.locator(ROLL).click();
+    await expect(page.locator('#cardv .cv-jack')).toHaveText('TRÚNG ĐỘC ĐẮC!', { timeout: 15000 });
+    await expect(page.locator('#cardv .cv-ray.big')).toHaveCount(1);
+    await expect(page.locator('#cardv .ser')).toHaveText(want, { timeout: 3000 });
+    const seen = await page.evaluate(() => window.__ser);
+    expect(new Set(seen).size, 'số có chạy').toBeGreaterThan(5);
+    expect(seen[0], 'lúc lá còn úp chưa lộ số').not.toBe(want);
+    // lúc quay chỉ năm chữ số cuối đổi (có thể tình cờ trùng số thật rồi đổi tiếp); chốt xong thì đứng yên
+    for (const s of seen) expect(s.slice(0, -5) + s.length).toBe(want.slice(0, -5) + want.length);
+    await page.waitForTimeout(500);
+    const last = await page.evaluate(() => [window.__ser[window.__ser.length - 1], window.__ser.length]);
+    await page.waitForTimeout(300);
+    expect(last[0]).toBe(want);
+    expect(await page.evaluate(() => window.__ser.length), 'số chốt rồi thì không quay nữa').toBe(last[1]);
+    const from = await page.evaluate(() => {
+      const r = document.querySelector('#cardv .cv-in').getBoundingClientRect(),
+        cash = SGFx.cash;
+      window.__from = null;
+      SGFx.cash = function (a, b, n) {
+        if (!window.__from) window.__from = { x: a.x, y: a.y, n };
+        return cash(a, b, n);
+      };
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    await page.locator('#cardv [data-do="cardok"]').click();
+    await page.waitForFunction(() => window.__from);
+    const got = await page.evaluate(() => window.__from);
+    expect(got.n).toBe(2000);
+    expect(Math.hypot(got.x - from.x, got.y - from.y)).toBeLessThan(3);
+    await idle(page);
+    expect(await page.locator('.cv-ray, .cv-jack').count()).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('D9: hai ô thuế hiện biên lai đóng dấu rồi tự mất; bỏ ván giữa chừng không sót', async ({ page }) => {
+    const errors = await real(page, 'flat');
+    for (const [pos, words, lux] of [
+      [1, 'MÔN BÀI · ĐÃ THU', false],
+      [35, 'XA XỈ PHẨM', true]
+    ]) {
+      await put(
+        page,
+        pos === 1 ? (G) => (window.rig(G, [1, 2]), (G.P[0].pos = 1)) : (G) => (window.rig(G, [1, 2]), (G.P[0].pos = 35))
+      );
+      await page.locator(ROLL).click();
+      const slip = page.locator('.taxslip');
+      await expect(slip.locator('i')).toHaveText(words, { timeout: 15000 });
+      expect(await slip.evaluate((e) => e.classList.contains('lux'))).toBe(lux);
+      expect(await slip.locator('b').textContent()).toBe(pos === 1 ? '2.000đ' : '1.000đ');
+      const box = await slip.boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      await expect(slip).toHaveCount(0, { timeout: 2500 });
+      await idle(page);
+    }
+    await put(page, (G) => (window.rig(G, [1, 2]), (G.P[0].pos = 1)));
+    await page.locator(ROLL).click();
+    await page.locator('.taxslip').waitFor();
+    await page.evaluate(() => SGUI.newGame({ n: 4, seed: 3 }));
+    expect(await page.locator('.taxslip').count()).toBe(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('D9: phá sản còn nhà: nhà sập hết, có câu than, tiền giao cho chủ nợ khớp với luật', async ({ page }) => {
+    test.setTimeout(60000);
+    const errors = await real(page, 'flat');
+    await put(page, (G) => {
+      G.P[1].cash = 130;
+      [1, 3, 37, 39].forEach((i) => (G.owner[i] = 1));
+      G.h[1] = G.h[3] = 2;
+      G.h[37] = G.h[39] = 5;
+      G.bank.house -= 4;
+      G.bank.hotel -= 2;
+      G.cur = 1;
+      G.debts = [{ p: 1, to: 0, amt: 90000, why: 'rent', i: 5 }];
+      G.phase = 'debt';
+      G.then = 'end';
+      // tiền trên thẻ của bạn đổi những lần nào, và người phá sản có kịp nói câu gì không
+      window.__say = '';
+      window.__cash = [];
+      new MutationObserver(() => {
+        const b = document.querySelector('#pl1 .bub');
+        if (b && !b.hidden) window.__say = b.textContent;
+        const c = document.querySelector('#pl0 .cash');
+        if (c) window.__cash.push(+c.dataset.n);
+      }).observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['data-n', 'hidden']
+      });
+    });
+    await expect(page.locator('#pl1 .tags .bad')).toHaveText('Phá sản', { timeout: 15000 });
+    await expect(page.locator('#board [data-h]')).toHaveCount(0, { timeout: 4000 });
+    await page.waitForFunction(() => SGUI.state().P[1].out && !document.querySelector('.fx-banner'), null, {
+      timeout: 15000
+    });
+    await page.waitForFunction(() => window.__cash.length && window.__cash[window.__cash.length - 1] > 15000, null, {
+      timeout: 15000
+    });
+    const r = await page.evaluate(() => ({
+      cash: [...new Set(window.__cash)],
+      say: window.__say,
+      bank: SGUI.state().bank,
+      rule: SGUI.state().P[0].cash
+    }));
+    expect(r.say.length, 'người phá sản nói một câu').toBeGreaterThan(3);
+    // 130 tiền mặt + nửa giá nhà: 4 căn × 250 và 2 biệt thự × 5 × 1.000 (giá xây 500 và 2.000)
+    const gift = await page.evaluate(() => 130 + (4 * SG.TILES[1].build) / 2 + (10 * SG.TILES[39].build) / 2);
+    expect(r.cash.slice(0, 2)).toEqual([15000, 15000 + gift]);
+    expect(r.bank).toEqual({ house: 32, hotel: 12 });
+    expect(errors).toEqual([]);
+  });
+
+  // người chơi thiếu 5.200đ: đất lẻ, bến và bộ Cam 5-5-4; làm hết gợi ý là vừa đủ
+  const POOR = (G) => {
+    [16, 18, 19, 21, 23, 5].forEach((i) => (G.owner[i] = 0));
+    G.h[16] = G.h[18] = 5;
+    G.h[19] = 4;
+    G.bank.hotel -= 2;
+    G.bank.house -= 4;
+    G.P[0].cash = 300;
+    G.P[0].pos = 24;
+    G.owner[24] = 1;
+    G.phase = 'debt';
+    G.then = 'end';
+    G.debts = [{ p: 0, to: 1, amt: 5500, why: 'rent', i: 24 }];
+  };
+  ['3d', 'flat'].forEach((kind) =>
+    test(
+      'D10: thiếu nợ: gợi ý hiện Sổ Đỏ khi rê chuột, làm theo từng bước rồi dừng cho bạn tự trả; bàn ' + kind,
+      async ({ page }) => {
+        const errors = await real(page, kind);
+        await put(page, POOR);
+        const box = page.locator('#ov .adv'),
+          chips = box.locator('.adv-s'),
+          pay = page.locator('#ov [data-do="paydebt"]');
+        await expect(box).toBeVisible();
+        await expect(pay).toHaveClass(/\boff\b/);
+        const n = await chips.count();
+        expect(n).toBeGreaterThan(3);
+        // bước đầu: chip, dòng đất được tô và nút được viền là cùng một ô, nằm trên cùng
+        const first = await chips.first().getAttribute('data-i');
+        await expect(page.locator('#ov .rec-next .an')).toHaveAttribute('data-i', first);
+        await expect(page.locator('#ov .cbtn.rec')).toHaveAttribute('data-i', first);
+        await expect(page.locator('#ov .ag').first().locator('.rec-next')).toHaveCount(1);
+        // rê chuột lên một bước: Sổ Đỏ của đúng ô đó, nằm ngoài hộp
+        await chips.nth(2).hover();
+        const name = await page.evaluate(() => SG.TILES[+document.querySelectorAll('#ov .adv-s')[2].dataset.i].name);
+        await expect(page.locator('#tip')).toBeVisible();
+        await expect(page.locator('#tip')).toContainText(name);
+        await page.locator('#ov h2').hover();
+        await expect(page.locator('#tip')).toBeHidden();
+
+        // trong lúc chạy: bấm nút khác hay bấm ra ngoài đều không ăn, hộp không trượt vào lại
+        await page.evaluate(() => (window.slides = 0));
+        await box.locator('[data-do="apply-plan"]').click();
+        await expect(chips.nth(1)).toHaveClass(/did/);
+        await page.locator('#ov [data-do="trade"]').click();
+        await page.mouse.click(5, 400);
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#ov .debt.ok')).toBeVisible({ timeout: 15000 });
+        await expect(box.locator('[data-do="apply-plan"]')).toHaveCount(0);
+        await expect(box.locator('.adv-s.did')).toHaveCount(n);
+        await expect(pay).toHaveClass(/\bhot\b/);
+        expect(await page.evaluate(() => window.slides)).toBe(0);
+        // đủ tiền thì dừng: vẫn đang nợ, chưa ai trả hộ
+        const S1 = await page.evaluate(() => SGUI.state());
+        expect([S1.phase, S1.P[0].cash, S1.P[1].cash]).toEqual(['debt', 5500, 15000]);
+        expect([16, 18, 19].every((i) => S1.h[i] >= 3)).toBe(true);
+        await pay.click();
+        await idle(page);
+        const S2 = await page.evaluate(() => SGUI.state());
+        expect([S2.phase, S2.P[0].cash, S2.P[1].cash]).toEqual(['end', 0, 20500]);
+        await expect(page.locator('#ov')).toBeHidden();
+
+        // bỏ ván giữa lúc đang chạy: ván mới sạch, bấm được ngay
+        await put(page, POOR);
+        await page.locator('#ov [data-do="apply-plan"]').click();
+        await expect(chips.first()).toHaveClass(/did/);
+        await page.evaluate(() => SGUI.newGame({ n: 2, seed: 4, speed: false }));
+        await expect(page.locator('#ov')).toBeHidden();
+        await idle(page);
+        // không gom đủ: nói rõ còn thiếu bao nhiêu, mời giao dịch, không có gợi ý
+        await put(page, (G) => {
+          G.owner[12] = 0;
+          G.P[0].cash = 200;
+          G.phase = 'debt';
+          G.then = 'end';
+          G.debts = [{ p: 0, to: -1, amt: 2000, why: 'tax', i: 4 }];
+        });
+        await expect(page.locator('#ov .debt small')).toContainText('vẫn thiếu 1.050đ');
+        await expect(page.locator('#ov [data-do="trade"]')).toHaveClass(/\bhot\b/);
+        await expect(page.locator('#ov .adv')).toHaveCount(0);
+        expect(errors).toEqual([]);
+      }
+    )
+  );
+  test('D10: tự bấm từng ô khi thiếu nợ: gợi ý tính lại theo, thanh tiền đầy dần; hết nợ thì nhắc ô nên chuộc', async ({
+    page
+  }) => {
+    const errors = await real(page, 'flat');
+    await put(page, POOR);
+    const ratio = () => page.evaluate(() => +document.querySelector('#ov .debt-bar').dataset.r),
+      r0 = await ratio();
+    await page.locator('#ov [data-do="mortgage"][data-i="5"]').click();
+    await idle(page);
+    expect(await ratio()).toBeGreaterThan(r0);
+    expect(await page.locator('#ov .adv-s[data-i="5"]').count()).toBe(0);
+    await put(page, (G) => {
+      [16, 18, 19].forEach((i) => (G.owner[i] = 0));
+      G.mort[18] = true;
+    });
+    await page.locator('#bar [data-do="assets"]').click();
+    await expect(page.locator('#ov .rec-tag.good')).toHaveText('Nên chuộc');
+    await page.locator('#ov [data-do="redeem"][data-i="18"]').click();
+    await idle(page);
+    await expect(page.locator('#ov .rec-tag')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

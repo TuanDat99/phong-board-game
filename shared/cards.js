@@ -51,6 +51,7 @@
       p = p || {};
       return new Promise(function (res) {
         const ov = $('#ov'); let done = false, t = null;
+        if (ov._fin) ov._fin(); // bảng cũ xong hẳn đã, nếu không đồng hồ hẹn đóng của nó đóng nhầm bảng mới
         ov.innerHTML = '<div class="ov-box" role="dialog" aria-live="polite">' + html + '</div>';
         ov.hidden = false;
         const fin = function () { if (done) return; done = true; clearTimeout(t); ov.hidden = true; ov.innerHTML = ''; ov.onclick = null; res(); };

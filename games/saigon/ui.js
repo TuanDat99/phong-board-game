@@ -27,6 +27,7 @@
     epoch = 0,
     note = '',
     modal = '',
+    under = null, // hộp nằm dưới bảng xem ô đất: { modal, seen }
     tm = null,
     seen = -1,
     lastEv = '',
@@ -34,7 +35,14 @@
     wantEnd = false,
     cardOk = null,
     askAt = 0,
+    site = -1, // bộ màu đang mời xây (-1: không mời)
+    told = {}, // bộ nào đã nói là còn thiếu ô
+    stood = '', // chỗ dừng đã mời rồi
+    cell = true, // phiếu Khám Chí Hòa đang mở; bấm Thu gọn thì false, tới lượt sau lại mở
     builtAt = -1e9,
+    lastLot = -1, // ô vừa bán nhà hay vừa thế chấp: tiền thu về bay ra từ đó
+    prizeAt = null, // chỗ tờ vé số trúng thưởng vừa hiện: tiền thưởng bay ra từ đó
+    way = null, // { plan, done, on }: đang làm (on) hoặc vừa làm xong theo gợi ý trả nợ
     hold = false; // đang chờ người chơi trả lời hộp hỏi: máy không được đánh tiếp
   let opt = Object.assign({ n: '4', mode: 'last', ch: '0', level: 'medium' }, store.get('sg-opt', {}));
   const pref = {
@@ -43,7 +51,7 @@
     cam: store.get('sg-cam', true),
     city: store.get('sg-city', true)
   };
-  const IM = { card: [], corner: [], face: [], crest: [] },
+  const IM = { card: [], corner: [], face: [], crest: [], deck: {} },
     LOCAL = {};
   const snap = function () {
     return JSON.parse(JSON.stringify(G));
@@ -52,7 +60,7 @@
       return SG.nm(V, p);
     },
     colr = function (p) {
-      return SG.CHARS[V.P[p].ch].a;
+      return SG.color(V, p);
     };
   const pick = function (a) {
     return a[Math.floor(Math.random() * a.length)];
@@ -68,6 +76,13 @@
   };
   const LEVEL = { easy: tr('Dễ'), medium: tr('Trung bình'), hard: tr('Khó') };
   function buildSeats() {
+    // ai không mang màu gốc của nhân vật thì đồng xu tráng men lại theo màu mới
+    A.wear(
+      G.P.map(function (P, p) {
+        return { ch: P.ch, hex: SG.color(G, p) };
+      }),
+      IM.crest
+    );
     $('#left').innerHTML = $('#right').innerHTML = '';
     const order = {
       2: [[0], [1]],
@@ -89,7 +104,7 @@
             '"><button type="button" class="pl" data-do="assets" data-v="' +
             p +
             '" style="--c:' +
-            X.a +
+            SG.color(G, p) +
             '" title="' +
             tr('Xem nhà đất') +
             '"><span class="pf"><img src="' +
@@ -133,6 +148,13 @@
       }
     }, 620);
   }
+  // chỉ ghi lại phần tử khi nội dung của nó thật sự đổi
+  const put = function (e, html) {
+    if (e._h === html) return false;
+    e._h = html;
+    e.innerHTML = html;
+    return true;
+  };
   function hud() {
     V.P.forEach(function (X, p) {
       const w = pl(p),
@@ -145,18 +167,20 @@
       const built = lots.reduce(function (s, i) {
         return s + V.h[i];
       }, 0);
-      w.querySelector('.net').innerHTML =
+      put(
+        w.querySelector('.net'),
         '<b title="' +
-        tr('Tổng tài sản: tiền mặt, giá đất và nhà đã xây') +
-        '">' +
-        tr('TS') +
-        ' ' +
-        fmt(X.out ? 0 : SG.worth(V, p)) +
-        '</b><span>' +
-        lots.length +
-        tr(' lô') +
-        '</span>' +
-        (built ? '<span>' + A.icon('house') + built + '</span>' : '');
+          tr('Tổng tài sản: tiền mặt, giá đất và nhà đã xây') +
+          '">' +
+          tr('TS') +
+          ' ' +
+          fmt(X.out ? 0 : SG.worth(V, p)) +
+          '</b><span>' +
+          lots.length +
+          tr(' lô', lots.length === 1 ? 'lot' : 'lots') +
+          '</span>' +
+          (built ? '<span>' + A.icon('house') + built + '</span>' : '')
+      );
       const grp = SG.SETS.concat([
         [5, 15, 25, 35],
         [12, 28]
@@ -166,19 +190,42 @@
             return lots.indexOf(i) >= 0;
           });
           return own.length
-            ? '<span class="' +
-                (own.length === S.length ? 'set' : '') +
+            ? '<span class="grp' +
+                (own.length === S.length ? ' set' : '') +
                 '">' +
                 own
                   .map(function (i) {
+                    const t = T[i],
+                      h = V.h[i],
+                      mt = V.mort[i],
+                      fs = V.fest === i;
+                    const top =
+                      h === 5
+                        ? '<b class="hm" aria-hidden="true"></b>'
+                        : h
+                          ? '<b class="hp" aria-hidden="true">' + '<u></u>'.repeat(h) + '</b>'
+                          : '';
+                    const ic =
+                      t.k === 'rr'
+                        ? '<b class="di" aria-hidden="true">' + A.icon('train') + '</b>'
+                        : t.k === 'ut'
+                          ? '<b class="di" aria-hidden="true">' + A.icon(i === 12 ? 'bulb' : 'mail') + '</b>'
+                          : '';
                     return (
                       '<i data-i="' +
                       i +
                       '" style="--g:' +
                       P.gcolor(i) +
-                      '" class="' +
-                      (V.mort[i] ? 'mt' : '') +
-                      '"></i>'
+                      '" class="ddm k-' +
+                      t.k +
+                      (mt ? ' mt' : '') +
+                      (h === 5 ? ' htl-m' : h ? ' hs-m' : '') +
+                      (fs ? ' fs-m' : '') +
+                      '">' +
+                      top +
+                      ic +
+                      (mt ? '<b class="dlk" aria-hidden="true"></b>' : '') +
+                      '</i>'
                     );
                   })
                   .join('') +
@@ -186,32 +233,43 @@
             : '';
         })
         .join('');
-      w.querySelector('.pips').innerHTML = grp;
-      w.querySelector('.tags').innerHTML =
+      put(
+        w.querySelector('.pips'),
+        '<em class="pips-h"><b class="seal" aria-hidden="true"></b><span>' +
+          tr('Sổ đỏ') +
+          '</span>' +
+          (lots.length ? '<small>' + tr('rê xem') + '</small>' : '<small class="empty">' + tr('Chưa có') + '</small>') +
+          '</em><span class="pips-row">' +
+          (grp || '<em class="pips-none" aria-hidden="true"><b></b><b></b><b></b></em>') +
+          '</span>'
+      );
+      put(
+        w.querySelector('.tags'),
         (X.out ? '<b class="bad">' + tr('Phá sản') + '</b>' : '') +
-        (X.jail ? '<b class="jl">' + C.icon('lock') + tr('Tạm giam') + ' ' + X.jail + '/3</b>' : '') +
-        (X.free.length
-          ? '<b class="fr" title="' + tr('Giấy bảo lãnh') + '">' + C.icon('shield') + X.free.length + '</b>'
-          : '');
+          (X.jail ? '<b class="jl">' + C.icon('lock') + tr('Tạm giam') + ' ' + X.jail + '/3</b>' : '') +
+          (X.free.length
+            ? '<b class="fr" title="' + tr('Giấy bảo lãnh') + '">' + C.icon('shield') + X.free.length + '</b>'
+            : '')
+      );
     });
     $('#round').textContent = tr('Vòng ') + (V.cap ? Math.min(V.round, V.cap) : V.round);
-    $('#bank').innerHTML = P.bank(V);
-    $('#log').innerHTML = V.log
-      .slice(-40)
-      .map(function (l) {
-        return (
-          '<li class="' +
-          (l.p < 0 ? 'sys' : 'p' + l.p) +
-          '"' +
-          (l.p < 0 ? '' : ' style="--c:' + colr(l.p) + '"') +
-          '>' +
-          l.msg +
-          '</li>'
-        );
-      })
-      .join('');
-    const lg = $('#log');
-    lg.scrollTop = lg.scrollHeight;
+    put($('#bank'), P.bank(V));
+    const lg = $('#log'),
+      lines = V.log
+        .slice(-40)
+        .map(function (l) {
+          return (
+            '<li class="' +
+            (l.p < 0 ? 'sys' : 'p' + l.p) +
+            '"' +
+            (l.p < 0 ? '' : ' style="--c:' + colr(l.p) + '"') +
+            '>' +
+            l.msg +
+            '</li>'
+          );
+        })
+        .join('');
+    if (put(lg, lines)) lg.scrollTop = lg.scrollHeight;
   }
   const mid = function (e) {
     const r = e.getBoundingClientRect();
@@ -222,6 +280,20 @@
   };
   const bankAt = function () {
     return view.center();
+  };
+  // chỗ của sổ đỏ ô i trong khay trên thẻ nhân vật; khay chưa có sổ đó thì lấy giữa khay
+  const trayAt = function (p, i) {
+    const t = pl(p).querySelector('.pips');
+    return mid(t.querySelector('[data-i="' + i + '"]') || t);
+  };
+  // chỗ đứng thật của người p khi tới ô i, đã xếp so le với những người đang đứng ở đó
+  const standAt = function (p, i) {
+    const same = V.P.map(function (x, q) {
+      return q === p || (!x.out && !x.jail && x.pos === i) ? q : -1;
+    }).filter(function (q) {
+      return q >= 0;
+    });
+    return A.stand(i, same.indexOf(p), same.length, false);
   };
   function talk(p, text) {
     if (!p || !text || V.P[p].out) return;
@@ -316,8 +388,8 @@
         { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 },
         { transform: 'translate(-50%,-70%) scale(1.15)', opacity: 1, offset: 0.25 },
         {
-          transform: 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px)) scale(.45) rotate(8deg)',
-          opacity: 0.6
+          transform: 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px)) scale(.2) rotate(8deg)',
+          opacity: 0.75
         }
       ],
       { duration: 560, easing: 'cubic-bezier(.4,0,.3,1)' }
@@ -326,6 +398,132 @@
       e.remove();
     }, 540);
     return pause(380);
+  }
+  // giấy bảo lãnh vừa rút: bay về dấu khiên trên thẻ người giữ, dấu khiên nảy sáng lên
+  function flyPass(from, p) {
+    const e = pl(p).querySelector('.fr');
+    if (!e || !from || C.fx.calm()) return Promise.resolve();
+    const b = mid(e),
+      m = document.createElement('i'),
+      go = 'translate(calc(-50% + ' + (b.x - from.x) + 'px),calc(-50% + ' + (b.y - from.y) + 'px)) scale(.22)';
+    m.className = 'dmini pass';
+    m.style.left = from.x + 'px';
+    m.style.top = from.y + 'px';
+    m.innerHTML = C.icon('shield') + '<b>' + tr('Giấy bảo lãnh') + '</b>';
+    document.body.appendChild(m);
+    C.sfx('deal');
+    m.animate(
+      [
+        { transform: 'translate(-50%,-50%) scale(1.5)', opacity: 0 },
+        { transform: 'translate(-50%,-60%) scale(1.5)', opacity: 1, offset: 0.25 },
+        { transform: go, opacity: 0.8 }
+      ],
+      { duration: 620, easing: 'cubic-bezier(.4,0,.3,1)' }
+    );
+    e.animate(
+      [
+        { transform: 'none', boxShadow: '0 0 0 0 rgba(255,206,92,0)' },
+        { transform: 'scale(1.5)', boxShadow: '0 0 0 3px #f2c651,0 0 14px 6px rgba(255,206,92,.9)', offset: 0.35 },
+        { transform: 'none', boxShadow: '0 0 0 0 rgba(255,206,92,0)' }
+      ],
+      { duration: 700, delay: 540, easing: 'ease-out' }
+    );
+    setTimeout(function () {
+      m.remove();
+    }, 600);
+    return pause(620);
+  }
+  // mảnh sổ đỏ mới nảy sáng lên trong khay, sau khi chờ tấm sổ lớn bay tới nơi
+  function popDeed(p, i, wait) {
+    const e = pl(p).querySelector('.pips [data-i="' + i + '"]');
+    if (!e || C.fx.calm()) return;
+    e.animate(
+      [
+        { transform: 'translateY(-10px) scale(.35)', opacity: 0 },
+        {
+          transform: 'translateY(-3px) scale(1.3)',
+          opacity: 1,
+          boxShadow: '0 0 0 2px #f2c651,0 0 12px 4px rgba(255,206,92,.9)',
+          offset: 0.55
+        },
+        { transform: 'none', opacity: 1 }
+      ],
+      { duration: 380, delay: wait, easing: 'cubic-bezier(.22,.8,.36,1)', fill: 'backwards' }
+    );
+  }
+  // biên lai hiện ngay trên ô thuế rồi đóng dấu: giấy dó mộc đỏ (Môn Bài), phiếu nhung đỏ viền vàng (Xa Xỉ Phẩm)
+  // tiền thuê nặng, hoặc trúng ô đang mở hội: phiếu ở giữa cạnh trên nói rõ ai trả ai, ô nào, vì sao nhiều vậy.
+  // Tự tắt, không chặn bấm (mẫu: docs/SAIGON-POPUPS-POLISH-PLAN.md)
+  const HEAVY = 2000;
+  function bill(e) {
+    document.querySelectorAll('.bill').forEach(function (b) {
+      b.remove();
+    });
+    if (fast || (e.amt < HEAVY && V.fest !== e.i)) return;
+    const b = document.createElement('div');
+    b.className = 'bill' + (!e.p ? ' out' : !e.to ? ' in' : ''); // bạn trả: đỏ son; bạn thu: xanh ngọc; máy trả máy: màu mực
+    b.setAttribute('aria-hidden', 'true'); // dòng chữ dưới thanh nút đã đọc cùng nội dung
+    b.style.setProperty('--g', P.gcolor(e.i));
+    b.innerHTML =
+      '<span class="who">' +
+      P.face(V, e.p) +
+      C.icon('next') +
+      P.face(V, e.to) +
+      '</span><span class="what"><b>' +
+      T[e.i].name +
+      '</b>' +
+      (e.note ? '<small' + (V.fest === e.i ? ' class="hot"' : '') + '>' + e.note + '</small>' : '') +
+      '</span><strong>' +
+      (!e.p ? '−' : !e.to ? '+' : '') +
+      fmt(e.amt) +
+      '</strong>';
+    $('#table').appendChild(b);
+    if (!C.fx.calm())
+      b.animate(
+        [
+          { translate: '0 -24px', opacity: 0 },
+          { translate: '0 0', opacity: 1, offset: 0.09 },
+          { translate: '0 0', opacity: 1, offset: 0.9 },
+          { translate: '0 -12px', opacity: 0 }
+        ],
+        { duration: 2000, easing: 'ease-out' }
+      );
+    setTimeout(function () {
+      b.remove();
+    }, 1990);
+  }
+  function receipt(i, amt) {
+    const lux = i === 38,
+      at = view.spot(i),
+      e = document.createElement('div');
+    view.glow(i, lux ? '#d6b23e' : '#a92822', 520);
+    if (lux) F.halo(at, true);
+    C.sfx('seal');
+    if (C.fx.calm()) return;
+    e.className = 'taxslip' + (lux ? ' lux' : '');
+    e.innerHTML = '<b>' + fmt(amt) + '</b><i>' + (lux ? tr('XA XỈ PHẨM') : tr('MÔN BÀI · ĐÃ THU')) + '</i>';
+    e.style.left = Math.max(90, Math.min(innerWidth - 90, at.x)) + 'px';
+    e.style.top = Math.max(150, at.y - 62) + 'px';
+    document.body.appendChild(e);
+    e.animate(
+      [
+        { transform: 'translate(-50%,-80%) scale(.7)', opacity: 0 },
+        { transform: 'translate(-50%,-100%)', opacity: 1, offset: 0.14 },
+        { transform: 'translate(-50%,-100%)', opacity: 1, offset: 0.82 },
+        { transform: 'translate(-50%,-118%)', opacity: 0 }
+      ],
+      { duration: 950, easing: 'ease-out' }
+    );
+    e.lastChild.animate(
+      [
+        { scale: 2.2, opacity: 0 },
+        { scale: 1, opacity: 1 }
+      ],
+      { duration: 240, delay: 150, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'backwards' }
+    );
+    setTimeout(function () {
+      e.remove();
+    }, 930);
   }
   /* ---------- kết quả xúc xắc: biển số nhà tráng men, số chạy như lồng cầu xổ số ---------- */
   // o: d mặt các viên, n tổng, by người tung, top dải tên phía trên, tag nhãn treo dưới, lit số lần tung đôi liền nhau
@@ -416,11 +614,71 @@
   }
 
   /* ---------- lá Cơ Hội, Xổ Số lật giữa màn hình ---------- */
+  // năm chữ số cuối của dãy seri trên tờ vé số: xáo trộn sẵn lúc lá còn úp, lật xong thì gọi hàm trả về để quay
+  // như lồng cầu rồi chốt từng số từ trái sang phải
+  function draw5(e) {
+    if (!e || C.fx.calm())
+      return function () {
+        /* không quay: số đứng yên */
+      };
+    const full = e.textContent,
+      put5 = function (n) {
+        let s = full.slice(0, full.length - 5 + n);
+        while (s.length < full.length) s += Math.floor(Math.random() * 10);
+        e.textContent = s;
+      };
+    put5(0);
+    return function () {
+      const t0 = performance.now();
+      let done = 0;
+      const step = function (now) {
+        if (!e.isConnected) return;
+        const n = Math.max(done, Math.min(5, Math.floor((now - t0) / 64)));
+        if (n > done) C.sfx('click');
+        done = n;
+        put5(n);
+        if (n < 5) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+  }
+  // vé trúng thưởng: quầng nắng sau tờ vé; giải đặc biệt thì tia nắng xoay và đóng thêm dấu vàng
+  function glory(w, top) {
+    const ray = document.createElement('i'),
+      seal = document.createElement('b');
+    ray.className = 'cv-ray' + (top ? ' big' : '');
+    w.firstChild.prepend(ray);
+    if (top) {
+      seal.className = 'cv-jack';
+      seal.textContent = tr('TRÚNG ĐỘC ĐẮC!');
+      w.querySelector('.cv-f').appendChild(seal);
+    }
+    if (C.fx.calm()) return;
+    ray.animate(
+      [
+        { scale: 0.4, opacity: 0 },
+        { scale: 1, opacity: 1 }
+      ],
+      { duration: 460, easing: 'ease-out' }
+    );
+    if (top)
+      seal.animate(
+        [
+          { scale: 2.6, opacity: 0 },
+          { scale: 0.92, opacity: 1, offset: 0.7 },
+          { scale: 1, opacity: 1 }
+        ],
+        { duration: 300, delay: 340, easing: 'cubic-bezier(.3,0,.5,1)', fill: 'backwards' }
+      );
+  }
   async function showCard(e, tk) {
     const c = SG.CARDS[e.id],
       w = $('#cardv'),
       mine = e.p === 0 && !V.P[0].out,
-      r = view.deck(c.d);
+      r = view.deck(c.d),
+      // vé số: 0 không trúng, 1 lộc nhỏ, 2 giải đặc biệt
+      luck = c.d !== 'x' || !/^(get|from)$/.test(c.e[0]) ? 0 : c.e[0] === 'get' && c.e[1] >= 2000 ? 2 : 1;
+    prizeAt = null;
     w.innerHTML =
       '<div class="cv ' +
       (mine ? 'mine' : '') +
@@ -436,8 +694,12 @@
       '</p>' +
       (mine ? '<button type="button" class="cbtn go" data-do="cardok">' + tr('Được rồi') + '</button>' : '') +
       '</div>';
+    w.className = mine ? 'mine' : ''; // lá của bạn: nền tối nhẹ, bấm đâu cũng đóng
+    const okay = w.querySelector('[data-do="cardok"]');
+    if (okay) okay.style.visibility = 'hidden'; // lá còn đang lật thì chưa mời bấm: bấm sớm sẽ rơi mất
     w.hidden = false;
     C.sfx('deal');
+    const spin = draw5(w.querySelector('.ser'));
     if (!C.fx.calm()) {
       const q = w.querySelector('.cv-in'),
         b = q.getBoundingClientRect(),
@@ -459,16 +721,25 @@
       if (tk !== epoch) return;
     }
     const at = mid(w.querySelector('.cv-in'));
-    if (c.fx === 'horn') C.sfx('horn');
+    spin();
+    if (luck) glory(w, luck === 2);
+    if ((luck && c.e[0] === 'get') || c.e[0] === 'free') prizeAt = at;
+    if (luck === 2) {
+      C.sfx('bell');
+      F.firework(at, 3, 16); // ít tia hơn thường ngày để còn chỗ cho giấy đỏ, hoa mai và tiền
+      F.confettiRed(at, 14);
+      F.rain('cash', 18);
+      F.rain('mai', 16);
+    } else if (c.fx === 'horn') C.sfx('horn');
     else if (c.fx === 'seal') C.sfx('seal');
     else if (c.fx === 'whistle') C.sfx('whistle');
-    else if (c.fx === 'mai') F.rain('mai', 16);
     else if (c.fx === 'firework') F.firework(at, 2);
+    if (luck === 1) F.rain('mai', 12);
     await new Promise(function (res) {
       cardOk = res;
-      if (mine) {
-        const b = w.querySelector('[data-do]');
-        b.focus({ preventScroll: true });
+      if (okay) {
+        okay.style.visibility = '';
+        okay.focus({ preventScroll: true });
       } else pause(2000 * easy(e.p)).then(res);
     });
     cardOk = null;
@@ -510,9 +781,10 @@
       case 'deal':
         V.owner[e.i] = p;
         X.cash -= e.amt;
-        await flyDeed(bankAt(), cardAt(p), e.i);
+        await flyDeed(bankAt(), trayAt(p, e.i), e.i);
         if (!live()) return;
         sync();
+        popDeed(p, e.i, 140);
         break;
       case 'turn':
         V.cur = p;
@@ -521,8 +793,20 @@
         plate();
         view.clearDice();
         note = '';
+        cell = true;
         sync();
-        if (p === 0) C.sfx('note', 4);
+        if (p === 0) {
+          C.sfx('note', 4);
+          // tới lượt bạn: một vệt nắng đồng quét ngang thẻ đúng một lần
+          if (!C.fx.calm())
+            pl(0).animate(
+              [
+                { backgroundPosition: '140% 0', opacity: 1 },
+                { backgroundPosition: '-40% 0', opacity: 1 }
+              ],
+              { duration: 650, easing: 'ease-in-out', pseudoElement: '::after' }
+            );
+        }
         await rest(p ? 160 : 260);
         break;
       case 'round':
@@ -530,6 +814,8 @@
         hud();
         if (e.n === V.cap) await C.fx.banner(A.icon('dice'), tr('Vòng cuối cùng!'), '#a92822', 1500);
         else if (V.cap && e.n === V.cap - 4) C.toast(tr('Còn 5 vòng nữa là chấm điểm.'), 3000);
+        else if (e.n === SG.DRY + 1 && SG.dry(V))
+          C.toast(tr('Từ vòng này, qua Chợ Bến Thành không còn nhận tiền.'), 4200);
         else if (e.n === 2 && V.rule.speed) C.toast(tr('Từ vòng này có thêm viên xúc xắc Xe Lam.'), 3000);
         break;
       case 'roll': {
@@ -580,6 +866,7 @@
         if (live()) view.mark(null);
         break;
       case 'move': {
+        if (!p) stood = ''; // đi rồi mới về lại ô cũ (lá Cơ Hội) thì vẫn được mời xây
         const n = Math.abs(e.steps),
           s = e.steps < 0 ? -1 : 1,
           path = [];
@@ -590,6 +877,7 @@
           live: live,
           slow: slow,
           d: n > 12 ? Math.max(38, 1500 / n) : 0,
+          end: standAt(p, e.to),
           step: function (k, i) {
             if (n <= 12 || k % 3 === 0 || k === n - 1) C.sfx('piece', n > 12 ? k / 3 : k);
             view.glow(i, colr(p));
@@ -602,38 +890,70 @@
         $('#sum').classList.add('lo');
         break;
       }
-      case 'land':
+      case 'land': {
+        F.dust(view.tokenSpot(p, true), 4);
+        // giẫm trúng đất người khác hoặc ô thuế: ô loé đỏ, khựng một nhịp rồi mới tính tiền
+        const o = V.owner[e.i];
+        if (T[e.i].k === 'tax' || (o >= 0 && o !== p && !V.mort[e.i])) {
+          view.glow(e.i, '#b83226', 420);
+          if (!C.fx.calm()) await pause(120);
+        }
+        if (e.i === 20) view.cornerAct(20, 'zoo');
         break;
+      }
       case 'cash': {
-        const why = e.why;
-        if (why === 'go') say(nm(p) + tr(' nhận tiền qua Chợ Bến Thành.'));
+        const why = e.why,
+          // tiền bay ra từ đúng chỗ sinh ra nó: Chợ Bến Thành, cái hũ, tờ vé số; còn lại từ ngân hàng giữa bàn
+          from = why === 'go' ? view.spot(0) : why === 'pot' ? view.spot(20) : why === 'card' ? prizeAt : null;
+        prizeAt = null;
+        if (why === 'go') {
+          say(nm(p) + tr(' nhận tiền qua Chợ Bến Thành.'));
+          view.glow(0, '#f2c651', 520);
+          view.cornerAct(0, 'go');
+          F.halo(from);
+        }
         if (why === 'sell' || why === 'mort') {
           X.cash += e.amt;
+          F.cash(lastLot < 0 ? bankAt() : view.spot(lastLot), cardAt(p), e.amt);
           F.label(cardAt(p), '+' + fmt(e.amt), 'up');
+          if (why === 'sell') emote(p, '😅', false);
           C.sfx('gain');
           hud();
           await rest(160);
           break;
         }
         if (why === 'pot') {
+          view.cornerAct(20, 'pot');
           V.pot = 0;
           F.rain('cash', 20);
         }
-        gain(p, e.amt);
+        gain(p, e.amt, from);
         if (p && e.amt >= 1000 && why !== 'go') talk(p, pick(SG.TALK.lucky));
         if (why === 'pot') view.sync(V);
         await rest(p ? 520 : 650);
         break;
       }
       case 'rent':
-        say(nm(p) + tr(' trả thuê ') + T[e.i].name + ': ' + fmt(e.amt));
+        say(nm(p) + tr(' trả thuê ') + T[e.i].name + ': ' + fmt(e.amt) + (e.note ? ' (' + e.note + ')' : ''));
         view.glow(e.i, colr(e.to));
+        bill(e);
+        if (V.fest === e.i) {
+          // trúng ô đang mở hội: báo rõ vì sao tiền thuê gấp đôi, trước khi tiền bay đi
+          view.festHit();
+          F.halo(view.spot(e.i), true);
+          F.label(view.spot(e.i), tr('Lễ Hội ×2!'), 'fest');
+          await rest(420);
+          if (!live()) return;
+        }
         talk(e.to, SG.CHARS[V.P[e.to].ch].rent);
+        if (e.amt >= 2500) C.fx.nope(pl(p)); // tiền thuê nặng: thẻ người trả giật mình
         await rest(350);
         break;
       case 'pay': {
+        const pot = e.to < 0 && V.rule.pot && /^(tax|card|jail)$/.test(e.why);
         if (e.why !== 'rent') say(nm(p) + tr(' trả ') + fmt(e.amt) + tr(' cho ') + nm(e.to));
-        lose(p, e.amt, e.to >= 0 ? cardAt(e.to) : bankAt());
+        if (e.why === 'tax') receipt(X.pos, e.amt);
+        lose(p, e.amt, e.to >= 0 ? cardAt(e.to) : pot ? view.spot(20) : bankAt());
         if (p && e.amt >= 1000 && Math.random() < 0.6) talk(p, pick(SG.TALK.pay));
         await rest(420);
         if (!live()) return;
@@ -646,7 +966,7 @@
           C.sfx('gain');
           if (e.amt >= 3000) F.rain('cash', 14);
           hud();
-        } else if (V.rule.pot && /^(tax|card|jail)$/.test(e.why)) {
+        } else if (pot) {
           V.pot += e.amt;
           view.sync(V);
         }
@@ -662,7 +982,7 @@
         face(p, false, true);
         alarm();
         C.sfx('deny');
-        await rest(500);
+        await rest(p ? 500 : 380); // bạn: kịp thấy mình vừa mất gì rồi bảng Nhà đất mới mở
         break;
       case 'card':
         await showCard(e, tk);
@@ -670,11 +990,16 @@
         if (SG.CARDS[e.id].e[0] === 'free') {
           X.free.push(SG.CARDS[e.id].d);
           hud();
+          if (!p) C.toast(tr('Đã cất Giấy bảo lãnh, dùng khi vào Khám Chí Hòa.'), 3200);
+          await flyPass(prizeAt, p);
+          prizeAt = null;
+          if (!live()) return;
         }
         break;
       case 'jail': {
         say(nm(p) + tr(' vào Khám Chí Hòa!'));
         view.follow('jail');
+        if (e.from === 30) view.cornerAct(30, 'bust');
         F.siren(view.tokenSpot(p));
         C.sfx('siren');
         emote(p, '😱', false);
@@ -686,6 +1011,7 @@
         X.jail = 1;
         sync();
         view.bars(true);
+        view.cornerAct(10, 'lock');
         C.sfx('slam');
         C.fx.shake($('#board'));
         F.dust(view.tokenSpot(p), 10, true);
@@ -698,7 +1024,8 @@
         X.jail = 0;
         if (e.how === 'card') X.free.pop();
         C.sfx('unlock');
-        sync();
+        sync(); // người cuối cùng ra thì bàn tự kéo song sắt lên
+        view.cornerAct(10, 'free');
         F.label(view.tokenSpot(p), tr('Ra khám!'), 'up');
         await rest(420);
         break;
@@ -711,20 +1038,36 @@
         view.glow(e.i, colr(p));
         F.label(view.spot(e.i), '−' + fmt(e.amt), 'down');
         F.joy(view.spot(e.i), 6);
+        F.cash(cardAt(p), view.spot(e.i), e.amt);
         if (Math.random() < 0.7) talk(p, SG.CHARS[X.ch].buy);
-        await flyDeed(view.spot(e.i), cardAt(p), e.i);
+        popDeed(p, e.i, 400);
+        await flyDeed(view.spot(e.i), trayAt(p, e.i), e.i);
         await rest(200);
         break;
       }
-      case 'set':
+      case 'set': {
+        const S = SG.SETS[e.g],
+          mini = pl(p).querySelector('.pips [data-i="' + S[0] + '"]');
         say(nm(p) + tr(' có đủ bộ ') + SG.GROUPS[e.g].name + '!');
-        F.firework(view.spot(SG.SETS[e.g][0]), 2);
+        F.firework(view.spot(S[0]), 2);
         party(p);
-        SG.SETS[e.g].forEach(function (i) {
-          view.glow(i, '#f2c651');
+        // sóng vàng chạy qua từng ô của bộ, cả bộ trong khay sổ đỏ cũng sáng lên
+        view.setWave(S, '#f2c651');
+        S.forEach(function (i, n) {
+          F.joy(view.spot(i), 6, n * 110);
         });
+        if (mini && !C.fx.calm())
+          mini.parentNode.animate(
+            [
+              { scale: 1 },
+              { scale: 1.14, boxShadow: '0 0 0 2.5px #ffd75e,0 0 16px 6px rgba(255,206,92,.95)', offset: 0.4 },
+              { scale: 1 }
+            ],
+            { duration: 720, easing: 'ease-in-out' }
+          );
         await C.fx.banner(C.icon('star'), nm(p) + tr(': đủ bộ ') + SG.GROUPS[e.g].name + '!', SG.GROUPS[e.g].a, 1500);
         break;
+      }
       case 'skip':
         say(nm(p) + tr(' không mua ') + T[e.i].name + '.');
         await rest(400);
@@ -765,10 +1108,21 @@
         talk(p, Math.random() < 0.5 ? pick(SG.TALK.pass) : tr('Bỏ!'));
         await rest(140);
         break;
-      case 'won':
+      case 'won': {
         aucDone = nm(p) + tr(' thắng với giá ') + fmt(e.amt);
         sheet();
         C.sfx('seal');
+        const sold = $('#sheet .sold');
+        if (sold && !C.fx.calm()) {
+          sold.animate(
+            [
+              { scale: 1.6, opacity: 0.2 },
+              { scale: 1, opacity: 1 }
+            ],
+            { duration: 260, easing: 'cubic-bezier(.2,1.15,.4,1)' }
+          );
+          F.joy(mid(sold), 12);
+        }
         await rest(950);
         if (!live()) return;
         V.auc = null;
@@ -776,6 +1130,7 @@
         aucDone = '';
         sheet();
         break;
+      }
       case 'nosale':
         aucDone = tr('Không ai mua, đất trả về ngân hàng.');
         sheet();
@@ -803,10 +1158,12 @@
         V.h[e.i] = e.h;
         X.cash -= e.amt;
         sync();
+        F.cash(cardAt(p), at, e.amt);
         F.site(at, e.h, quick);
         await view.raise(e.i, e.h, quick);
         if (!live()) return;
         F.label({ x: at.x, y: at.y - 18 }, '−' + fmt(e.amt), 'down');
+        F.confettiRed(at, big ? 14 : 6); // xác pháo mừng cất nóc
         if (big) {
           F.halo(at);
           F.crackers(at);
@@ -823,25 +1180,26 @@
         break;
       }
       case 'sell': {
-        const at = view.lotSpot(e.i, null);
-        if (e.from === 5) V.bank.hotel++;
-        else V.bank.house += e.from;
-        V.bank.house -= e.h;
-        await view.lower(e.i, e.from);
+        const big = e.from === 5;
+        lastLot = e.i;
+        await wreck(e.i, e.from, e.h);
         if (!live()) return;
         V.h[e.i] = e.h;
-        F.dust(at, 10, true);
-        C.sfx('place');
+        V.bank.house -= e.h;
         sync();
+        if (big && e.h) view.split(e.i, e.h); // biệt thự đổi ngược thành nhà phố: các căn bật ra
         await rest(120);
         break;
       }
       case 'mort':
         V.mort[e.i] = true;
+        lastLot = e.i;
         if (V.fest === e.i) V.fest = -1;
         say(nm(p) + tr(' thế chấp ') + T[e.i].name);
         C.sfx('seal');
         sync();
+        view.stamp(e.i);
+        F.dust(view.spot(e.i), 8, true, 180);
         await rest(200);
         break;
       case 'redeem':
@@ -850,17 +1208,32 @@
         say(nm(p) + tr(' chuộc ') + T[e.i].name);
         C.sfx('unlock');
         F.label(view.spot(e.i), '−' + fmt(e.amt), 'down');
+        F.cash(cardAt(p), view.spot(e.i), e.amt);
         sync();
+        view.glow(e.i, '#1b6b3f', 520);
+        F.halo(view.spot(e.i));
         await rest(280);
         break;
-      case 'fest':
-        V.fest = e.i;
+      case 'fest': {
+        const old = V.fest;
         say(tr('Lễ Hội ở ') + T[e.i].name + tr(': tiền thuê ×2'));
+        if (old >= 0 && old !== e.i) {
+          // hội dời chỗ: tắt ở ô cũ, vệt sao bay sang ô mới rồi cổng mới bật lên
+          V.fest = -1;
+          sync();
+          await F.comet(view.spot(old), view.spot(e.i));
+          if (!live()) return;
+        }
+        V.fest = e.i;
         sync();
-        F.firework(view.spot(e.i), 3);
+        view.festPop();
+        F.firework(view.spot(e.i), 3, 18);
+        F.blossom(view.spot(e.i), 10);
+        F.confettiRed(view.spot(e.i), 8);
         party(p);
         await C.fx.banner(A.icon('lamp'), tr('Lễ Hội ') + T[e.i].name + ' ×2', '#b83226', 1700);
         break;
+      }
       case 'nofest':
         say(nm(p) + tr(' chưa có đất để mở Lễ Hội.'));
         await rest(500);
@@ -881,12 +1254,15 @@
         ])
           for (const i of m[0]) {
             V.owner[i] = m[2];
-            await flyDeed(cardAt(m[1]), cardAt(m[2]), i);
+            await flyDeed(trayAt(m[1], i), trayAt(m[2], i), i);
             if (!live()) return;
           }
         for (let k = 0; k < o.give.free; k++) b.free.push(a.free.pop());
         for (let k = 0; k < o.get.free; k++) a.free.push(b.free.pop());
         sync();
+        o.give.lots.concat(o.get.lots).forEach(function (i) {
+          popDeed(V.owner[i], i, 140);
+        });
         [o.from, o.to].forEach(function (q) {
           face(q, true);
         });
@@ -902,18 +1278,48 @@
         await rest(p ? 300 : 60);
         break;
       case 'out': {
-        X.out = true;
+        const homes = e.lots.filter(function (i) {
+          return V.h[i];
+        });
         say(nm(p) + tr(' phá sản!'));
         C.sfx('out');
         alarm();
         emote(p, '💸', false);
         talk(p, pick(SG.TALK.broke));
-        await C.fx.banner(C.icon('close'), nm(p) + tr(' phá sản'), '#4a3420', 1700);
+        X.out = true;
+        hud();
+        const seal = pl(p).querySelector('.tags .bad'),
+          sign = C.fx.banner(C.icon('close'), nm(p) + tr(' phá sản'), '#4a3420', 1700);
+        if (seal && !C.fx.calm())
+          seal.animate(
+            [
+              { scale: 2.4, rotate: '-24deg', opacity: 0 },
+              { scale: 1, rotate: '-11deg', opacity: 1 }
+            ],
+            { duration: 280, easing: 'cubic-bezier(.2,1.15,.4,1)' }
+          );
+        // cơ nghiệp sụp đổ: quân cờ ngã xuống, nhà cửa sập nối nhau. Nhà trả về ngân hàng nửa giá như engine
+        await Promise.all(
+          homes
+            .map(async function (i, n) {
+              await pause(n * 70);
+              if (!live()) return;
+              X.cash += (V.h[i] * T[i].build) / 2;
+              await wreck(i, V.h[i], 0, homes.length > 2);
+            })
+            .concat(view.vanish(p))
+        );
+        if (!live()) return;
+        homes.forEach(function (i) {
+          V.h[i] = 0;
+        });
+        sync();
+        await sign;
         if (!live()) return;
         e.lots.forEach(function (i) {
-          V.h[i] = 0;
           V.owner[i] = e.to;
           if (e.to < 0) V.mort[i] = false;
+          if (e.to < 0 && V.fest === i) V.fest = -1;
         });
         if (e.to >= 0) V.P[e.to].cash += X.cash;
         X.cash = 0;
@@ -924,9 +1330,21 @@
       }
     }
   }
+  // dỡ nhà ở ô i từ `was` căn (5 là biệt thự) xuống còn `left`: tôn hoặc ngói văng ra, nhà lún xuống. few: đang sập nhiều nơi một lúc
+  function wreck(i, was, left, few) {
+    const big = was === 5,
+      jobs = [];
+    F.demolish(view.lotSpot(i, null), big, few);
+    C.sfx('place');
+    if (big) V.bank.hotel++;
+    else V.bank.house += was;
+    for (let k = was; k > (big ? 4 : left); k--) jobs.push(view.lower(i, k));
+    return Promise.all(jobs);
+  }
   async function run() {
     const tk = epoch;
     busy = true;
+    if (way && !way.on) way = null; // ván vừa đổi vì việc khác: gợi ý cũ hết đúng
     tip(-1);
     sheet();
     bar();
@@ -1042,6 +1460,50 @@
       seen = 0;
       dialog();
     }
+    invite();
+  }
+  // bảng kiểu Sài Gòn: rê lên nấc nào thì sổ sách tính tới nấc đó, rời ra (0) thì về nấc kế tiếp
+  const upLedger = function (n) {
+    const e = $('#sheet .up .ledger'),
+      i = V && V.P[0].pos;
+    if (e && !busy && G.rule.spot) e.innerHTML = P.upLedger(V, i, n || +e.dataset.v);
+  };
+  // bảng xây nhà: rê lên lô nào thì sổ sách nói về lô đó, rời ra (-1) thì về lại lô của nút Xây nhà
+  const ledger = function (i) {
+    const e = $('#sheet .ledger');
+    if (!e || site < 0 || G.rule.spot) return;
+    e.innerHTML = P.ledger(V, i < 0 ? +e.dataset.i : i);
+  };
+  const noSite = function () {
+    if (site >= 0) view.mark(null);
+    site = -1;
+  };
+  // mời xây nhà: chỉ khi quân bạn vừa dừng trên đất của mình (cả lúc vừa mua xong), mỗi lần dừng hỏi một lần.
+  // Luật gốc: không đứng đó thì vẫn xây được bằng nút Xây nhà, game không tự hỏi
+  function invite() {
+    const can = SG.sites(G, 0),
+      i = G.P[0].pos,
+      at = G.round + ':' + i,
+      here = T[i].k === 'st' && G.owner[i] === 0 ? T[i].g : -1;
+    if (can.indexOf(site) < 0) site = -1;
+    if (site < 0 && !modal && here >= 0 && at !== stood && (G.phase === 'end' || G.dbl)) {
+      if (can.indexOf(here) >= 0) site = here;
+      else if (!SG.hasSet(G, 0, here) && !told[here] && (!G.rule.spot || G.h[i] === 4)) {
+        // chưa đủ bộ để xây (hay để lên biệt thự): nói một lần cho mỗi bộ là còn thiếu ô nào
+        told[here] = true;
+        C.toast(SG.whyNotBuild(G, 0, i), 4200);
+      }
+      stood = at;
+    }
+    if (site >= 0) {
+      view.mark(
+        SG.SETS[site].filter(function (i) {
+          return !SG.whyNotBuild(G, 0, i);
+        })
+      );
+    }
+    sheet();
+    bar();
   }
 
   /* ---------- vẽ ---------- */
@@ -1055,6 +1517,10 @@
   const mineNow = function () {
     return !busy && G && G.phase !== 'over' && SG.actor(G) === 0;
   };
+  // tới lượt bạn mà bạn đang bị giam: phải chọn cách ra khám trước khi tung
+  const inCell = function () {
+    return mineNow() && !G.offer && G.phase === 'roll' && V.P[0].jail > 0;
+  };
   function sheet() {
     const e = $('#sheet');
     let h = '';
@@ -1063,34 +1529,46 @@
       h = { buy: P.buy, bus: P.bus, any: P.any, fest: P.fest, mort: P.mort }[G.phase]
         ? { buy: P.buy, bus: P.bus, any: P.any, fest: P.fest, mort: P.mort }[G.phase](V)
         : '';
-    if (e._h !== h) {
-      e._h = h;
-      e.innerHTML = h;
-      e.dataset.k = V && V.auc ? 'auction' : h ? G.phase : '';
-    }
+    // đang xây dở thì bảng đứng yên chờ, không biến mất rồi hiện lại
+    if (!h && site >= 0 && G.cur === 0 && !G.offer && /^(roll|end)$/.test(G.phase))
+      h = G.rule.spot ? P.up(V, V.P[0].pos) : P.site(V, site, SG.sites(V, 0));
+    const locked = !h && cell && inCell();
+    if (locked) h = P.jail(V);
+    if (e._h === h) return;
+    const kind = V && V.auc ? 'auction' : !h ? '' : locked ? 'jail' : site >= 0 ? 'site' : G.phase,
+      same = !!kind && e.dataset.k === kind,
+      old = same ? e.querySelector('.abid b') : null,
+      was = old && old.textContent;
+    e._h = h;
+    e.innerHTML = h;
+    e.dataset.k = kind;
+    if (!same) return;
+    // vẫn bảng đó, chỉ đổi số: đứng yên, không trượt vào lại từ đầu; giá vừa lên thì con số nảy một cái
+    e.firstChild.classList.add('stay');
+    const now = e.querySelector('.abid b');
+    if (was && now && now.textContent !== was && !C.fx.calm())
+      now.animate([{ scale: 1.24 }, { scale: 1 }], { duration: 220, easing: 'cubic-bezier(.22,.8,.36,1)' });
   }
   function bar() {
     const e = $('#bar');
     let h;
     const B = P.btn,
       tools = function () {
-        const can = SG.LOTS.some(function (i) {
-          return T[i].k === 'st' && !SG.whyNotBuild(V, 0, i);
-        });
         return (
-          B('assets', tr('Nhà đất'), { cls: 'line' + (can ? ' hot' : ''), ic: 'house' }) +
+          (site < 0 && SG.sites(V, 0).length ? B('site', tr('Xây nhà'), { cls: 'line hot', img: 'house1' }) : '') +
+          B('assets', tr('Nhà đất'), {
+            cls: 'line' + (SG.bestRedeem(V, 0) ? ' tip' : ''),
+            ic: 'house',
+            title: SG.bestRedeem(V, 0) ? tr('Có đất nên chuộc') : ''
+          }) +
           B('trade', tr('Giao dịch'), { cls: 'line', ic: 'swap' })
         );
       };
     if (!G || G.phase === 'over') h = G && !busy ? B('new', tr('Ván mới'), { cls: 'go' }) : '';
     else if (mineNow() && !G.offer) {
       const X = V.P[0];
-      if (G.phase === 'roll' && X.jail)
-        h =
-          B('roll', tr('Tung tìm đôi (lần ') + X.jail + '/3)', { cls: 'go', ic: 'dice' }) +
-          B('payjail', tr('Nộp ') + fmt(SG.FINE), { off: X.cash < SG.FINE }) +
-          (X.free.length ? B('usefree', tr('Dùng giấy bảo lãnh'), { ic: 'shield' }) : '') +
-          tools();
+      // ba cách ra khám nằm trên phiếu giữa bàn; thu gọn phiếu hoặc đang mở bảng xây thì có nút mở lại
+      if (inCell()) h = (cell && site < 0 ? '' : B('jail', T[10].name, { cls: 'gold', ic: 'lock' })) + tools();
       else if (G.phase === 'roll')
         h =
           B('roll', V.dbl ? tr('Tung tiếp (đôi ') + V.dbl + '/3)' : tr('Tung xúc xắc'), { cls: 'go', ic: 'dice' }) +
@@ -1120,36 +1598,111 @@
       else e.replaceChildren(...now.childNodes);
     }
     e.classList.toggle('mine', mineNow() && !!h);
+    e.classList.toggle('hush', site >= 0); // bảng xây đang mở: nút Xong lượt thôi nhấp nháy tranh mắt
+  }
+  // thanh tiền trả nợ chạy tiếp từ mức cũ; vừa đủ tiền thì nút Trả nợ nảy lên mời bấm
+  function fillDebt(e, from) {
+    const to = +e.dataset.r,
+      full = to === 1 && from < 1;
+    if (full) C.sfx('note', 5);
+    if (to === from || C.fx.calm()) return;
+    e.querySelector('i').animate(
+      [
+        { transform: 'scaleX(' + from + ')', backgroundColor: P.tone(from) },
+        { transform: 'scaleX(' + to + ')', backgroundColor: P.tone(to) }
+      ],
+      { duration: 320, easing: 'cubic-bezier(.22,.8,.36,1)' }
+    );
+    if (full)
+      $('#ov [data-do="paydebt"]').animate([{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], {
+        duration: 320,
+        delay: 180,
+        easing: 'ease-in-out'
+      });
+  }
+  // làm theo gợi ý trả nợ: từng bước một cho kịp nhìn. Đủ tiền thì dừng, bạn tự bấm Trả nợ
+  async function follow() {
+    if (way || !mineNow() || G.phase !== 'debt') return;
+    const tk = epoch,
+      plan = SG.rescuePlan(G, 0, G.debts[0].amt);
+    if (!plan.steps.length) return;
+    way = { plan: plan, done: 0, on: true };
+    dialog();
+    for (const s of plan.steps) {
+      const c = document.querySelectorAll('#ov .adv-s')[way.done++];
+      c.className = 'adv-s did';
+      c.firstChild.textContent = '✓';
+      c.scrollIntoView({ block: 'nearest' });
+      const r = await act(function (x) {
+        return SG[s.act](x, 0, s.i);
+      });
+      if (tk !== epoch) return;
+      if (!r || !r.ok) break;
+      if (!C.fx.calm() && way.done < plan.steps.length) await pause(plan.steps.length > 5 ? 100 : 260);
+      if (tk !== epoch) return;
+    }
+    way.on = false;
+    dialog();
   }
   function dialog() {
-    tip(-1);
     const e = $('#ov'),
       was = e.querySelector('.scr'),
-      top = was ? was.scrollTop : 0;
+      top = was ? was.scrollTop : 0,
+      open = e.hidden ? '' : e.dataset.k;
     let h = '';
     if (modal === 'offer') {
       if (G.offer) h = P.offer(V);
       else modal = '';
     }
     if (modal === 'assets')
-      h = P.assets(V, seen, { debt: seen === 0 && mineNow() && G.phase === 'debt' ? V.debts[0] : null });
+      h = P.assets(V, seen, { debt: seen === 0 && mineNow() && G.phase === 'debt' ? V.debts[0] : null, way: way });
     else if (modal === 'tile') h = P.tile(V, seen);
     else if (modal === 'trade') h = P.trade(V, tm, offerOf(tm), moodOf(tm));
     else if (modal === 'end') h = P.end(V);
+    const key = h && modal + (/^(assets|tile)$/.test(modal) ? seen : ''),
+      same = !!h && open === key,
+      debt = same ? e.querySelector('.debt-bar') : null;
+    if (same && modal === 'assets' && e._h === h) return; // y như cũ: để yên cho hoạt ảnh trong bảng chạy hết
+    tip(-1);
+    shine(-1, -1);
+    e._h = h;
     e.innerHTML = h;
     e.hidden = !h;
-    const now = e.querySelector('.scr');
+    e.dataset.k = key;
+    if (!same) return;
+    e.firstChild.classList.add('stay'); // vẫn hộp đó: không trượt vào lại từ đầu
+    const now = e.querySelector('.scr'),
+      bar2 = e.querySelector('.debt-bar');
     if (now) now.scrollTop = top;
+    if (debt && bar2) fillDebt(bar2, +debt.dataset.r);
   }
-  const closeModal = function () {
-    modal = '';
-    tm = null;
+  // đóng hộp. Bảng xem ô đất mở chồng lên hộp khác thì đóng lại là về đúng hộp cũ;
+  // còn đề nghị chưa trả lời thì hộp hỏi phải hiện lại, nếu không ván đứng chờ mãi
+  const closeModal = function (done) {
+    const back = modal === 'tile' ? under : null;
+    under = null;
+    if (back && !done) {
+      modal = back.modal;
+      seen = back.seen;
+    } else {
+      modal = !done && G && G.offer && mineNow() ? 'offer' : '';
+      tm = null;
+    }
     dialog();
+  };
+  // mở bảng xem ô i, nhớ hộp đang mở bên dưới
+  const peek = function (i) {
+    if (modal && modal !== 'tile') under = { modal: modal, seen: seen };
+    modal = 'tile';
+    seen = i;
+    dialog();
+    C.sfx('flip');
   };
   // hộp phải trả lời: bấm ra ngoài hay bấm Escape không đóng được
   const must = function () {
     return (
       modal === 'offer' ||
+      (way && way.on) ||
       (modal === 'trade' && tm && tm.counter) ||
       (modal === 'assets' && mineNow() && G.phase === 'debt')
     );
@@ -1191,7 +1744,7 @@
       return;
     }
     if (r.yes) {
-      closeModal();
+      closeModal(true);
       await run();
       return;
     }
@@ -1219,6 +1772,10 @@
     W.forEach(function (p) {
       pl(p).classList.add('champ');
       if (W.length === 1) F.emoji(view.tokenSpot(p), '👑');
+      view.mood(p, true);
+      pause(800).then(function () {
+        if (tk === epoch) view.mood(p, true);
+      });
     });
     if (win) {
       F.rain('mai', 34);
@@ -1239,7 +1796,8 @@
     epoch++;
     busy = hold = wantEnd = false;
     modal = note = aucDone = lastEv = '';
-    tm = null;
+    tm = prizeAt = way = null;
+    lastLot = -1;
     if (cardOk) cardOk();
     F.clear();
     document.querySelectorAll('.plw').forEach(function (w) {
@@ -1247,8 +1805,12 @@
       clearTimeout(w.querySelector('.bub')._t);
       w.querySelector('.bub').hidden = true;
     });
+    site = -1;
+    told = {};
+    stood = '';
+    cell = true;
     if (view) view.stop();
-    document.querySelectorAll('.dmini').forEach(function (e) {
+    document.querySelectorAll('.dmini,.taxslip,.bill').forEach(function (e) {
       e.remove();
     });
     ['#cardv', '#ov'].forEach(function (q) {
@@ -1267,7 +1829,9 @@
           level: opt.level,
           mode: opt.mode,
           speed: opt.speed,
+          spot: opt.spot,
           ch: +opt.ch,
+          col: opt.color,
           fest: opt.fest,
           pot: opt.pot,
           go2: opt.go2,
@@ -1315,6 +1879,7 @@
         map: IM[pref.map],
         card: IM.card,
         corner: IM.corner,
+        deck: IM.deck,
         face: IM.face,
         crest: IM.crest,
         desk: IM.desk,
@@ -1342,6 +1907,9 @@
     view.onLost = function () {
       swapView('flat');
       C.toast(tr('Máy tạm mất đồ hoạ 3D nên chuyển sang bàn phẳng.'), 3500);
+    };
+    view.onSlow = function () {
+      C.toast(tr('Máy vẽ bàn 3D hơi chậm. Bàn phẳng trong Cài đặt sẽ mượt hơn.'), 4500);
     };
     if (kind === '3d') view.city(pref.city);
     camButtons();
@@ -1372,9 +1940,27 @@
         ? row('city', 'city', tr('Phố mở rộng quanh bàn'), pref.city) +
           row('camfollow', 'cam', tr('Máy quay lia theo nước đi'), pref.cam)
         : '') +
-      row('map', 'pic', tr('Lòng bàn gỗ khắc'), pref.map === 'wood');
+      row('map', 'pic', tr('Lòng bàn gỗ khắc'), pref.map === 'wood') +
+      (G
+        ? '<hr>' +
+          '<p>' +
+          [
+            G.rule.spot ? tr('Xây kiểu Sài Gòn') : tr('Xây kiểu gốc'),
+            G.rule.speed && tr('Luật Xe Lam'),
+            G.rule.fest && tr('Lễ Hội'),
+            !G.rule.noAuc && tr('Đấu giá'),
+            G.rule.pot && tr('Hũ Thảo Cầm Viên'),
+            G.rule.go2 && tr('Dừng đúng Bến Thành ×2')
+          ]
+            .filter(Boolean)
+            .join(' · ') +
+          '</p>' +
+          row('again', 'dice', tr('Ván mới')) +
+          row('setup', 'swap', tr('Đổi thiết lập'))
+        : '');
   }
   function settings(open) {
+    if (open) camButtons();
     $('#cam').hidden = !open;
     $('#bSet').setAttribute('aria-expanded', !!open);
   }
@@ -1408,11 +1994,9 @@
         return;
       }
     }
-    modal = 'tile';
-    seen = i;
     tip(-1);
-    dialog();
-    C.sfx('flip');
+    view.cornerAct(i, 'tap');
+    peek(i);
   }
   let tipT = 0;
   // Sổ Đỏ nhỏ khi rê chuột: cạnh ô trên bàn, hoặc cạnh thẻ nhân vật hay hộp Giao dịch nếu có el
@@ -1426,7 +2010,7 @@
     tipT = setTimeout(
       function () {
         if ((modal && !el) || !view || (el && !el.isConnected)) return;
-        e.innerHTML = P.tip(V, i);
+        e.innerHTML = P.tip(V, i, !!el && !el.closest('.pl'));
         e.hidden = false;
         const w = e.offsetWidth,
           h = e.offsetHeight;
@@ -1460,13 +2044,18 @@
 
   /* ---------- bấm nút ---------- */
   async function click(e) {
+    if (way && way.on) return; // đang chạy theo gợi ý: chờ xong đã
     const back = e.target.id === 'ov';
     const b = back ? null : e.target.closest('[data-do],[data-act]');
     if (back) {
       if (!must()) closeModal();
       return;
     }
-    if (!b) return;
+    if (!b) {
+      // lá Cơ Hội, Xổ Số của bạn: bấm bất cứ đâu quanh lá cũng là "Được rồi"
+      if (cardOk && !C.again(e) && e.target.closest('#cardv.mine')) cardOk();
+      return;
+    }
     const k = b.dataset.do || b.dataset.act,
       i = +b.dataset.i,
       v = +b.dataset.v;
@@ -1474,19 +2063,21 @@
       if (cardOk) cardOk();
       return;
     }
-    if (/^(roll|end|buy|decline|bid|pass)$/.test(k) && C.again(e)) return; // cú thứ hai của bấm đúp rơi vào nút vừa hiện ra
+    if (/^(roll|end|buy|decline|bid|pass|payjail|usefree)$/.test(k) && C.again(e)) return; // cú thứ hai của bấm đúp rơi vào nút vừa hiện ra
     switch (k) {
       case 'roll':
+        noSite();
         act(SG.roll);
         break;
       case 'end':
+        noSite();
         act(SG.endTurn);
         break;
       case 'buy':
         act(SG.buy);
         break;
       case 'decline':
-        act(SG.decline);
+        if (await sureSkip()) act(SG.decline);
         break;
       case 'bid':
         act(function (x) {
@@ -1503,6 +2094,19 @@
         break;
       case 'usefree':
         act(SG.useFree);
+        break;
+      case 'jail':
+        // mở lại phiếu ra khám
+        noSite();
+        cell = true;
+        sheet();
+        bar();
+        C.sfx('flip');
+        break;
+      case 'nojail':
+        cell = false;
+        sheet();
+        bar();
         break;
       case 'bus':
         view.mark(null);
@@ -1526,15 +2130,40 @@
           return SG.keepMort(x, false);
         });
         break;
+      case 'site': {
+        // mở bảng mời xây: bộ vừa chọn, không thì bộ dưới chân, không thì bộ đầu tiên
+        if (!mineNow()) break;
+        if (modal === 'tile') closeModal(true); // bấm từ bảng xem ô đất
+        const can = SG.sites(G, 0),
+          here = T[V.P[0].pos].g;
+        site = can.indexOf(v) >= 0 ? v : can.indexOf(here) >= 0 ? here : can.length ? can[0] : -1;
+        prompt();
+        C.sfx('flip');
+        break;
+      }
+      case 'nosite':
+        noSite();
+        sheet();
+        bar();
+        break;
       case 'build':
+        // bấm là chốt: xây xong thì bảng xây đóng lại, muốn xây nữa thì bấm nút Xây nhà. v: xây một lượt tới nấc đó, không có v thì một nấc
+        if (b.classList.contains('off') && v) {
+          C.toast(b.title || SG.whyNotBuild(G, 0, i));
+          break;
+        }
+        if (mineNow() && b.closest('#sheet') && !b.classList.contains('off')) noSite();
         act(function (x) {
-          return SG.build(x, 0, i);
+          let r = SG.build(x, 0, i);
+          while (r.ok && x.h[i] < v && SG.build(x, 0, i).ok);
+          return r;
         });
         break;
       case 'sell':
-        act(function (x) {
-          return SG.sell(x, 0, i);
-        });
+        if (b.classList.contains('off') || (await sureSell(i)))
+          act(function (x) {
+            return SG.sell(x, 0, i);
+          });
         break;
       case 'mortgage':
         act(function (x) {
@@ -1548,10 +2177,13 @@
         break;
       case 'paydebt': {
         const d = !busy && G.phase === 'debt' && V.P[0].cash >= V.debts[0].amt;
-        if (d) closeModal();
+        if (d) closeModal(true);
         act(SG.payDebt);
         break;
       }
+      case 'apply-plan':
+        follow();
+        break;
       case 'bankrupt':
         bankrupt();
         break;
@@ -1562,16 +2194,16 @@
         C.sfx('flip');
         break;
       case 'tile':
-        modal = 'tile';
-        seen = i;
-        dialog();
-        C.sfx('flip');
+        peek(i);
         break;
       case 'trade':
-        openTrade();
+        // nút Gạ đổi trên bảng ô đất mang sẵn người đang giữ (data-v) và ô mình cần (data-i)
+        openTrade(b.dataset.v == null ? 0 : v, b.dataset.i == null ? null : i);
         break;
       case 'locked':
-        C.toast(tr('Bộ màu này đang có nhà nên chưa đổi được.'));
+        C.toast(
+          G.rule.spot ? tr('Ô này đang có nhà nên chưa đổi được.') : tr('Bộ màu này đang có nhà nên chưa đổi được.')
+        );
         C.sfx('deny');
         break;
       case 'to':
@@ -1619,7 +2251,7 @@
       case 'accept':
       case 'refuse':
         if (!busy && G.offer) {
-          closeModal();
+          closeModal(true);
           act(function (x) {
             return SG.answer(x, k === 'accept');
           });
@@ -1631,6 +2263,11 @@
       case 'stop':
         wantEnd = true;
         b.remove();
+        break;
+      case 'again':
+      case 'setup':
+        settings(false);
+        if (await sureLeave(k)) (k === 'again' ? newGame : toLobby)();
         break;
       case 'new':
         newGame();
@@ -1677,6 +2314,58 @@
       if (mineNow()) prompt();
     }
   }
+  /* ---------- hỏi lại trước mấy việc dễ bấm nhầm mà mất nhiều ---------- */
+  // ván đổi trong lúc đang hỏi (đã sang ván khác) thì coi như không
+  async function ask(o) {
+    const tk = epoch;
+    tip(-1); // Sổ Đỏ đang rê chuột nằm trên cùng, để lại là sáng đè lên hộp hỏi
+    return (await C.confirm(o)) && tk === epoch;
+  }
+  // bỏ qua ô mua là đủ bộ trong khi đang đủ tiền
+  function sureSkip() {
+    const i = V.P[0].pos;
+    if (busy || G.phase !== 'buy' || V.cur || !P.fills(V, i) || V.P[0].cash < T[i].price) return true;
+    return ask({
+      id: 'skip',
+      title: tr('Không mua ') + T[i].name + '?',
+      text: tr('Mua ô này là bạn đủ bộ màu, và bạn đang đủ tiền.'),
+      ok: V.rule.noAuc ? tr('Bỏ qua') : tr('Đưa ra đấu giá'),
+      cancel: tr('Khoan đã')
+    });
+  }
+  // bán biệt thự lúc ngân hàng không đủ 4 nhà để đổi: tụt mấy nấc một lúc, có khi cả bộ
+  function sureSell(i) {
+    const plan = busy ? {} : SG.sellPlan(G, 0, i);
+    if (!plan.ok || !plan.whole) return true;
+    return ask({
+      id: 'sell',
+      title: tr('Bán biệt thự ở ') + T[i].name + '?',
+      text:
+        tr('Ngân hàng còn ') +
+        P.lvName(G.bank.house) +
+        tr(', không đủ 4 nhà để đổi lại. Bán xong bạn còn: ') +
+        SG.unit(G, i)
+          .map(function (x, j) {
+            return T[x].name + ' ' + P.lvName(plan.to[j]);
+          })
+          .join(', ') +
+        '.',
+      ok: tr('Bán, thu ') + fmt(plan.refund),
+      cancel: tr('Khoan đã')
+    });
+  }
+  function sureLeave(k) {
+    return (
+      G.phase === 'over' ||
+      ask({
+        id: k,
+        title: tr('Bỏ ván đang chơi?'),
+        text: tr('Ván này sẽ không được lưu.'),
+        ok: k === 'again' ? tr('Ván mới') : tr('Đổi thiết lập'),
+        cancel: tr('Chơi tiếp')
+      })
+    );
+  }
   async function bankrupt() {
     if (busy || G.phase !== 'debt') return;
     if (SG.liquid(G, 0) >= G.debts[0].amt) {
@@ -1691,7 +2380,7 @@
         cancel: tr('Khoan đã')
       });
     if (!ok || tk !== epoch) return;
-    closeModal();
+    closeModal(true);
     hold = true;
     await act(SG.bankrupt);
     if (epoch !== tk) return;
@@ -1714,6 +2403,7 @@
 
   /* ---------- màn bắt đầu ---------- */
   function toLobby() {
+    let own = opt.color != null; // đã tự chọn màu: đổi nhân vật thì giữ màu đó; chưa thì màu đi theo nhân vật
     halt();
     C.setPlaying(false);
     C.lobby({
@@ -1732,11 +2422,11 @@
           })
         },
         {
-          id: 'n',
-          label: tr('Số người chơi'),
-          value: opt.n,
-          choices: [2, 3, 4].map(function (n) {
-            return { v: n, name: n + tr(' người') };
+          id: 'color',
+          label: tr('Màu của bạn'),
+          value: own ? opt.color : opt.ch,
+          choices: SG.COLORS.map(function (c, k) {
+            return { v: k, name: c.name, color: c.a };
           })
         },
         {
@@ -1748,6 +2438,14 @@
             { v: 'fast', name: tr('Nhanh'), note: tr('Dừng ở vòng 45, ai giàu nhất thắng') },
             { v: 'classic', name: tr('Cổ Điển'), note: tr('Luật gốc, dừng ở vòng 80') }
           ]
+        },
+        {
+          id: 'n', // đứng cuối: nằm chung một hàng với Cấp độ
+          label: tr('Số người chơi'),
+          value: opt.n,
+          choices: [2, 3, 4].map(function (n) {
+            return { v: n, name: n };
+          })
         }
       ],
       toggles: [
@@ -1762,6 +2460,20 @@
             off: tr('Không ai có đất sẵn, mỗi lượt chỉ tung 2 viên xúc xắc.')
           },
           value: opt.speed == null ? opt.mode !== 'classic' : opt.speed
+        },
+        {
+          id: 'spot',
+          name: tr('Xây kiểu Sài Gòn'),
+          note: tr('Đứng ô nào xây ô đó, khỏi đủ bộ'),
+          help: {
+            on: tr(
+              'Dừng trên đất của mình (kể cả vừa mua) thì được xây ngay ô đó, không cần đủ bộ màu. Ba vòng đầu, vòng mấy thì mỗi ô xây tới mấy nhà. Đủ bộ màu mới lên được biệt thự.'
+            ),
+            off: tr(
+              'Luật Monopoly gốc: phải đủ bộ màu và xây đều các ô trong bộ. Trong lượt mình, đứng ở đâu cũng xây được.'
+            )
+          },
+          value: opt.spot == null ? opt.mode !== 'classic' : opt.spot
         },
         {
           id: 'fest',
@@ -1813,15 +2525,20 @@
       onChange: function (v, id, set) {
         if (id === 'mode') {
           set('speed', v.mode !== 'classic');
+          set('spot', v.mode !== 'classic');
           set('fest', v.mode !== 'classic');
         }
+        if (id === 'color') own = true;
+        if (id === 'ch' && !own) set('color', v.ch);
       },
       onStart: function (v) {
         opt = {
           n: v.n,
           mode: v.mode,
           speed: v.speed,
+          spot: v.spot,
           ch: v.ch,
+          color: own ? +v.color : null,
           level: v.level,
           fest: v.fest,
           pot: v.pot,
@@ -1856,10 +2573,30 @@
         tip(-1);
       });
     });
-    // hộp Giao dịch: rê chuột lên thẻ đất nào thì xem Sổ Đỏ của ô đó
+    // rê chuột lên một miếng đất trong hộp thoại (giao dịch, nhà đất, gợi ý trả nợ): hiện Sổ Đỏ kèm bản đồ nhỏ chỉ chỗ, ô trên bàn sáng lên
     $('#ov').addEventListener('pointerover', function (e) {
-      const x = e.pointerType === 'mouse' ? e.target.closest('.trade .lotc[data-i]') : null;
-      tip(x ? +x.dataset.i : -1, x);
+      const row = e.pointerType === 'mouse' && e.target.closest('.lotc[data-i],.adv-steps [data-i],.ag li'),
+        x = row && (row.dataset.i ? row : row.querySelector('[data-i]')),
+        i = x ? +x.dataset.i : -1;
+      tip(i, row);
+      shine(x ? V.owner[i] : -1, i);
+    });
+    // bảng dưới bàn đã có sẵn Sổ Đỏ to: rê chuột lên thì ô trên bàn sáng
+    $('#sheet').addEventListener('pointerover', function (e) {
+      const x = e.pointerType === 'mouse' && e.target.closest('.pn');
+      if (x && G.phase === 'mort' && mineNow()) shine(0, V.mq[0].i);
+      if (x && site >= 0) {
+        const li = e.target.closest('.sp[data-i]');
+        const lv = e.target.closest('[data-lv]');
+        ledger(li ? +li.dataset.i : -1);
+        upLedger(lv ? +lv.dataset.lv : 0);
+        shine(li ? 0 : -1, li ? +li.dataset.i : -1);
+      }
+    });
+    $('#sheet').addEventListener('pointerleave', function () {
+      ledger(-1);
+      upLedger(0);
+      shine(-1, -1);
     });
     document.addEventListener('input', function (e) {
       if (e.target.id !== 'tRange' || !tm) return;
@@ -1877,6 +2614,10 @@
     document.addEventListener('keydown', function (e) {
       if (document.querySelector('.lby,.gd-wrap,.cf-wrap')) return;
       if (e.key === 'Escape') settings(false);
+      if (e.key === 'Escape' && cardOk && $('#cardv').className === 'mine') {
+        cardOk();
+        return;
+      }
       if (e.key === 'Escape' && modal && !must()) {
         closeModal();
         return;
@@ -1962,8 +2703,9 @@
     IM.desk = has('desk-wood');
     IM.cityArt = has('city-19xx');
     if (IM.wood) IM.wood.dataset.river = 'wood';
-    for (let k = 0; k < 24; k++) IM.card.push(has('card' + k));
+    for (let k = 0; k < 30; k++) IM.card.push(has('card' + k));
     for (let k = 0; k < 4; k++) IM.corner.push(has('corner' + k));
+    IM.deck = { c: has('deck-c'), x: has('deck-x') };
     for (let k = 0; k < 6; k++) {
       IM.face.push(has('char' + k));
       IM.crest.push(has('crest' + k));
@@ -2062,14 +2804,27 @@
       return r;
     }
   };
-  const imgs = ['board-sepia', 'board-wood', 'desk-wood', 'city-19xx', 'house', 'hotel', 'poster'];
-  for (let k = 0; k < 24; k++) imgs.push('card' + k);
+  const imgs = [
+    'board-sepia',
+    'board-wood',
+    'desk-wood',
+    'city-19xx',
+    'house1',
+    'house2',
+    'house3',
+    'house4',
+    'hotel',
+    'poster',
+    'deck-c',
+    'deck-x'
+  ];
+  for (let k = 0; k < 30; k++) imgs.push('card' + k);
   for (let k = 0; k < 6; k++) imgs.push('char' + k, 'tok' + k, 'crest' + k);
   for (let k = 0; k < 4; k++) imgs.push('corner' + k);
   // chữ trên bàn vẽ bằng canvas nên phông phải có sẵn trước khi vẽ
   const fonts = document.fonts
     ? Promise.all(
-        ['700 20px Rokkitt', '900 20px "Playfair Display"'].map(function (f) {
+        ['700 20px Rokkitt', '900 20px "Playfair Display"', '900 20px "Be Vietnam Pro"'].map(function (f) {
           return document.fonts.load(
             f,
             SG.TILES.map(function (t) {

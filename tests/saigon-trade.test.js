@@ -46,6 +46,7 @@ ends('đổi bộ lấy bộ, hai bên cùng đủ bộ', (s, tag) => {
     [6, 11],
     [8, 13]
   ]);
+  G.rule.spot = false; // đủ bộ là xây được ngay, đứng đâu cũng được
   is(deal(G, lots([24]), lots([19])).yes, tag);
   is(SG.hasSet(G, 0, 3) && SG.hasSet(G, 1, 4), tag);
   eq(SG.build(G, 0, 16).ok, true, tag + ' xây được ngay');
@@ -103,12 +104,16 @@ ends('hai bên cùng nhận đất thế chấp', (s, tag) => {
 });
 
 ends('bán đất trả nợ, thoát phá sản', (s, tag) => {
-  const G = table(s, [
-      [14, 27, 24],
-      [37, 39],
-      [26, 29, 6],
-      [18, 31]
-    ]),
+  const G = table(
+      s,
+      [
+        [14, 27, 24],
+        [37, 39],
+        [26, 29, 6],
+        [18, 31]
+      ],
+      { spot: false }
+    ),
     A = G.P[0];
   A.cash = 100;
   G.h[37] = G.h[39] = 2;
@@ -173,12 +178,16 @@ ends(
 test('Sài Gòn S22: máy có gạ đổi đất thật', () => is(asked >= 10, 'chỉ hỏi ' + asked + ' lần'));
 
 ends('đổi đất trong Khám Chí Hòa rồi xây luôn', (s, tag) => {
-  const G = table(s, [
-      [16, 18, 27],
-      [26, 29, 19],
-      [6, 11],
-      [8, 13]
-    ]),
+  const G = table(
+      s,
+      [
+        [16, 18, 27],
+        [26, 29, 19],
+        [6, 11],
+        [8, 13]
+      ],
+      { spot: false }
+    ),
     A = G.P[0];
   A.pos = 10;
   A.jail = 1 + (s % 3);

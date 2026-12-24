@@ -91,8 +91,19 @@ function wild(G, R) {
         });
     }
   });
+  if (G.rule.spot) {
+    // kiểu Sài Gòn: đất lẻ cũng có nhà, cao thấp tuỳ ý, và nhà của ô này không cản ô kia thế chấp
+    const Q = dice(G.seed ^ 0x77);
+    T.forEach((t, i) => {
+      const h = Q(5);
+      if (t.k === 'st' && G.owner[i] >= 0 && !G.h[i] && Q.p(0.35) && G.bank.house >= h) {
+        G.h[i] = h;
+        G.bank.house -= h;
+      }
+    });
+  }
   SG.LOTS.forEach((i) => {
-    const S = SG.sib(i);
+    const S = SG.unit(G, i);
     if (G.owner[i] >= 0 && !(T[i].k === 'st' && S.some((k) => G.h[k])) && R.p(pawn)) G.mort[i] = true;
   });
   const purse = R.of([() => 0, () => R(6) * 50, () => R(30) * 100, () => 15000, () => R(1000) * 100]),
@@ -168,10 +179,12 @@ function edgy(R) {
 const tidy = (G) => JSON.stringify(Object.assign({}, G, { log: 0, ev: 0 }));
 
 // ván mở đầu của một hạt giống: luật, số người, nhịp chơi ngẫu nhiên; một nửa bắt đầu từ thế dị (odd = true thì luôn dị)
-function start(seed, R, odd) {
+function start(seed, R, odd, spot) {
   const n = 2 + R(3),
     rule = {};
   KEYS.forEach((k) => (rule[k] = R.p(0.5)));
+  // kiểu xây lấy từ một xúc xắc riêng: các hạt giống cũ vẫn dựng lại đúng ván cũ khi ép spot = false
+  rule.spot = spot != null ? spot : dice(seed ^ 0x5a16).p(0.6);
   const mode = R.of(['fast', 'classic', 'last', 'last']),
     levels = LV.concat(LV).slice(R(3)),
     G = SG.newGame(Object.assign({ seed: seed & 0x3fffffff, n, mode, levels }, rule));
@@ -181,9 +194,9 @@ function start(seed, R, odd) {
   return { G, odd: true };
 }
 // chơi trọn một ván sinh từ hạt giống; trả số liệu, hoặc ném lỗi có kèm G ngay trước nước lỗi
-function one(seed) {
+function one(seed, spot) {
   const R = dice(seed),
-    s0 = start(seed, R),
+    s0 = start(seed, R, false, spot),
     odd = s0.odd;
   let G = s0.G;
   const seats = G.P.map(() => R.of(['máy', 'máy', 'máy', 'bừa', 'mép'])),
@@ -254,7 +267,7 @@ function one(seed) {
   }
   return { steps, rounds: G.round - first, odd, why: G.result.reason };
 }
-module.exports = { one, wildGame: (seed) => start(seed, dice(seed), true).G };
+module.exports = { one, wildGame: (seed, spot) => start(seed, dice(seed), true, spot).G };
 
 // một luồng: chơi hết ván này tới ván khác cho tới giờ hẹn
 function work() {

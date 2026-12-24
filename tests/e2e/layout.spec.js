@@ -1,6 +1,6 @@
 // Bố cục trên máy tính và điện thoại: bàn 3D của Tàu Xuyên Âu phải bấm trúng thành phố, các game vào được bàn chơi.
 const { test, expect } = require('@playwright/test');
-const { prepare } = require('./helpers');
+const { prepare, youFirst } = require('./helpers');
 
 test('Tàu Xuyên Âu: bàn 3D và phẳng đều bấm trúng thành phố', async ({ page }, info) => {
   const errors = await prepare(page);
@@ -53,3 +53,35 @@ for (const g of ['loveletter', 'geisha']) {
     expect(errors).toEqual([]);
   });
 }
+
+// bốn lá bài từng rớt thành hai hàng, đẩy nút Vòng tiếp theo ra khỏi màn hình
+test('Thư Tình: hết vòng thì nút Vòng tiếp theo nằm trong màn hình laptop, 2 đến 4 người', async ({ page }) => {
+  const errors = await prepare(page);
+  for (const n of [2, 3, 4]) {
+    await page.goto('games/loveletter/index.html?fast' + (n === 3 ? '&lang=en' : ''));
+    await page.locator('.lby [data-g="n"] [data-v="' + n + '"]').click();
+    await youFirst(page);
+    await page.locator('.lby-go').click();
+    await page.waitForFunction(() => !LLUI.busy() && LLUI.state() && LLUI.state().cur === 0, null, { timeout: 15000 });
+    await page.evaluate(() => {
+      const S = LLUI.state(), all = (x) => S.hands.map(() => x);
+      S.phase = 'play'; S.cur = 0; S.drawn = true; S.out = all(false); S.protect = all(false);
+      S.hands = S.hands.map((_, i) => i ? [i + 1] : [4, 8]); S.discards = S.hands.map(() => []); S.deck = [];
+      LLUI.redraw();
+    });
+    await page.locator('.hc[data-i="0"]').click();
+    await page.locator('#bar [data-pl]').click();
+    const next = page.locator('#ov [data-act="next"]');
+    await expect(next).toBeVisible();
+    for (const [w, h] of [[1366, 768], [1366, 640], [1280, 600], [1024, 700]]) {
+      await page.setViewportSize({ width: w, height: h });
+      const r = await page.evaluate(() => {
+        const b = document.querySelector('#ov [data-act="next"]').getBoundingClientRect(), box = document.querySelector('.ov-box');
+        return { button: b.bottom <= innerHeight, hidden: box.scrollHeight - box.clientHeight };
+      });
+      expect(r.button, n + ' người, ' + w + '×' + h + ', phần bị khuất ' + r.hidden).toBe(true);
+      expect(r.hidden, n + ' người, ' + w + '×' + h).toBeLessThanOrEqual(2);
+    }
+  }
+  expect(errors).toEqual([]);
+});

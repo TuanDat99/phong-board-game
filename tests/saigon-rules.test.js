@@ -793,6 +793,11 @@ test('Sài Gòn luật: ba nhịp chơi', () => {
     l = SG.newGame({ seed: 1, mode: 'last' }),
     l2 = SG.newGame({ seed: 1, mode: 'last', speed: false });
   assert.deepStrictEqual([f.cap, c.cap, l.cap, l2.cap], [45, 80, 0, 0]);
+  assert.deepStrictEqual(
+    [f.rule.spot, c.rule.spot, l.rule.spot],
+    [true, false, true],
+    'Cổ Điển mặc định xây theo luật gốc'
+  );
   // số ô chia sẵn và xúc xắc mặc định của từng nhịp: xem S27 trong saigon-money.test.js
   assert.deepStrictEqual([c.rule.speed, l2.rule.speed], [false, false]);
   assert.deepStrictEqual(
@@ -869,4 +874,160 @@ test('Sài Gòn công bằng: máy không nhìn chồng bài úp hay hạt giố
     }
   }
   is(n > 1000, String(n));
+});
+
+/* ---------- cố vấn trả nợ và chuộc đất (SG.rescuePlan, SG.bestRedeem) ---------- */
+// ván trống, người 0 đang nợ ngân hàng `need`, giữ các ô `lots`, mỗi ô `h` căn nhà
+function owing(cash, need, lots, h) {
+  const G = SG.newGame({ n: 4, seed: 3, mode: 'classic' });
+  G.owner = G.owner.map(() => -1);
+  lots.forEach((i, k) => {
+    G.owner[i] = 0;
+    G.h[i] = h ? h[k] || 0 : 0;
+    G.bank[G.h[i] === 5 ? 'hotel' : 'house'] -= G.h[i] === 5 ? 1 : G.h[i];
+  });
+  G.P[0].cash = cash;
+  G.cur = 0;
+  G.phase = 'debt';
+  G.debts = [{ p: 0, to: -1, amt: need, why: 'tax', i: 4 }];
+  return G;
+}
+// làm từng bước trên ván thật, bước nào cũng phải hợp lệ; trả về số tiền cuối cùng
+function obey(G, plan) {
+  plan.steps.forEach((s, k) => {
+    const had = G.P[0].cash,
+      r = SG[s.act](G, 0, s.i);
+    is(r.ok, 'bước ' + (k + 1) + ' bị từ chối: ' + r.msg);
+    eq(G.P[0].cash - had, s.gain);
+  });
+  return G.P[0].cash;
+}
+const brief = (plan) => plan.steps.map((s) => s.act + ' ' + s.i).join(', ');
+
+test('Sài Gòn cố vấn: thiếu 700đ thì cầm Điện Lực (750đ), không cầm Lê Lợi (1.500đ), không đụng tới nhà', () => {
+  [2, 3, 4].forEach((n) => {
+    const G = owing(100, 800, [12, 31, 16, 18, 19], [0, 0, 3, 3, 3]);
+    for (let p = n; p < 4; p++) G.P[p].out = true;
+    const plan = SG.rescuePlan(G, 0, 800);
+    eq(brief(plan), 'mortgage 12');
+    assert.deepStrictEqual(
+      [plan.ok, plan.short, plan.totalGain, plan.leftCash, plan.summary],
+      [true, 700, 750, 50, 'loose_first']
+    );
+    eq(obey(G, plan), 850);
+  });
+  // vừa khít bằng hai ô lẻ thì hơn một ô dư nhiều; đủ tiền sẵn thì không gợi ý gì
+  eq(SG.rescuePlan(owing(0, 1050, [1, 12, 39]), 0, 1050).totalGain, 1050);
+  assert.deepStrictEqual(SG.rescuePlan(owing(900, 800, [12]), 0, 800).steps, []);
+});
+test('Sài Gòn cố vấn: buộc bán nhà thì hạ từ căn thứ tư, giữ mốc 3 nhà và bán đều', () => {
+  const G = owing(0, 1200, [16, 18, 19, 21, 23, 24], [5, 4, 4, 3, 3, 3]),
+    plan = SG.rescuePlan(G, 0, 1200);
+  eq(plan.summary, 'keep_3h');
+  obey(G, plan);
+  is(G.P[0].cash >= 1200);
+  is(
+    [16, 18, 19, 21, 23, 24].every((i) => G.h[i] >= 3),
+    'không ô nào tụt dưới 3 nhà'
+  );
+  // thiếu nhiều hơn: hy sinh một bộ, bộ kia còn nguyên
+  const H = owing(0, 9000, [16, 18, 19, 21, 23, 24], [3, 3, 3, 3, 3, 3]),
+    big = SG.rescuePlan(H, 0, 9000);
+  eq(big.summary, 'keep_core');
+  is(obey(H, big) >= 9000);
+  is([3, 4].some((k) => SG.SETS[k].every((i) => H.h[i] === 3 && !H.mort[i])));
+  // kho hết nhà: hạ một biệt thự là sập cả bộ, nên cầm đất khác nếu còn
+  const K = owing(0, 900, [16, 18, 19, 5], [5, 5, 5, 0]);
+  K.bank.house = 0;
+  eq(brief(SG.rescuePlan(K, 0, 900)), 'mortgage 5');
+  K.mort[5] = true;
+  const all = SG.rescuePlan(K, 0, 900);
+  eq(all.steps[0].tag, 'whole');
+  is(obey(K, all) >= 900);
+});
+test('Sài Gòn cố vấn: đất trong bộ chưa xây chỉ cầm khi hết cách rẻ hơn; bán và cầm hết vẫn thiếu thì nói thẳng', () => {
+  eq(brief(SG.rescuePlan(owing(0, 700, [16, 18, 19, 11, 13]), 0, 700)), 'mortgage 13');
+  const G = owing(200, 9000, [1, 3, 12], [1, 0, 0]),
+    was = copy(G),
+    plan = SG.rescuePlan(G, 0, 9000);
+  assert.deepStrictEqual(plan, {
+    ok: false,
+    need: 9000,
+    short: 8800,
+    totalGain: 250 + 300 + 300 + 750,
+    leftCash: 200 + 1600 - 9000,
+    steps: [],
+    summary: 'short_all'
+  });
+  assert.deepStrictEqual(G, was, 'gợi ý không được đổi ván');
+});
+test('Sài Gòn cố vấn: 4.000 thế ngẫu nhiên: bước nào cũng hợp lệ, đủ tiền, không thừa bước, không đọc thông tin kín', () => {
+  let r = 20261223,
+    many = 0;
+  const int = (n) => {
+    r = (r * 1103515245 + 12345) & 0x7fffffff;
+    return (r >> 8) % n;
+  };
+  for (let k = 0; k < 4000; k++) {
+    const G = owing(int(300) * 10, 1, []);
+    SG.LOTS.forEach((i) => (G.owner[i] = int(5) - 1));
+    for (let j = int(4); j > 0; j--) SG.SETS[int(8)].forEach((i) => (G.owner[i] = 0));
+    SG.SETS.forEach((S, g) => {
+      const o = G.owner[S[0]],
+        lv = int(6),
+        up = int(S.length);
+      if (o < 0 || !SG.hasSet(G, o, g) || int(4) === 0) return;
+      const h = S.map((_, j) => Math.min(5, lv + (j < up ? 1 : 0))),
+        n = h.reduce((a, x) => a + (x < 5 ? x : 0), 0),
+        big = h.filter((x) => x === 5).length;
+      if (n > G.bank.house || big > G.bank.hotel) return;
+      S.forEach((i, j) => (G.h[i] = h[j]));
+      G.bank.house -= n;
+      G.bank.hotel -= big;
+    });
+    if (int(3) === 0) G.bank.house = Math.min(G.bank.house, int(6));
+    SG.LOTS.forEach((i) => {
+      if (int(5) === 0 && G.owner[i] >= 0 && !SG.sib(i).some((x) => G.h[x])) G.mort[i] = true;
+    });
+    const cash = G.P[0].cash,
+      top = SG.liquid(G, 0),
+      need = cash + 10 + int(Math.max(1, Math.floor((top - cash) / 10))) * 10;
+    G.debts[0].amt = need;
+    const plan = SG.rescuePlan(G, 0, need),
+      blind = Object.assign(copy(G), { decks: null, seed: 0, dseed: 0 });
+    assert.deepStrictEqual(SG.rescuePlan(blind, 0, need), plan);
+    eq(plan.ok, top >= need);
+    if (!plan.ok) continue;
+    many = Math.max(many, plan.steps.length);
+    const run = (skip) => {
+      const H = copy(G);
+      return plan.steps.every((s, j) => j === skip || SG[s.act](H, 0, s.i).ok) ? H.P[0].cash : -1;
+    };
+    eq(run(-1), cash + plan.totalGain);
+    eq(plan.leftCash, run(-1) - need);
+    is(plan.leftCash >= 0);
+    plan.steps.forEach((_, j) => is(run(j) < need, 'thế ' + k + ': bỏ được bước ' + (j + 1) + ' trong ' + brief(plan)));
+  }
+  is(many > 12, 'có gặp thế phải làm nhiều bước');
+});
+test('Sài Gòn cố vấn: ô nên chuộc: mở khoá quyền xây, rồi ô trong đủ bộ, rồi ô thu tiền khá nhất mà vẫn còn 1.000đ', () => {
+  const G = owing(1000, 1, [16, 18, 19, 5, 1]);
+  G.debts = [];
+  G.phase = 'roll';
+  eq(SG.bestRedeem(G, 0), null);
+  G.mort[16] = G.mort[5] = G.mort[1] = true;
+  assert.deepStrictEqual(SG.bestRedeem(G, 0), { i: 16, cost: 990, reason: 'unlock_set' });
+  G.P[0].cash = 980;
+  eq(SG.bestRedeem(G, 0), null, 'chuộc xong không còn 1.000đ phòng thân');
+  G.P[0].cash = 2500;
+  G.mort[18] = true;
+  eq(SG.bestRedeem(G, 0).reason, 'set_x2');
+  G.owner[19] = 1;
+  G.mort[16] = G.mort[18] = false;
+  assert.deepStrictEqual(SG.bestRedeem(G, 0), { i: 5, cost: 1100, reason: 'high_roi' });
+  G.phase = 'debt';
+  eq(SG.bestRedeem(G, 0), null, 'đang nợ thì không chuộc');
+  G.phase = 'end';
+  G.cur = 1;
+  eq(SG.bestRedeem(G, 0), null, 'chưa tới lượt');
 });

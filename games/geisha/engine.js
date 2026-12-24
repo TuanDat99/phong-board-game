@@ -175,58 +175,46 @@
     return c.map(function (x) { return Math.max(0, x); });
   }
   const sig = function (x) { return 1 / (1 + Math.exp(-x)); };
-  // Giá trị thế trận theo góc nhìn p (càng cao càng tốt cho p)
-  function evalFor(G, p, bMe, bOpp, handCnt, secretMe, extraHidden) {
-    const o = 1 - p;
-    const un = unseenOf(G, p);
+  // Bàn cờ theo góc nhìn p: phần chung cho mọi nước đang xét, tính một lần
+  let lensId = 0;
+  function lens(G, p) {
+    const un = unseenOf(G, p), deck = G.deck.length, oppHidden = G.hands[1 - p].length + (G.secret[1 - p] >= 0 ? 1 : 0);
     let U = 0;
     for (let t = 0; t < 7; t++) U += un[t];
-    const deck = G.deck.length;
-    const oppHand = G.hands[o].length;
-    const oppHidden = oppHand + (G.secret[o] >= 0 ? 1 : 0);
-    const qOpp = U ? Math.min(1, (oppHidden + 0.5 * deck) / U) : 0;
-    const qMe = U ? (0.5 * deck) / U : 0;
+    return { id: ++lensId, p: p, favor: G.favor, un: un, qOpp: U ? Math.min(1, (oppHidden + 0.5 * deck) / U) : 0, qMe: U ? (0.5 * deck) / U : 0 };
+  }
+  // Điểm của Geisha t khi mình có a lá, đối thủ có b lá trước mặt cô ấy và trên tay mình còn h lá
+  function worth(L, t, a, b, h) {
+    const mine = a + 0.8 * h + 0.8 * L.un[t] * L.qMe, theirs = b + 0.8 * L.un[t] * L.qOpp, m = mine - theirs;
+    const sp = Math.sqrt(0.7 + 0.3 * (h + L.un[t]));
+    const pw = sig(1.6 * (m - 0.5) / sp), pl = sig(1.6 * (-m - 0.5) / sp), pt = Math.max(0, 1 - pw - pl), f = L.favor[t];
+    return (VAL[t] + 1.3) * ((pw + (f === L.p ? pt : 0)) - (pl + (f === 1 - L.p ? pt : 0)));
+  }
+  // Giá trị thế trận (càng cao càng tốt cho p). Hàng trăm nước chỉ khác nhau vài ô, nên điểm từng Geisha được nhớ lại (mỗi số lá đều dưới 8)
+  const memo = new Float64Array(7 * 512), mark = new Int32Array(7 * 512);
+  function view(L, me, opp, hand, secret) {
     let v = 0;
     for (let t = 0; t < 7; t++) {
-      const mine = bMe[t] + (secretMe === t ? 1 : 0) + (extraHidden ? extraHidden[t] : 0) + 0.8 * handCnt[t] + 0.8 * un[t] * qMe;
-      const theirs = bOpp[t] + 0.8 * un[t] * qOpp;
-      const m = mine - theirs;
-      const sp = Math.sqrt(0.7 + 0.3 * (handCnt[t] + un[t]));
-      const pw = sig(1.6 * (m - 0.5) / sp), pl = sig(1.6 * (-m - 0.5) / sp);
-      let pt = 1 - pw - pl;
-      if (pt < 0) pt = 0;
-      const f = G.favor[t];
-      const mineP = pw + (f === p ? pt : 0), oppP = pl + (f === o ? pt : 0);
-      v += (VAL[t] + 1.3) * (mineP - oppP);
+      const a = me[t] + (secret === t ? 1 : 0), k = t * 512 + a * 64 + opp[t] * 8 + hand[t];
+      if (mark[k] !== L.id) { mark[k] = L.id; memo[k] = worth(L, t, a, opp[t], hand[t]); }
+      v += memo[k];
     }
     return v;
   }
-  function viewEval(G, p, opts) {
-    opts = opts || {};
-    const bMe = (opts.bMe || G.board[p]).slice(), bOpp = (opts.bOpp || G.board[1 - p]).slice();
-    const h = opts.hand || G.hands[p];
-    return evalFor(G, p, bMe, bOpp, counts(h), opts.secret != null ? opts.secret : G.secret[p], opts.extra);
-  }
   function addTo(b, cards) { const c = b.slice(); cards.forEach(function (t) { c[t]++; }); return c; }
-  function without(hand, idxs) { return hand.filter(function (_, i) { return idxs.indexOf(i) < 0; }); }
+  function less(b, cards) { const c = b.slice(); cards.forEach(function (t) { c[t]--; }); return c; }
+  // Mã của một nhóm lá, không kể thứ tự
+  function bag(cards) { return cards.reduce(function (s, t) { return s + (1 << (3 * t)); }, 0); }
 
   // Người nhận chọn khi được Tặng quà / Thi đấu
   function respondScores(G, q) {
-    const by = G.pend.by;
-    const out = [];
+    const by = G.pend.by, L = lens(G, q), hand = counts(G.hands[q]);
+    const score = function (mine, theirs) { return view(L, addTo(G.board[q], mine), addTo(G.board[by], theirs), hand, G.secret[q]); };
     if (G.pend.kind === 'gift') {
       const cs = G.pend.cards;
-      cs.forEach(function (t, i) {
-        const mine = addTo(G.board[q], [t]), opp = addTo(G.board[by], cs.filter(function (_, j) { return j !== i; }));
-        out.push(viewEval(G, q, { bMe: mine, bOpp: opp }));
-      });
-    } else {
-      G.pend.groups.forEach(function (gr, i) {
-        const mine = addTo(G.board[q], gr), opp = addTo(G.board[by], G.pend.groups[1 - i]);
-        out.push(viewEval(G, q, { bMe: mine, bOpp: opp }));
-      });
+      return cs.map(function (t, i) { return score([t], cs.filter(function (_, j) { return j !== i; })); });
     }
-    return out;
+    return G.pend.groups.map(function (gr, i) { return score(gr, G.pend.groups[1 - i]); });
   }
   function chooseRespond(G, q, level) {
     const sc = respondScores(G, q);
@@ -237,63 +225,34 @@
   }
   HK.aiRespond = function (G, q) { return chooseRespond(G, q, G.level); };
 
-  // Sinh các nước đi (đã đánh giá nhanh) cho người p
+  // Sinh các nước đi (đã đánh giá nhanh) cho người p. Hai nước đánh ra cùng những lá thì chỉ giữ một
+  const SPLITS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
   function candidates(G, p, withScore) {
-    const hand = G.hands[p], list = [];
-    const n = hand.length;
+    const hand = G.hands[p], n = hand.length, list = [], L = lens(G, p), H = counts(hand), B = G.board[p], O = G.board[1 - p];
+    const pick = function (c) { return c.map(function (i) { return hand[i]; }); };
+    const fresh = function (seen, k) { return !seen.has(k) && !!seen.add(k); };
+    const score = function (rest, mine, theirs, secret) { return view(L, mine.length ? addTo(B, mine) : B, theirs.length ? addTo(O, theirs) : O, rest, secret == null ? G.secret[p] : secret); };
     for (let a = 0; a < 4; a++) {
       if (!HK.canUse(G, p, a)) continue;
-      if (a === 0) {
-        const seen = {};
-        for (let i = 0; i < n; i++) {
-          if (seen[hand[i]]) continue; seen[hand[i]] = 1;
-          const s = withScore ? viewEval(G, p, { hand: without(hand, [i]), secret: hand[i] }) + 0.45 : 0;
-          list.push({ a: 0, cards: [i], s: s });
-        }
-      } else if (a === 1) {
-        const seen = {};
-        combos(n, 2).forEach(function (c) {
-          const k = hand[c[0]] + ',' + hand[c[1]]; if (seen[k]) return; seen[k] = 1;
-          const s = withScore ? viewEval(G, p, { hand: without(hand, c) }) - 0.6 : 0;
-          list.push({ a: 1, cards: c, s: s });
-        });
-      } else if (a === 2) {
-        const seen = {};
-        combos(n, 3).forEach(function (c) {
-          const ts = c.map(function (i) { return hand[i]; });
-          const k = ts.slice().sort().join(','); if (seen[k]) return; seen[k] = 1;
-          let s = 0;
-          if (withScore) {
-            const rest = without(hand, c);
-            s = 1e9;
-            ts.forEach(function (_, ch) {
-              const opp = addTo(G.board[1 - p], [ts[ch]]), mine = addTo(G.board[p], ts.filter(function (_, j) { return j !== ch; }));
-              const e = viewEval(G, p, { hand: rest, bMe: mine, bOpp: opp });
-              if (e < s) s = e;
-            });
-          }
+      const seen = new Set();
+      combos(n, HK.NEED[a]).forEach(function (c) {
+        const ts = pick(c);
+        if (a < 3 && !fresh(seen, bag(ts))) return;
+        const rest = withScore ? less(H, ts) : null;
+        if (a === 0) list.push({ a: 0, cards: c, s: withScore ? score(rest, [], [], ts[0]) + 0.45 : 0 });
+        else if (a === 1) list.push({ a: 1, cards: c, s: withScore ? score(rest, [], []) - 0.6 : 0 });
+        else if (a === 2) {
+          // đối thủ lấy lá có lợi nhất cho họ
+          const s = withScore ? Math.min.apply(null, ts.map(function (t, k) { return score(rest, ts.filter(function (_, j) { return j !== k; }), [t]); })) : 0;
           list.push({ a: 2, cards: c, s: s });
-        });
-      } else {
-        const seen = {};
-        combos(n, 4).forEach(function (c) {
-          const ts = c.map(function (i) { return hand[i]; });
-          const splits = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
-          splits.forEach(function (sp) {
-            const A = [ts[sp[0][0]], ts[sp[0][1]]].sort().join(''), B = [ts[sp[1][0]], ts[sp[1][1]]].sort().join('');
-            const k = [A, B].sort().join('|') + '#' + ts.slice().sort().join(''); if (seen[k]) return; seen[k] = 1;
-            let s = 0;
-            if (withScore) {
-              const rest = without(hand, c);
-              const gA = [ts[sp[0][0]], ts[sp[0][1]]], gB = [ts[sp[1][0]], ts[sp[1][1]]];
-              const e1 = viewEval(G, p, { hand: rest, bMe: addTo(G.board[p], gA), bOpp: addTo(G.board[1 - p], gB) });
-              const e2 = viewEval(G, p, { hand: rest, bMe: addTo(G.board[p], gB), bOpp: addTo(G.board[1 - p], gA) });
-              s = Math.min(e1, e2);
-            }
-            list.push({ a: 3, cards: c, groups: sp, s: s });
+        } else {
+          SPLITS.forEach(function (sp) {
+            const A = [ts[sp[0][0]], ts[sp[0][1]]], C = [ts[sp[1][0]], ts[sp[1][1]]], x = bag(A), y = bag(C);
+            if (!fresh(seen, Math.min(x, y) * 2097152 + Math.max(x, y))) return;
+            list.push({ a: 3, cards: c, groups: sp, s: withScore ? Math.min(score(rest, A, C), score(rest, C, A)) : 0 });
           });
-        });
-      }
+        }
+      });
     }
     return list;
   }
@@ -310,10 +269,11 @@
     cand.forEach(function (c) { const s = c.s + bias[c.a] + rnd(G) * noise; if (s > bs) { bs = s; best = c; } });
     return best;
   }
+  const dup = function (a) { return a.slice(); };
   function simState(G, p, seed) {
     const o = 1 - p;
-    const S = JSON.parse(JSON.stringify(G));
-    S.seed = seed; S.log = []; S.ev = []; S.level = 'medium';
+    // chép tay các mảng mà lúc chơi thử có sửa: nhanh hơn chép qua JSON nhiều lần
+    const S = Object.assign({}, G, { seed: seed, log: [], ev: [], level: 'medium', result: null, favor: dup(G.favor), hands: G.hands.map(dup), board: G.board.map(dup), secret: dup(G.secret), trade: G.trade.map(dup), used: G.used.map(dup), turns: dup(G.turns) });
     const un = unseenOf(G, p), pool = [];
     for (let t = 0; t < 7; t++) for (let k = 0; k < un[t]; k++) pool.push(t);
     shuffle(S, pool);

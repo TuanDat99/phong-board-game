@@ -30,7 +30,7 @@ Chủ dự án chốt 23/12/2026: theo Monopoly và cờ tỉ phú Việt Nam, *
 ## Lượt (`G.phase`)
 | phase | Người phải quyết định làm gì | Hàm |
 |---|---|---|
-| `roll` | Tung xúc xắc. Đang ở khám thì chọn nộp 500đ, dùng giấy bảo lãnh, hoặc tung tìm đôi | `roll`, `payJail`, `useFree` |
+| `roll` | Tung xúc xắc. Đang ở khám thì phiếu giữa bàn hỏi: dùng giấy bảo lãnh, nộp 500đ, hoặc tung tìm đôi (`P.jail`) | `roll`, `payJail`, `useFree` |
 | `bus` / `any` | Xe Lam: chọn viên 1, viên 2 hoặc tổng / Ba viên giống nhau: chọn ô bất kỳ | `bus`, `goAny` |
 | `buy` | Mua theo giá niêm yết, hoặc đưa ra đấu giá | `buy`, `decline` |
 | `auction` | Tới lượt ai người đó trả thêm ít nhất 100đ, hoặc bỏ cuộc hẳn | `bid`, `pass` |
@@ -55,15 +55,32 @@ Chủ dự án chốt 23/12/2026: theo Monopoly và cờ tỉ phú Việt Nam, *
 - **Khám**: ở tối đa 3 lượt. Ra đôi thì đi đúng số vừa tung và **không** được tung thêm. Lượt 3 vẫn không đôi thì phải nộp 500đ rồi đi. Ở trong khám vẫn thu tiền thuê, đấu giá, xây, đổi đất.
 - **Đấu giá** là bắt buộc khi không mua, người vừa từ chối vẫn được trả giá.
 - **Đủ bộ chưa xây: thuê ×2**, kể cả khi một ô khác trong bộ đang thế chấp (ô thế chấp thì không thu).
-- **Xây đều** và **bán đều**: chênh nhau tối đa 1 nấc. Có ô thế chấp trong bộ thì không được xây. Muốn thế chấp phải bán hết nhà của cả bộ.
+- **Xây nhà** có hai kiểu, xem mục "Hai kiểu xây nhà". Cả hai kiểu: bấm nút nào là xây luôn đúng nút đó rồi bảng đóng lại; game chỉ **tự hỏi** khi quân bạn vừa dừng trên đất của mình, lúc khác thì có nút "Xây nhà" ở thanh dưới nếu xây được (`invite()` trong `ui.js`, `SG.sites`).
+- **Xây đều** và **bán đều** (chỉ kiểu gốc): chênh nhau tối đa 1 nấc. Có ô thế chấp trong bộ thì không được xây. Muốn thế chấp phải bán hết nhà của cả bộ.
 - **Bán biệt thự** cần 4 nhà trong ngân hàng. Không đủ thì cả bộ phải hạ xuống mức ngân hàng còn đủ (`sellPlan`, `whole: true`), bán nửa giá.
 - **Thế chấp** nhận nửa giá; chuộc trả 110% giá thế chấp. Bến và tiện ích đang thế chấp vẫn được tính vào số lượng để tăng tiền thuê ô khác.
+- **Các mức nhân tiền thuê chồng lên nhau**: Lễ Hội ×2 nhân sau cùng, lên cả đủ bộ ×2, số bến, lá "bến gần nhất ×2" và lá "tiện ích gần nhất". `SG.rent` tính tiền, `SG.rentWhy` viết công thức cho người chơi đọc (`3 nhà · Lễ Hội ×2`).
 - **Tiện ích**: 40 lần (có 1) hoặc 100 lần (có 2) tổng xúc xắc. Lá "tiện ích gần nhất" thì tung lại và luôn nhân 100.
 - **Phá sản** chỉ khi bán hết nhà và thế chấp hết đất vẫn không đủ trả (`SG.liquid`).
 - **Phá sản vì nợ người khác**: nhà bán nửa giá, tiền, đất và giấy bảo lãnh về chủ nợ. **Vì nợ ngân hàng**: gỡ thế chấp rồi đấu giá từng ô.
 - **Lùi 3 ô** hay **bị bắt vào khám** không được tiền qua Bến Thành.
-- **Giao dịch**: tiền, đất, giấy bảo lãnh. Cụm còn nhà thì phải bán hết nhà mới được đổi.
+- **Giao dịch**: tiền, đất, giấy bảo lãnh. Còn nhà thì phải bán hết nhà mới được đổi: kiểu gốc tính cả cụm màu, kiểu Sài Gòn chỉ tính ô đem đổi.
 - **Nhận đất đang thế chấp**: chuộc ngay 110% hoặc nộp 10% rồi giữ. Lô đi vòng rồi quay lại trong lúc chờ hỏi thì chỉ hỏi một lần (`askMort`).
+
+## Hai kiểu xây nhà (`G.rule.spot`, chủ dự án chọn ngày 24/12/2026)
+| | Xây kiểu Sài Gòn (`spot: true`) | Kiểu gốc Hasbro (`spot: false`) |
+|---|---|---|
+| Mặc định ở nhịp | Nhanh, Tới Cùng | Cổ Điển |
+| Cần đủ bộ màu | Không; chỉ biệt thự mới cần | Có |
+| Phải đứng ở đó | Có, và phải **vừa dừng trong lượt này**. Đầu lượt sau quân còn đậu ở ô cũ thì không xây | Không |
+| Xây đều trong bộ | Không, mỗi ô tính riêng | Có |
+| Một lần dừng | Lên bao nhiêu nấc cũng được nếu đủ tiền (`SG.upTo`) | Xây bao nhiêu cũng được |
+| Vòng 1, 2, 3 | Mỗi ô tối đa 1, 2, 3 nhà | Không giới hạn |
+| Bán nhà, thế chấp, đổi đất | Xét riêng từng ô (`SG.unit`) | Xét cả bộ màu |
+
+- Tiền thuê, giá xây, kho 32 nhà và 12 biệt thự giống nhau ở cả hai kiểu.
+- **Tới Cùng với kiểu Sài Gòn: từ vòng 61, qua Bến Thành không còn nhận tiền** (`SG.DRY`, `SG.dry`), game báo trước bằng một dòng chữ. Không có luật này thì khoảng 2–3% số ván không bao giờ hết: kho nhà cạn, hai người còn lại cứ giàu lên nhờ tiền qua Bến Thành. Có luật này: 1.536 ván thử đều kết thúc, giữa 42–61 vòng tuỳ mức máy, dài nhất 227 vòng.
+- Giới hạn ở ba vòng đầu là luật nhà: không có thì mua xong dồn tiền xây ngay 4 nhà, có người phá sản từ vòng 5.
 
 ## Ba nhịp chơi (`G.mode`)
 - **Tới Cùng** (`last`, mặc định): như Nhanh nhưng **không giới hạn vòng** (`G.cap = 0`), chơi tới khi còn một người.
@@ -79,7 +96,17 @@ Chủ dự án chốt 23/12/2026: theo Monopoly và cờ tỉ phú Việt Nam, *
 - `speed` Xúc xắc Xe Lam (mặc định bật, trừ Cổ Điển).
 - `fest` Lễ Hội (mặc định bật, trừ Cổ Điển): dừng ở Thảo Cầm Viên hoặc rút lá Lễ Hội thì chọn một ô của mình, tiền thuê ×2 tới khi Lễ Hội dời đi. Cả bàn chỉ một ô (`G.fest`). Đang chọn ô (`G.phase === 'fest'`) thì chưa bán, chưa thế chấp được: đem cầm ô cuối cùng là hết chỗ chọn, ván đứng luôn (`gate` trong `engine.js`).
 - `pot` Hũ Thảo Cầm Viên: thuế, phạt và tiền thẻ vào hũ, ai dừng ô 20 thì lấy. Bật hũ thì ô 20 không mở Lễ Hội nữa.
+- `spot` Xây kiểu Sài Gòn (mặc định bật, trừ Cổ Điển): xem mục "Hai kiểu xây nhà".
 - `go2` dừng đúng Bến Thành nhận 4.000đ. `noAuc` không mua thì bỏ qua, không đấu giá.
+
+## Cờ tỉ phú khác xây nhà thế nào (tra 24/12/2026)
+| Game | Đủ bộ mới xây | Phải đứng đúng ô | Xây đều |
+|---|---|---|---|
+| Monopoly Hasbro (công tắc tắt "Xây kiểu Sài Gòn") | Có | Không | Có |
+| Cờ Tỷ Phú ZingPlay, theo bài hướng dẫn tra được | Có | Không thấy ghi | Có |
+| Business Tour | Không thấy ghi | Có, dừng ở thành phố của mình | Không thấy ghi |
+
+Kế hoạch của Gemini (`SAIGON-BUILDING-LEVELS-AND-RULES-PLAN.md`) xếp ZingPlay vào kiểu "phải đứng đúng ô", khác với bài hướng dẫn ở mục Nguồn; chưa mở game thật để đối chiếu.
 
 ## Khác sách luật, làm cho gọn
 - Người đi đầu chọn ngẫu nhiên thay vì tung xúc xắc. Đấu giá xoay vòng từng người, bước 100đ.
@@ -98,10 +125,13 @@ Chỉ dùng thông tin công khai, không đọc `G.decks`, `G.dseed`. Xúc xắ
 - `tests/saigon-rules.test.js`: từng tình huống theo sách luật, cả bảng tung thêm ở trên, xúc xắc công bằng, máy không nhìn trộm.
 - `tests/saigon-money.test.js` (S26, S27): mọi khoản tiền, kể cả số ghi trên Sổ Đỏ, thẻ và hướng dẫn ở hai thứ tiếng, bằng bảng gốc nhân hệ số.
 - `tests/saigon-sim.test.js`: ván máy đấu máy, có trọng tài riêng (`tests/saigon-referee.js`) soát từng nước.
-- `tests/saigon-matrix.test.js` (S21): 1.056 ván quét 96 tổ hợp luật. `tests/saigon-trade.test.js` (S22, S23): bảy thế đổi đất chơi tới cùng, 400 ván ngẫu nhiên có người bấm bừa.
+- `tests/saigon-matrix.test.js` (S21): 1.152 ván quét 192 tổ hợp luật. `tests/saigon-trade.test.js` (S22, S23): bảy thế đổi đất chơi tới cùng, 400 ván ngẫu nhiên có người bấm bừa.
 - `tests/saigon-edge.test.js` (S25): 600 ván ngẫu nhiên, nửa số ván từ thế dị (hết tiền, thế chấp gần hết, kho cạn nhà, cả bàn trong khám). Sau mỗi nước, `tests/saigon-shadow.js` tính lại từng đồng chỉ từ các sự kiện `G.ev`.
 - `npm run soak 10`: như trên nhưng 10 phút với ván mới mỗi lần; gặp lỗi thì in lệnh dựng lại đúng ván đó. `SOAK=10 npx playwright test monkey`: bấm bừa trên giao diện thật.
 - `tests/saigon-abuse.test.js`: số âm, số lẻ, bấm sai lượt, giao dịch gian lận.
+- `tests/saigon-table.test.js` (S28–S31, S33, S34, S36, S37, S38): bảng quyết định, thẻ × Lễ Hội × giàu nghèo, dừng ở từng ô, xếp hạng, xây nhà khi nào ở cả hai kiểu, 19.440 cảnh ra khám, đổi giấy bảo lãnh, phá sản khi còn giấy.
+- `tests/saigon-popup.test.js`: S32 chơi 1.000 ván và soát mọi bảng hỏi (`tests/saigon-popup.js`); S35 số tiền thuê ghi trên giấy bằng số tiền bị trừ.
+- `tests/e2e/saigon-popup.spec.js` (P1–P3), `saigon-ui.spec.js` (D11): các bảng hỏi trên trang thật.
 - `tests/e2e/saigon.spec.js`: giao diện thật, ảnh bản đồ, giàn giáo, emoji, mất đồ hoạ 3D.
 
 ## Nguồn
@@ -111,3 +141,4 @@ Chỉ dùng thông tin công khai, không đọc `G.decks`, `G.dseed`. Xúc xắ
 - Thẻ, bản 2008–2021: https://www.monopolyland.com/list-monopoly-chance-community-chest-cards/
 - Luật giấy của xúc xắc thứ ba (chép lại): https://www.buffalolib.org/sites/default/files/gaming-unplugged/desc/42%20Monopoly%20with%20Speed%20Dice%20Description.pdf
 - Cờ tỉ phú Việt Nam (vốn 1.500, lương 200, phạt 50, chuộc +10%, bán nhà nửa giá): https://cotyphuvietnam.wordpress.com/ · https://luatchoi.edu.vn/co-ty-phu
+- Luật xây nhà của game cờ tỉ phú khác: https://www.thegioididong.com/game-app/huong-dan-cach-choi-luat-choi-co-ty-phu-tren-zingplay-don-1302846 · https://shopee.vn/blog/cach-choi-co-ty-phu/ · https://fptshop.com.vn/tin-tuc/giai-tri/cach-choi-game-business-tour-202851

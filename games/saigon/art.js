@@ -58,6 +58,8 @@
     if (i === 30) return { x: 10.5, y: 0, w: 1.5, h: 1.5, s: 'c' };
     return { x: 10.5, y: i - 29.5, w: 1.5, h: 1, s: 'r' };
   };
+  // màu riêng của bốn ô góc khi rê chuột, bấm hoặc có chuyện xảy ra ở đó: chợ, khám, vườn thú, bốt gác
+  A.LIT = { 0: '#f2c651', 10: '#d97c38', 20: '#3fa86a', 30: '#e03c2b' };
   // điểm trong ô i: along = dọc theo cạnh bàn (−0.5…0.5), deep = từ mép trong (0) ra mép ngoài (1.5)
   A.at = function (i, along, deep) {
     const c = A.cell(i),
@@ -123,6 +125,10 @@
     home: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3',
     front: 'M6.5 5h11l4 14h-19zM12 5v14M4.6 12h14.8',
     pic: 'M4 6h16v12H4zM4 15l4.5-4 3.5 3 3-2.5 5 4M9 9.5h.01',
+    crown: 'M4 18.5h16M4.5 15.5 3 7l5 3.8L12 4.5l4 6.3L21 7l-1.5 8.5z',
+    shops:
+      'M3.5 20V10h7v10M10.5 20V6.5h10V20M2.5 20h19M3.5 10 7 6.5l3.5 3.5M9.8 6.5 15.5 3l5.7 3.5M5.8 13h2.4M13.2 10h1.6M16.4 10H18M5.8 20v-3.5h2.4V20M13.8 20v-5h3.4v5M12.5 12.5h6',
+    cell: 'M4.5 4h15v16h-15zM8 4v5.5M12 4v5M16 4v5.5M8 20v-5.5M12 20v-2.5M16 20v-5.5M9 12.5h6v5H9zM10.3 12.5V11a1.7 1.7 0 0 1 3.4 0v1.5',
     cam: 'M3.5 7.5h4L9 5.5h6l1.5 2h4v11h-17zM12 16.3a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8z'
   });
   A.icon = function (n) {
@@ -136,31 +142,33 @@
   const SPOT = {
     1: [16, 0.36, 0.6],
     3: [12, 0.34, 0.6],
-    5: [2, 0.72, 0.62],
+    4: [25, 0.5, 0.54],
+    5: [2, 0.56, 0.56],
     6: [13, 0.24, 0.55],
     8: [13, 0.78, 0.4, 1.3],
     9: [7, 0.4, 0.3],
     11: [17, 0.35, 0.75],
-    12: [11, 0.4, 0.5],
+    12: [11, 0.45, 0.52],
     13: [18, 0.66, 0.62],
     14: [19, 0.6, 0.72],
-    15: [10, 0.5, 0.5],
+    15: [10, 0.5, 0.52],
     16: [20, 0.4, 0.62],
     18: [21, 0.5, 0.75],
     19: [15, 0.3, 0.6],
     21: [8, 0.5, 0.45],
     23: [9, 0.2, 0.85, 1.5],
     24: [6, 0.27, 0.5],
-    25: [3, 0.5, 0.55],
+    25: [0, 0.48, 0.58],
     26: [22, 0.42, 0.5],
     27: [23, 0.52, 0.5],
-    28: [6, 0.78, 0.55, 1.35],
+    28: [26, 0.5, 0.52],
     29: [9, 0.52, 0.4],
     31: [5, 0.42, 0.5],
     32: [15, 0.85, 0.4, 1.3],
     34: [4, 0.5, 0.55],
-    35: [0, 0.4, 0.75],
+    35: [24, 0.5, 0.54],
     37: [14, 0.5, 0.45],
+    38: [27, 0.5, 0.5],
     39: [1, 0.55, 0.65]
   };
 
@@ -222,11 +230,11 @@
     c.fillStyle = q;
     c.fillRect(x, Math.min(y0, y1), w, Math.abs(y1 - y0));
   }
-  // chữ có viền sáng nhẹ
-  function halo(c, s, x, y, size) {
+  // chữ có viền sáng (trên nền tranh giấy kem) hoặc viền nâu đậm (trên nền áp phích tối)
+  function halo(c, s, x, y, size, dark) {
     c.lineJoin = 'round';
-    c.strokeStyle = 'rgba(250,243,224,.9)';
-    c.lineWidth = size * 0.26;
+    c.strokeStyle = dark ? 'rgba(34,14,6,.92)' : 'rgba(250,243,224,.92)';
+    c.lineWidth = size * (dark ? 0.28 : 0.26);
     c.strokeText(s, x, y);
     c.fillText(s, x, y);
   }
@@ -290,7 +298,7 @@
   }
   A.rays = rays;
 
-  /* im: { map, card: [8 ảnh], corner: [4 ảnh], deep: true nếu bốn góc sẽ dựng mô hình 3D nên không vẽ tranh }; u: số điểm ảnh cho một đơn vị */
+  /* im: { map, card: [8 ảnh], corner: [4 ảnh], deep: true nếu là mặt bàn 3D, có công trình đứng trên bốn góc }; u: số điểm ảnh cho một đơn vị */
   /* ---------- nền phòng: gỗ sồi, khung sơn xanh, đồng chạm, vẽ bằng canvas để dùng chung cho bàn 3D và bàn phẳng ---------- */
   const noise = function (seed) {
     let s = seed;
@@ -625,7 +633,7 @@
       }
       const cx = ax + aw / 2,
         font = '700 $px Rokkitt, serif';
-      if (t.k === 'c' || t.k === 'x') cardTile(c, t, u, ax, ay, aw, ah, side);
+      if (t.k === 'c' || t.k === 'x') cardTile(c, t, im, u, ax, ay, aw, ah, side);
       else {
         const f = fit(c, t.name, aw - u * 0.1, Math.round(u * 0.215), font),
           lh = f.size * 0.92,
@@ -634,32 +642,22 @@
           pf = Math.round(u * 0.185),
           foot = ay + ah - u * 0.13,
           y1 = top + (f.ls.length - 0.45) * lh,
-          y2 = foot - pf * 0.62;
+          rich = i === 38; // Thuế Xa Xỉ Phẩm nền nhung đỏ thẫm
         if (SPOT[i]) {
-          c.globalAlpha = t.k === 'st' ? 1 : 0.5;
           cover(c, im, i, ax, ay, aw, ah);
-          c.globalAlpha = 1;
-          mist(c, ax, aw, ay, Math.max(ay + ah * 0.3, y1 + u * 0.05));
-          mist(c, ax, aw, ay + ah, ay + ah * 0.74);
+          if (!rich) {
+            mist(c, ax, aw, ay, Math.max(ay + ah * 0.3, y1 + u * 0.05));
+            mist(c, ax, aw, ay + ah, ay + ah * 0.74);
+          }
         } else age(c, x, y, w, h);
-        if (t.k !== 'st')
-          icon(
-            c,
-            A.tileIcon(i),
-            cx,
-            (y1 + y2) / 2,
-            Math.min(aw * 0.7, (y2 - y1) * 0.98),
-            t.k === 'tax' ? RED : t.k === 'rr' ? INK : '#1e6f73',
-            1.7
-          );
-        c.fillStyle = INK;
+        c.fillStyle = rich ? '#fff3cf' : INK;
         c.font = font.replace('$', f.size);
         f.ls.forEach(function (l, k) {
-          halo(c, l, cx, top + k * lh, f.size);
+          halo(c, l, cx, top + k * lh, f.size, rich);
         });
         c.font = '700 ' + pf + 'px Rokkitt, serif';
-        c.fillStyle = t.k === 'tax' ? RED : '#6e2316';
-        halo(c, SG.fmt(price), cx, foot, pf);
+        c.fillStyle = rich ? '#ffe082' : t.k === 'tax' ? RED : '#6e2316';
+        halo(c, SG.fmt(price), cx, foot, pf, rich);
       }
     }
     c.strokeStyle = LINE;
@@ -675,23 +673,33 @@
     c.fillStyle = q;
     c.fillRect(x, y, w, h);
   }
-  // ô rút thẻ: tên ở trên, dưới là dấu ? cam to (Cơ Hội) hoặc rương xanh (Xổ Số)
-  function cardTile(c, t, u, x, y, w, h, side) {
+  // ô rút thẻ: tranh áp phích phủ kín ô (Cơ Hội xanh ngọc viền đồng / Xổ Số tia đỏ xanh lồng cầu), chữ kem viền nâu đậm ở trên
+  function cardTile(c, t, im, u, x, y, w, h, side) {
     const lotto = t.k === 'x',
+      pic = im.card[lotto ? 29 : 28],
       cx = x + w / 2,
       f = fit(c, t.name, w - u * 0.1, Math.round(u * 0.215), '700 $px Rokkitt, serif'),
-      top = y + u * 0.07 + f.size * 0.46,
-      y0 = top + f.ls.length * f.size * 0.92 - f.size * 0.4,
-      cy = (y0 + y + h) / 2,
-      s = Math.min(y + h - y0 - u * 0.1, u * (side ? 0.62 : 0.86));
-    age(c, x, y, w, h);
-    c.fillStyle = INK;
+      top = y + u * 0.075 + f.size * 0.46;
+    if (pic && (pic.naturalWidth || pic.getContext)) {
+      const iw = pic.naturalWidth || pic.width,
+        ih = pic.naturalHeight || pic.height,
+        k = Math.min(iw / w, ih / h);
+      draw(c, pic, (iw - w * k) / 2, (ih - h * k) / 2, w * k, h * k, x, y, w, h);
+    } else {
+      const y0 = top + f.ls.length * f.size * 0.92 - f.size * 0.4,
+        cy = (y0 + y + h) / 2,
+        s = Math.min(y + h - y0 - u * 0.1, u * (side ? 0.62 : 0.86));
+      age(c, x, y, w, h);
+      if (lotto) chest(c, cx, cy, s * 0.82);
+      else ask(c, cx, cy, s);
+    }
+    const hasArt = !!(pic && (pic.naturalWidth || pic.getContext));
+    c.fillStyle = hasArt ? '#fff4d4' : INK;
     c.font = '700 ' + f.size + 'px Rokkitt, serif';
     f.ls.forEach(function (l, k) {
-      c.fillText(l, cx, top + k * f.size * 0.92);
+      if (hasArt) halo(c, l, cx, top + k * f.size * 0.92, f.size, true);
+      else c.fillText(l, cx, top + k * f.size * 0.92);
     });
-    if (lotto) chest(c, cx, cy, s * 0.82);
-    else ask(c, cx, cy, s);
   }
   // dấu ? cam vẽ bằng nét cọ to, có chấm tròn
   function ask(c, x, y, s) {
@@ -743,8 +751,9 @@
     poly('#e3b34c', [-0.15, 0.06, -0.01, 0.06, -0.01, 0.23, -0.15, 0.23]);
     c.restore();
   }
-  // mặt trên chồng bài: viền trắng bo góc, ruột xanh (Cơ Hội) hoặc tia đỏ xanh (Xổ Số), bầu dục đỏ ở giữa
-  A.deckTop = function (kind) {
+  // mặt trên chồng bài: viền giấy trắng bo góc, tranh pic phủ kín bên trong, tên bộ bài ở khoảng trống phía trên.
+  // Không có tranh thì tự vẽ: ruột xanh (Cơ Hội) hoặc tia đỏ xanh (Xổ Số), bầu dục đỏ ở giữa
+  A.deckTop = function (kind, pic) {
     const c = sheet(600, 424),
       k = c.getContext('2d'),
       card = function (e, r) {
@@ -754,6 +763,37 @@
     card(0, 52);
     k.fillStyle = '#fffdf6';
     k.fill();
+    if (pic && pic.naturalWidth) {
+      const lotto = kind === 'x',
+        s = lotto ? tr('XỔ SỐ<br>KIẾN THIẾT').replace('<br>', ' ') : tr('CƠ HỘI'),
+        y = lotto ? 82 : 86;
+      k.save();
+      card(13, 40);
+      k.clip();
+      draw(k, pic, 0, 0, pic.naturalWidth, pic.naturalHeight, 13, 13, 574, 398);
+      k.restore();
+      card(13, 40);
+      k.strokeStyle = '#7d5a26';
+      k.lineWidth = 2;
+      k.stroke();
+      k.font = '900 ' + (lotto ? 44 : 56) + 'px "Be Vietnam Pro", sans-serif';
+      k.textAlign = 'center';
+      k.textBaseline = 'middle';
+      if (lotto) {
+        // dải băng đỏ son viền vàng
+        const w = k.measureText(s).width / 2 + 26;
+        k.beginPath();
+        k.roundRect(300 - w, y - 34, w * 2, 64, 12);
+        k.fillStyle = '#a92822';
+        k.fill();
+        k.strokeStyle = '#f2d58a';
+        k.lineWidth = 4;
+        k.stroke();
+      }
+      k.fillStyle = '#fff3cf';
+      halo(k, s, 300, y, lotto ? 30 : 56, true);
+      return c;
+    }
     k.save();
     card(34, 30);
     k.clip();
@@ -804,73 +844,215 @@
     }
     return c;
   };
+  // tranh vuông của ô góc phủ kín khung; zoom: phóng to để bỏ viền giấy trắng quanh tranh, my: lấy quanh độ cao nào của tranh
+  function spread(c, pic, zoom, my, x, y, w, h) {
+    if (!pic) return;
+    const n = pic.naturalWidth || pic.width,
+      p = n / zoom;
+    draw(c, pic, (n - p) / 2, Math.max(0, Math.min(n - p, my * n - p / 2)), p, p, x, y, w, h);
+  }
+  // nền sân dưới chân công trình 3D: n cạnh (0 là hình tròn)
+  function yard(c, x, y, r, n, fill, line, lw) {
+    c.beginPath();
+    if (!n) c.arc(x, y, r, 0, Math.PI * 2);
+    for (let k = 0; k < n; k++)
+      c.lineTo(x + r * Math.cos(((k + 0.5) * 2 * Math.PI) / n), y + r * Math.sin(((k + 0.5) * 2 * Math.PI) / n));
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+    c.strokeStyle = line;
+    c.lineWidth = lw;
+    c.stroke();
+  }
+  // vỉa hè gạch bông Sài Gòn cũ
+  function pave(c, x, y, w, h, u) {
+    const s = u * 0.15,
+      r = noise(77);
+    c.fillStyle = '#ecdfbd';
+    c.fillRect(x, y, w, h);
+    for (let a = 0; a * s < h; a++)
+      for (let b = 0; b * s < w; b++) {
+        c.fillStyle =
+          (a + b) % 2 ? 'rgba(122,142,104,' + (0.16 + r() * 0.12) + ')' : 'rgba(196,158,104,' + r() * 0.16 + ')';
+        c.fillRect(x + b * s, y + a * s, s, s);
+      }
+    c.strokeStyle = 'rgba(104,80,44,.2)';
+    c.lineWidth = Math.max(0.6, u * 0.008);
+    c.beginPath();
+    for (let k = 0; k * s <= Math.max(w, h); k++) {
+      c.moveTo(x + k * s, y);
+      c.lineTo(x + k * s, y + h);
+      c.moveTo(x, y + k * s);
+      c.lineTo(x + w, y + k * s);
+    }
+    c.stroke();
+  }
+  // khung vạch chéo đỏ kem như rào chắn cảnh sát, dày t
+  function hazard(c, x, y, w, h, t) {
+    c.save();
+    c.beginPath();
+    c.rect(x, y, w, h);
+    c.rect(x + t, y + t, w - 2 * t, h - 2 * t);
+    c.clip('evenodd');
+    c.fillStyle = '#fbf0d6';
+    c.fillRect(x, y, w, h);
+    c.strokeStyle = '#c23a2a';
+    c.lineWidth = t * 1.05;
+    c.beginPath();
+    for (let k = -h; k < w; k += t * 3) {
+      c.moveTo(x + k, y + h);
+      c.lineTo(x + k + h, y);
+    }
+    c.stroke();
+    c.restore();
+    c.strokeStyle = 'rgba(96,32,20,.55)';
+    c.lineWidth = Math.max(0.8, t * 0.12);
+    c.strokeRect(x + t, y + t, w - 2 * t, h - 2 * t);
+  }
+  /* Bốn ô góc: tranh phủ kín ô như các ô phố. Bàn 3D (im.deep) có công trình đứng trên tranh,
+     nên tranh nhạt bớt và có sân lát dưới chân công trình; toạ độ công trình lấy theo CORNER trong board3d.js */
   function corner(c, i, im, u, x, y, w, h) {
     const font = '700 $px Rokkitt, serif',
       pic = im.corner[i / 10],
+      deep = im.deep,
+      cell = A.cell(i),
+      bx = function (v) {
+        return x + (v - cell.x) * u;
+      },
+      by = function (v) {
+        return y + (v - cell.y) * u;
+      },
       label = function (s, cx, cy, size, max, color) {
         const f = fit(c, s, max, size, font, true);
         c.fillStyle = color || INK;
-        f.ls.forEach(function (l, k) {
-          c.fillText(l, cx, cy + (k - (f.ls.length - 1) / 2) * f.size * 0.95);
-        });
+        halo(c, s, cx, cy, f.size);
+      },
+      art = function (alpha, zoom, my, ax, ay, aw, ah) {
+        c.globalAlpha = alpha;
+        spread(c, pic, zoom, my, ax, ay, aw, ah);
+        c.globalAlpha = 1;
       };
     c.save();
     c.beginPath();
     c.rect(x, y, w, h);
     c.clip();
     if (i === 10) {
-      // trong song sắt (tạm giam) ở góc trong, hành lang thăm nuôi bọc ngoài
+      // trong song sắt (tạm giam) ở góc trong, vỉa hè thăm nuôi bọc ngoài
       const jx = x + w * 0.3,
         jw = w * 0.7,
-        jh = h * 0.7;
-      c.fillStyle = '#d9b27c';
+        jh = h * 0.7,
+        e = u * 0.045;
+      pave(c, x, y, w, h, u);
+      c.strokeStyle = '#1e6f73';
+      c.lineWidth = u * 0.022;
+      c.beginPath();
+      c.moveTo(x + e, y);
+      c.lineTo(x + e, y + h - e);
+      c.lineTo(x + w, y + h - e);
+      c.stroke();
+      c.fillStyle = '#e2c795';
       c.fillRect(jx, y, jw, jh);
-      c.globalAlpha = 0.75;
-      if (!im.deep) draw(c, pic, jx, y, jw, jh);
-      c.globalAlpha = 1;
-      c.strokeStyle = 'rgba(43,29,18,.7)';
-      c.lineWidth = u * 0.03;
+      art(deep ? 0.72 : 0.9, 1.24, 0.53, jx, y, jw, jh);
+      if (deep) {
+        yard(c, bx(0.975), by(11.025), u * 0.47, 8, 'rgba(226,204,166,.62)', 'rgba(110,78,44,.5)', u * 0.022);
+        yard(c, bx(0.975), by(11.025), u * 0.39, 8, 'rgba(206,178,132,.3)', 'rgba(110,78,44,.3)', u * 0.012);
+      }
+      c.strokeStyle = 'rgba(43,29,18,' + (deep ? 0.34 : 0.5) + ')';
+      c.lineWidth = u * 0.024;
+      c.beginPath();
       for (let k = 1; k < 7; k++) {
-        c.beginPath();
         c.moveTo(jx + (jw * k) / 7, y);
         c.lineTo(jx + (jw * k) / 7, y + jh);
-        c.stroke();
       }
+      c.stroke();
+      mist(c, jx, jw, y + jh, y + jh * 0.66);
       c.strokeStyle = RED;
       c.lineWidth = u * 0.045;
       c.strokeRect(jx, y, jw, jh);
-      c.fillStyle = CREAM;
-      c.fillRect(jx + jw * 0.08, y + jh * 0.36, jw * 0.84, jh * 0.28);
-      label(tr('Tạm giam'), jx + jw / 2, y + jh / 2, Math.round(u * 0.21), jw * 0.8, RED);
-      label(tr('Khám Chí Hòa'), x + w * 0.58, y + h * 0.79, Math.round(u * 0.185), w * 0.8);
-      label(tr('thăm nuôi'), x + w * 0.6, y + h * 0.91, Math.round(u * 0.165), w * 0.75, '#1e6f73');
+      label(tr('Tạm giam'), jx + jw / 2, y + jh * 0.895, Math.round(u * 0.2), jw * 0.86, RED);
+      label(tr('Khám Chí Hòa'), x + w * 0.54, y + h * 0.79, Math.round(u * 0.2), w * 0.86);
+      label(tr('thăm nuôi'), x + w * 0.54, y + h * 0.905, Math.round(u * 0.175), w * 0.8, '#1a5c60');
       c.restore();
       return;
     }
-    if (!im.deep) draw(c, pic, x + w * 0.06, y + h * 0.02, w * 0.88, h * 0.88);
-    c.restore();
-    const name = T[i].name,
-      y0 = y + h * (im.deep && !i ? 0.865 : 0.88);
-    c.fillStyle = 'rgba(246,239,217,.88)';
-    c.fillRect(x + u * 0.05, y0 - u * 0.17, w - u * 0.1, u * 0.31);
-    label(name, x + w / 2, y0 - u * 0.005, Math.round(u * 0.2), w * 0.92, i === 30 ? RED : INK);
-    if (i === 0) {
-      c.strokeStyle = RED;
-      c.fillStyle = RED;
-      c.lineWidth = u * 0.05;
-      const ay = y + h * (im.deep ? 0.965 : 0.1); // bàn 3D có mô hình chợ ở nửa trên ô
-      if (im.deep) label(tr('ĐI'), x + w * 0.17, y + h * 0.7, Math.round(u * 0.36), w * 0.4);
-      c.beginPath();
-      c.moveTo(x + w * 0.88, ay);
-      c.lineTo(x + w * 0.24, ay);
-      c.stroke();
-      c.beginPath();
-      c.moveTo(x + w * 0.12, ay);
-      c.lineTo(x + w * 0.27, ay - u * 0.09);
-      c.lineTo(x + w * 0.27, ay + u * 0.09);
-      c.fill();
-      label('+' + SG.fmt(SG.SALARY), x + w * 0.72, ay + u * 0.17, Math.round(u * 0.2), w * 0.5, RED);
+    if (i === 20) {
+      if (deep)
+        art(0.95, 1.42, 0.68, x, y, w, h); // cổng 3D đứng ở nửa trên: lấy hồ sen phía trước cổng
+      else art(1, 1.2, 0.54, x, y, w, h);
+      if (deep) {
+        const gx = bx(0.76),
+          gy = by(0.52),
+          q = c.createRadialGradient(gx, gy, 0, gx, gy, u * 0.72);
+        q.addColorStop(0, 'rgba(255,238,184,.5)');
+        q.addColorStop(1, 'rgba(255,238,184,0)');
+        c.fillStyle = q;
+        c.fillRect(x, y, w, h);
+      }
     }
+    if (i === 30) {
+      art(deep ? 0.8 : 1, 1.3, 0.52, x, y, w, h);
+      if (deep) {
+        yard(c, bx(11.25), by(0.55), u * 0.47, 0, 'rgba(188,184,172,.6)', 'rgba(251,240,214,.95)', u * 0.03);
+        yard(c, bx(11.25), by(0.55), u * 0.395, 0, 'rgba(150,146,136,.28)', 'rgba(110,100,84,.4)', u * 0.012);
+      }
+    }
+    if (i === 0) {
+      if (deep) art(0.6, 1.12, 0.6, x, y, w, h);
+      else art(1, 1.06, 0.55, x, y + h * 0.13, w, h); // chừa phía trên cho mũi tên và số tiền
+      if (deep)
+        [0.86, 0.74].forEach(function (r, k) {
+          yard(
+            c,
+            bx(11.34),
+            by(10.88),
+            u * r,
+            0,
+            k ? 'rgba(222,200,158,.34)' : 'rgba(236,220,184,.4)',
+            'rgba(140,104,60,.32)',
+            u * 0.016
+          );
+        });
+      else mist(c, x, w, y, y + h * 0.4);
+    }
+    mist(c, x, w, y + h, y + h * (i ? 0.7 : 0.6));
+    if (i === 30) hazard(c, x, y, w, h, u * 0.075);
+    label(
+      T[i].name,
+      x + w / 2,
+      y + h * (deep && !i ? 0.845 : 0.875),
+      Math.round(u * (i === 30 ? 0.25 : 0.21)),
+      w * (i === 30 ? 0.86 : 0.93),
+      i === 30 ? '#a92822' : INK
+    );
+    if (i === 0) {
+      const ay = y + h * (deep ? 0.955 : 0.1); // bàn 3D có mô hình chợ ở nửa trên ô
+      if (deep) label(tr('ĐI'), x + w * 0.17, y + h * 0.68, Math.round(u * 0.36), w * 0.4);
+      const line = function (color, lw) {
+        c.strokeStyle = c.fillStyle = color;
+        c.lineWidth = lw;
+        c.beginPath();
+        c.moveTo(x + w * (deep ? 0.5 : 0.88), ay);
+        c.lineTo(x + w * 0.2, ay);
+        c.moveTo(x + w * 0.1, ay);
+        c.lineTo(x + w * 0.22, ay - u * 0.07);
+        c.lineTo(x + w * 0.22, ay + u * 0.07);
+        c.closePath();
+        c.stroke();
+        c.fill();
+      };
+      c.lineJoin = 'round';
+      line('rgba(250,243,224,.92)', u * 0.1);
+      line(RED, u * 0.045);
+      label(
+        '+' + SG.fmt(SG.SALARY),
+        x + w * (deep ? 0.75 : 0.72),
+        deep ? ay : ay + u * 0.19,
+        Math.round(u * (deep ? 0.18 : 0.21)),
+        w * 0.44,
+        RED
+      );
+    }
+    c.restore();
   }
 
   /* ---------- xúc xắc: 6 mặt vẽ canvas cho 3D, SVG cho 2D ---------- */
@@ -1004,15 +1186,15 @@
     );
   };
 
-  /* ---------- tiền giấy ---------- */
+  /* ---------- tiền giấy: 7 mệnh giá Monopoly gốc × 10 ---------- */
   A.NOTES = [
-    [10000, '#c79a3a'],
-    [5000, '#33527a'],
-    [2000, '#26737a'],
-    [1000, '#b4553f'],
-    [500, '#75507f'],
+    [5000, '#c79a3a'],
+    [1000, '#33527a'],
+    [500, '#26737a'],
     [200, '#66793f'],
-    [100, '#8a7560']
+    [100, '#b4553f'],
+    [50, '#75507f'],
+    [10, '#8a7560']
   ];
   A.noteOf = function (v) {
     return A.NOTES.filter(function (n) {
@@ -1028,7 +1210,7 @@
         amt -= n[0];
       }
     });
-    return out.length ? out : [100];
+    return out.length ? out : [10];
   };
   A.noteCanvas = function (v) {
     const cv = document.createElement('canvas'),
@@ -1071,6 +1253,11 @@
   /* ---------- sổ đỏ và lá bài (HTML) ---------- */
   const fmt = SG.fmt;
   // mặt trước sổ đỏ. V: ván đang hiện (để tô mức thuê hiện tại); o.small: bản gọn
+  // tiền thuê ô i đang thu lúc này, đã tính Lễ Hội; tiện ích thì theo xúc xắc. times: nhân thêm (xem trước Lễ Hội)
+  A.fee = function (V, i, times) {
+    const n = SG.rent(V, i, 1) * (times || 1);
+    return fmt(n) + (T[i].k === 'ut' ? tr(' × xúc xắc') : '');
+  };
   A.deed = function (i, V, o) {
     o = o || {};
     const t = T[i],
@@ -1113,9 +1300,11 @@
             }).length
           : 0;
       rows =
-        row(tr('Có 1 tiện ích'), tr('40đ × xúc xắc'), n === 1) +
-        row(tr('Có 2 tiện ích'), tr('100đ × xúc xắc'), n === 2);
+        row(tr('Có 1 tiện ích'), fmt(40) + tr(' × xúc xắc'), n === 1) +
+        row(tr('Có 2 tiện ích'), fmt(100) + tr(' × xúc xắc'), n === 2);
     }
+    // Lễ Hội nhân đôi dòng đang tô: ghi luôn số thật sẽ thu, khỏi phải tự nhân
+    if (V && V.fest === i && own >= 0 && !mort) rows += row(tr('Đang thu ×2'), A.fee(V, i), false, 'pays');
     const S = SPOT[i],
       pic = 'card' + S[0],
       pos = S[1] * 100 + '% ' + S[2] * 100 + '%';
@@ -1156,10 +1345,11 @@
       '</div>'
     );
   };
+  // lưng lá bài: tranh nằm trong style.css, chữ ở khoảng trống phía trên (lá ngang thì một dòng, lá dọc thì hai dòng)
   A.back = function (deck) {
     return deck === 'c'
-      ? '<div class="cb cb-c"><b>' + tr('CƠ HỘI') + '</b><i>?</i></div>'
-      : '<div class="cb cb-x"><b>' + tr('XỔ SỐ<br>KIẾN THIẾT') + '</b></div>';
+      ? '<div class="cb cb-c"><b>' + tr('CƠ HỘI') + '</b></div>'
+      : '<div class="cb cb-x"><b>' + tr('XỔ SỐ<br>KIẾN THIẾT').replace('<br>', ' <br>') + '</b></div>';
   };
   A.card = function (id) {
     const c = SG.CARDS[id],
@@ -1197,9 +1387,67 @@
       '</div>'
     );
   };
+  /* đồng xu nhân vật tráng men màu khác: điểm ảnh nào cùng tông với nền men (chỉ khác sáng tối) thì đổi sang màu mới, nét vàng và kem giữ nguyên.
+     Trả về null khi trình duyệt không cho đọc điểm ảnh: khi đó dùng đồng xu màu gốc */
+  const COIN = {},
+    KEEP = { 4: [0.37, 0.42, 0.63, 0.88] }; // ly cà phê cùng màu nâu với nền men: để yên
+  function enamel(ch, im, hex) {
+    const N = 192,
+      c = sheet(N, N),
+      k = c.getContext('2d', { willReadFrequently: true }),
+      to = [1, 3, 5].map(function (j) {
+        return parseInt(hex.substr(j, 2), 16);
+      }),
+      box = KEEP[ch] || [0, 0, 0, 0];
+    let d;
+    if (!im) return null;
+    draw(k, im, 0, 0, N, N);
+    try {
+      d = k.getImageData(0, 0, N, N);
+    } catch (e) {
+      return null;
+    }
+    const D = d.data,
+      bins = {};
+    // nền men: màu gặp nhiều nhất trong lòng đồng xu
+    const each = function (r, fn) {
+      for (let y = 0; y < N; y++)
+        for (let x = 0; x < N; x++) if (Math.hypot(x - N / 2, y - N / 2) < r * N) fn((y * N + x) * 4, x / N, y / N);
+    };
+    each(0.36, function (q) {
+      const id = (D[q] >> 4) * 256 + (D[q + 1] >> 4) * 16 + (D[q + 2] >> 4),
+        b = bins[id] || (bins[id] = [0, 0, 0, 0]);
+      for (let j = 0; j < 3; j++) b[j] += D[q + j];
+      b[3]++;
+    });
+    const top = Object.keys(bins)
+        .map(function (id) {
+          return bins[id];
+        })
+        .sort(function (a, b) {
+          return b[3] - a[3];
+        })[0],
+      f = top.slice(0, 3).map(function (v) {
+        return v / top[3];
+      }),
+      ff = f[0] * f[0] + f[1] * f[1] + f[2] * f[2];
+    each(0.485, function (q, x, y) {
+      if (x > box[0] && x < box[2] && y > box[1] && y < box[3]) return;
+      const s = (D[q] * f[0] + D[q + 1] * f[1] + D[q + 2] * f[2]) / ff,
+        off = Math.hypot(D[q] - s * f[0], D[q + 1] - s * f[1], D[q + 2] - s * f[2]),
+        t = Math.min(1, Math.max(0, (off - 14) / 30));
+      for (let j = 0; j < 3; j++) D[q + j] = D[q + j] * t + Math.min(255, s * to[j]) * (1 - t);
+    });
+    k.putImageData(d, 0, 0);
+    return c;
+  }
   /* huy hiệu tròn men sứ viền đồng của chủ đất: 6 cột nhân vật × 3 hàng (đất lẻ viền đồng, đủ bộ viền vàng, thế chấp xám có ổ khoá).
      Góc dưới bên trái mỗi ô là một miếng màu trơn để tô trụ và cạnh biển */
   A.badges = function (crests) {
+    const col = {};
+    Object.keys(COIN).forEach(function (ch) {
+      col[ch] = COIN[ch].hex;
+    });
     const N = 192,
       c = sheet(N * 6, N * 3),
       k = c.getContext('2d'),
@@ -1230,12 +1478,17 @@
         k.beginPath();
         k.arc(0, 0, 81, 0, 7);
         k.clip();
-        k.fillStyle = row === 2 ? '#7d766a' : X.a;
+        k.fillStyle = row === 2 ? '#7d766a' : col[ch] || X.a;
         k.fillRect(-82, -82, 164, 164);
-        const im = crests[ch];
+        const im = COIN[ch] ? COIN[ch].cv : crests[ch];
         if (im) {
           const s = im.naturalWidth || im.width;
-          k.filter = row === 2 ? 'grayscale(1) sepia(.3) brightness(.85)' : row === 1 ? 'brightness(1.06) saturate(1.1)' : 'none';
+          k.filter =
+            row === 2
+              ? 'grayscale(1) sepia(.3) brightness(.85)'
+              : row === 1
+                ? 'brightness(1.06) saturate(1.1)'
+                : 'none';
           draw(k, im, s * 0.02, s * 0.02, s * 0.96, s * 0.96, -82, -82, 164, 164);
           k.filter = 'none';
         }
@@ -1263,6 +1516,23 @@
     return ART + 'tok' + ch + '.jpg';
   };
   A.crest = function (ch) {
-    return ART + 'crest' + ch + '.jpg';
+    return COIN[ch] ? COIN[ch].url : ART + 'crest' + ch + '.jpg';
+  };
+  // list: { ch, hex } của từng người trong ván. Ai khác màu gốc của nhân vật thì tráng men lại đồng xu
+  A.wear = function (list, crests) {
+    list.forEach(function (e) {
+      if (COIN[e.ch] && COIN[e.ch].hex === e.hex) return;
+      delete COIN[e.ch];
+      const cv = SG.CHARS[e.ch].a === e.hex ? null : enamel(e.ch, crests[e.ch], e.hex);
+      if (cv) COIN[e.ch] = { hex: e.hex, cv: cv, url: cv.toDataURL('image/webp', 0.92) };
+    });
+  };
+  // đổi khi đồng xu nào đó đổi men: bàn 3D dựa vào đây để vẽ lại biển chủ đất
+  A.worn = function () {
+    return Object.keys(COIN)
+      .map(function (ch) {
+        return ch + COIN[ch].hex;
+      })
+      .join();
   };
 })(window);

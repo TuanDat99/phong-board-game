@@ -16,7 +16,7 @@ Thêm file mới thì **chỉ dùng CC0 / phạm vi công cộng / OFL** và ghi
 | `box-ll` | Mặt hộp Thư Tình ở trang chủ | Gấm đỏ, khung vàng, dấu sáp vẽ bằng SVG cho dự án này; chân dung là `ll8` |
 | `ttr-poster` | Bìa Tàu Xuyên Âu ở màn chọn ván | Chụp từ chính bàn chơi 3D của dự án |
 | `eu`, `ban`, `pho`, `ll-bg` | Cảnh nền | Vẽ cho dự án này |
-| `sg-*` | SaiGonMonopoly: bản đồ, tranh ô phố, nhân vật, quân cờ, 6 huy hiệu đồng (`sg-crest*`), mặt bàn gỗ gụ (`sg-desk-wood`), nền phố cổ 19xx (`sg-city-19xx`), nhà, bìa | Tạo bằng AI (Gemini Nano Banana) cho dự án này |
+| `sg-*` | SaiGonMonopoly: bản đồ, tranh ô phố & ô đặc biệt (`sg-card0..29`, trong đó `sg-card27` vẽ áp phích đồ hoạ cho dự án), lưng hai bộ thẻ (`sg-deck-c`, `sg-deck-x`; `sg-card28`, `sg-card29` cắt vuông từ hai tranh này), nhân vật, quân cờ, 6 huy hiệu đồng (`sg-crest*`), mặt bàn gỗ gụ (`sg-desk-wood`), nền phố cổ 19xx (`sg-city-19xx`), năm cấp nhà (`sg-house1`–`sg-house4`, `sg-hotel`), bìa | Tạo bằng AI (Gemini Nano Banana) và đồ hoạ cho dự án này |
 
 ## Font (`assets/fonts/`, khai báo trong `fonts.css`)
 - Giao diện chung: Be Vietnam Pro; tiêu đề trang chủ: Playfair Display.

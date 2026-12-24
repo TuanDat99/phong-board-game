@@ -28,5 +28,5 @@ test('Sài Gòn S25: 600 ván ngẫu nhiên, nửa số ván từ thế dị, b�
 });
 
 test('Sài Gòn S25: các ván từng lòi ra lỗi', () => {
-  ONCE_BAD.forEach((seed) => one(seed));
+  ONCE_BAD.forEach((seed) => [false, true].forEach((spot) => one(seed, spot)));
 });

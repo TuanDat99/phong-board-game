@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node tools/serve.js",
     "serve": "node tools/serve.js 8080 --no-open",
-    "test": "node --test tests/engines.test.js tests/i18n.test.js tests/scenarios.test.js tests/deep.test.js tests/fair.test.js tests/players.test.js tests/saigon-rules.test.js tests/saigon-money.test.js tests/saigon-sim.test.js tests/saigon-matrix.test.js tests/saigon-trade.test.js tests/saigon-edge.test.js tests/saigon-abuse.test.js",
+    "test": "node --test tests/engines.test.js tests/i18n.test.js tests/scenarios.test.js tests/deep.test.js tests/fair.test.js tests/players.test.js tests/saigon-rules.test.js tests/saigon-money.test.js tests/saigon-table.test.js tests/saigon-popup.test.js tests/saigon-sim.test.js tests/saigon-matrix.test.js tests/saigon-trade.test.js tests/saigon-edge.test.js tests/saigon-abuse.test.js",
     "soak": "node tests/saigon-soak.js",
     "embed-art": "node tools/embed-art.js",
     "test:e2e": "playwright test",

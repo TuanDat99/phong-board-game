@@ -132,7 +132,7 @@ Sắp xếp theo chiều kim đồng hồ bắt đầu từ góc phải dưới 
 | :-: | :--- | :--- | :--- |
 | `VH-01` | **Tiến thẳng về Chợ Bến Thành!** *(Khai trương đầu năm)* | Tiến tới ô `0` (Chợ Bến Thành), nhận `+2.000đ`. | Cửa Nam Chợ Bến Thành · Chuông chợ + tiền bay |
 | `VH-02` | **TRÚNG GIẢI ĐẶC BIỆT XỔ SỐ KIẾN THIẾT SÀI GÒN!** | Nhận ngay **`+2.000đ`** từ Kho bạc! | Tờ vé số Kiến Thiết 1970 · **Bắn pháo hoa rực trời + mưa tiền giấy!** |
-| `VH-03` | **Đêm Gala Cải Lương & Tân Nhạc tại Nhà Hát Lớn** | Bạn đứng ra bán vé mở màn — **thu mỗi người chơi khác `500đ`**! | Mặt tiền Nhà Hát Lớn sáng đèn · Ánh đèn sân khấu + tiền bay về |
+| `VH-03` | **Đêm Gala Cải Lương & Tân Nhạc tại Nhà Hát Lớn** | Nhận `+1.000đ` từ Ngân hàng *(chuẩn bộ Community Chest từ 2008)*. | Mặt tiền Nhà Hát Lớn sáng đèn · Ánh đèn sân khấu + tiền bay về |
 | `VH-04` | **Hốt hụi Quỹ Tết Nguyên Đán — Hội Hoa Xuân!** | Nhận `+1.000đ` từ Ngân hàng. | Chợ Hoa Xuân Đại lộ Nguyễn Huệ · **Pháo hoa nhỏ + cánh hoa mai vàng!** |
 | `VH-05` | **Bán trọn lô lụa tơ tằm tại Chợ Bình Tây** | Nhận `+500đ` từ Ngân hàng. | Sạp vải Chợ Bình Tây · Tiền giấy bay về |
 | `VH-06` | **Hoàn thuế Môn bài cuối năm** | Nhận `+200đ` từ Kho bạc. | Biên lai đóng dấu đỏ · Tiền bay |
@@ -144,7 +144,7 @@ Sắp xếp theo chiều kim đồng hồ bắt đầu từ góc phải dưới 
 | `VH-12` | **Lệnh Tạm Giam — Vào Khám Chí Hòa!** | **Đi thẳng vào Khám (Ô 10)**, không qua Bến Thành, kết thúc lượt! | Khám Chí Hòa bát giác · **Còi hụ + Đèn xanh đỏ + Song sắt sập!** |
 | `VH-13` | **Khám bệnh & bốc thang thuốc Bắc phố Hải Thượng Lãn Ông** | Trả Ngân hàng `500đ`. | Tiệm thuốc Bắc Chợ Lớn · Tiền bay về Ngân hàng |
 | `VH-14` | **Viện phí tại Nhà thương Chợ Rẫy** | Trả Ngân hàng `1.000đ`. | Khuôn viên Nhà thương cổ · Tiền bay về Ngân hàng |
-| `VH-15` | **Đóng học phí trường Petrus Ký & Nữ sinh Gia Long** | Trả Ngân hàng `1.500đ`. | Cổng trường cổ Sài Gòn · Tiền bay về Ngân hàng |
+| `VH-15` | **Đóng học phí trường Petrus Ký & Nữ sinh Gia Long** | Trả Ngân hàng `500đ` *(chuẩn bộ Community Chest từ 2008)*. | Cổng trường cổ Sài Gòn · Tiền bay về Ngân hàng |
 | `VH-16` | **Lệ phí tu sửa vỉa hè, hàng me & mái hiên phố cổ** | Trả Ngân hàng **`400đ` mỗi Nhà phố** và **`1.150đ` mỗi Biệt thự**. | Góc phố Sài Gòn sau mưa · Bụi sửa chữa + tiền bay |
 
 ### 4.3 Gói Mở Rộng `Lễ Hội Sài Gòn 1970` (Tùy chọn ở Lobby — Mặc định Bật ở Chế Độ Nhanh!)

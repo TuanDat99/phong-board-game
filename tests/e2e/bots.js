@@ -152,6 +152,28 @@
     try { SG.aiStep(S, 0); } finally { SG_MOVES.forEach((k) => { SG[k] = old[k]; }); }
     return first;
   }
+  // ván đang chờ bạn mà không còn nút trả lời nào nhìn thấy được trên màn hình = treo. Trả '' nếu ổn
+  const ANSWER = { roll: ['roll', 'jail'], end: ['end'], buy: ['buy', 'decline'], auction: ['bid', 'pass'], bus: ['bus'], fest: ['fest'], mort: ['redeemnow', 'keepmort'], debt: ['paydebt', 'bankrupt', 'sell', 'mortgage'], offer: ['accept', 'refuse'] };
+  window.__sgAsk = function () {
+    const G = SGUI.state();
+    if (!G || G.phase === 'over' || SGUI.busy() || SG.actor(G) !== 0) return '';
+    const kind = G.offer ? 'offer' : G.phase;
+    if (kind === 'any') return $('#sheet').dataset.k === 'any' ? '' : 'mất bảng chọn ô bất kỳ';
+    const seen = (e) => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === e || e.contains(h)); };
+    return ANSWER[kind].some((k) => [...document.querySelectorAll('[data-do="' + k + '"]')].some(seen)) ? '' : 'ván chờ bạn trả lời ' + kind + ' mà không thấy nút ' + ANSWER[kind].join(', ');
+  };
+  // đóng hết hộp đang mở chồng, how đổi cách đóng: nút ✕, phím Esc, bấm ra ngoài; xong thì trả __sgAsk()
+  window.__sgClear = function (how) {
+    const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    for (let k = 0; k < 6; k++) {
+      const ov = $('#ov'), x = $('#ov [data-do="close"]');
+      if ($('.gd-wrap') || !$('#cam').hidden) { esc(); continue; }
+      if (ov.hidden || !x) break;
+      const w = (how + k) % 3;
+      if (w === 0) x.click(); else if (w === 1) esc(); else ov.click();
+    }
+    return window.__sgAsk();
+  };
   // so mọi con số trên màn hình với trạng thái ván; trả danh sách chỗ lệch
   window.__sgCheck = function () {
     const G = SGUI.state(), T = SG.TILES, bad = [], same = (what, a, b) => { if (String(a) !== String(b)) bad.push(what + ': màn hình ' + a + ', ván ' + b); };
@@ -214,7 +236,7 @@
       if ($('#ov .trade:not(.offer)')) closeBox();
       return e;
     }
-    const BTN = { roll: '#bar [data-do="roll"]', payJail: '#bar [data-do="payjail"]', useFree: '#bar [data-do="usefree"]', buy: '#sheet [data-do="buy"]', decline: '#sheet [data-do="decline"]', pass: '#sheet [data-do="pass"]', endTurn: '#bar [data-do="end"]', payDebt: '[data-do="paydebt"]', bankrupt: '[data-do="bankrupt"]' };
+    const BTN = { roll: '#bar [data-do="roll"],#sheet [data-do="roll"]', payJail: '#sheet [data-do="payjail"]', useFree: '#sheet [data-do="usefree"]', buy: '#sheet [data-do="buy"]', decline: '#sheet [data-do="decline"]', pass: '#sheet [data-do="pass"]', endTurn: '#bar [data-do="end"]', payDebt: '[data-do="paydebt"]', bankrupt: '[data-do="bankrupt"]' };
     return drive({
       ms: o.ms, idle: o.idle,
       key: () => { const G = U.state(); return G ? JSON.stringify([G.round, G.cur, G.phase, G.log.length, G.P.map((P) => [P.cash, P.pos]), G.auc && [G.auc.bid, G.auc.turn], U.busy(), $('#ov').hidden, acts]) : 'none'; },
@@ -223,7 +245,7 @@
         const G = U.state(), box = $('.cf-wrap');
         if (!G) return;
         if (box) { // hỏi phá sản: đồng ý; hỏi xem tiếp hay kết thúc, hỏi chấm điểm sớm: xem tiếp
-          const sure = used.bankrupt && !G.P[0].out;
+          const sure = /^(skip|sell)$/.test(box.dataset.k) || (used.bankrupt && !G.P[0].out);
           box.querySelector(sure ? '[data-yes]' : '[data-no]').click();
           return { acted: true };
         }

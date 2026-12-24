@@ -117,6 +117,39 @@
       k.lineWidth = 1.5;
       k.strokeRect(1, 1, 18, 10);
     });
+    // mẩu xác pháo đỏ ngả hồng, mảnh tôn xanh gợn sóng, mảnh ngói đất nung: vẽ to gấp đôi cho nét
+    SP.redPaper = pic(20, 12, function (k) {
+      const q = k.createLinearGradient(0, 0, 20, 0);
+      q.addColorStop(0, '#d5281c');
+      q.addColorStop(0.55, '#e8483a');
+      q.addColorStop(1, '#ff9aa2');
+      k.fillStyle = q;
+      k.fillRect(0, 0, 20, 12);
+    });
+    SP.tin = pic(22, 14, function (k) {
+      k.fillStyle = '#2f8f8c';
+      k.fillRect(0, 0, 22, 14);
+      k.fillStyle = '#7fd0c8';
+      for (let x = 2; x < 22; x += 5) k.fillRect(x, 0, 1.6, 14);
+      k.fillStyle = '#17504f';
+      for (let x = 4; x < 22; x += 5) k.fillRect(x, 0, 1.2, 14);
+    });
+    SP.roof = pic(22, 14, function (k) {
+      k.fillStyle = '#b8402b';
+      k.beginPath();
+      k.moveTo(1, 1);
+      k.lineTo(21, 1);
+      k.lineTo(21, 8);
+      k.quadraticCurveTo(11, 17, 1, 8);
+      k.closePath();
+      k.fill();
+      k.strokeStyle = '#f0a07c';
+      k.lineWidth = 1.6;
+      k.beginPath();
+      k.moveTo(2, 2.4);
+      k.lineTo(20, 2.4);
+      k.stroke();
+    });
     SP.hammer = pic(40, 40, function (k) {
       k.translate(20, 20);
       k.rotate(-0.7);
@@ -287,8 +320,8 @@
     return live;
   };
 
-  /* ---------- các hiệu ứng ---------- */
-  X.dust = function (at, n, gray) {
+  /* ---------- các hiệu ứng. wait: chờ bao nhiêu mili giây mới bắt đầu ---------- */
+  X.dust = function (at, n, gray, wait) {
     for (let i = 0; i < (n || 14); i++) {
       const a = R(0, 6.28),
         v = R(24, 90);
@@ -301,11 +334,12 @@
         k0: R(0.25, 0.5),
         k1: R(0.8, 1.3),
         life: R(380, 640),
+        delay: wait,
         a: 0.85
       });
     }
   };
-  X.joy = function (at, n) {
+  X.joy = function (at, n, wait) {
     for (let i = 0; i < (n || 10); i++) {
       const a = -Math.PI / 2 + R(-1.5, 1.5),
         v = R(60, 150);
@@ -320,6 +354,7 @@
         k0: R(0.35, 0.65),
         k1: 0.2,
         life: R(700, 1100),
+        delay: wait,
         hold: 0.5
       });
     }
@@ -376,10 +411,45 @@
         hold: 0.75
       });
   };
+  // cánh mai vàng bung lên quanh một ô rồi rơi
+  X.blossom = function (at, n) {
+    for (let i = 0; i < (n || 10); i++)
+      add({
+        s: 'mai',
+        x: at.x + R(-10, 10),
+        y: at.y - R(4, 16),
+        vx: R(-95, 95),
+        vy: R(-170, -80),
+        g: 170,
+        r: R(0, 6),
+        vr: R(-4, 4),
+        k0: R(0.5, 0.85),
+        life: R(1100, 1700),
+        hold: 0.7
+      });
+  };
+  // vệt sao vàng bay vòng cung từ a sang b; trả về khi ngôi đi đầu tới nơi
+  X.comet = function (a, b) {
+    if (!cv || !a || !b) return Promise.resolve();
+    const up = Math.min(150, 50 + Math.hypot(a.x - b.x, a.y - b.y) * 0.18);
+    for (let i = 0; i < 9; i++)
+      add({
+        s: i ? 'gold' : 'star',
+        x: a.x,
+        y: a.y,
+        k0: 1.2 - i * 0.1,
+        k1: 0.9 - i * 0.08,
+        life: 420,
+        delay: i * 26,
+        hold: 0.8,
+        to: { x: b.x, y: b.y, up: up }
+      });
+    return g.Common.pause(420);
+  };
   X.boom = function (at, n) {
     const col = ['red', 'gold', 'teal'],
       k = Math.floor(R(0, 3)),
-      m = n || 30;
+      m = Math.min(n || 30, MAX - live); // gần cạn hạt thì thưa tia đi, bông pháo vẫn tròn đủ vòng
     for (let i = 0; i < m; i++) {
       const a = (i * 6.283) / m + R(-0.08, 0.08),
         v = R(110, 190);
@@ -398,8 +468,8 @@
       });
     }
   };
-  // pháo hoa: tia vút lên từ bàn rồi bung
-  X.firework = function (from, k) {
+  // pháo hoa: k tia vút lên từ bàn rồi bung, mỗi bông n đốm sáng
+  X.firework = function (from, k, n) {
     if (!cv) return;
     for (let i = 0; i < (k || 2); i++) {
       const x = from.x + (i ? R(-150, 150) : 0),
@@ -419,7 +489,7 @@
         hold: 0.9,
         to: { x: x, y: y, up: 0 },
         end: function () {
-          X.boom({ x: x, y: y }, 30);
+          X.boom({ x: x, y: y }, n);
         }
       });
     }
@@ -473,6 +543,41 @@
         g.Common.sfx('knock', 9 + (i % 2) * 3);
       }, i * 120);
   };
+  // xác pháo đỏ hồng tung lên rồi xoay rơi: mừng cất nóc, khai trương, trúng số
+  X.confettiRed = function (at, n) {
+    for (let i = 0; i < (n || 6); i++)
+      add({
+        s: 'redPaper',
+        x: at.x + R(-14, 14),
+        y: at.y - R(4, 18),
+        vx: R(-75, 75),
+        vy: R(-150, -60),
+        g: 190,
+        r: R(0, 6),
+        vr: R(-8, 8),
+        k0: R(0.4, 0.65),
+        life: R(900, 1500),
+        hold: 0.65
+      });
+  };
+  // tháo dỡ: mảnh tôn xanh (nhà phố) hoặc ngói đỏ (biệt thự) văng ra giữa bụi vôi. few: nhiều nơi sập một lúc thì mỗi nơi ít mảnh thôi
+  X.demolish = function (at, big, few) {
+    for (let i = 0; i < (few ? 4 : big ? 10 : 6); i++)
+      add({
+        s: big ? 'roof' : 'tin',
+        x: at.x + R(-9, 9),
+        y: at.y - R(2, 12),
+        vx: R(-90, 90),
+        vy: R(-140, -50),
+        g: 360,
+        r: R(0, 6),
+        vr: R(-10, 10),
+        k0: R(0.4, 0.62),
+        life: R(460, 740),
+        hold: 0.6
+      });
+    X.dust(at, few ? 5 : big ? 16 : 10, true);
+  };
   // emoji bay lên phía trên quân cờ
   X.emoji = function (at, ch) {
     if (!cv || !at) return;
@@ -499,10 +604,20 @@
         a: 0.8
       });
   };
-  X.halo = function (at) {
+  // vòng sáng toả ra quanh một ô; ruby: xen đốm đỏ hồng ngọc
+  X.halo = function (at, ruby) {
     for (let i = 0; i < 18; i++) {
       const a = i * 0.349;
-      add({ s: 'gold', x: at.x, y: at.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 48, k0: 0.8, k1: 0.3, life: 560 });
+      add({
+        s: ruby && i % 2 ? 'red' : 'gold',
+        x: at.x,
+        y: at.y,
+        vx: Math.cos(a) * 95,
+        vy: Math.sin(a) * 48,
+        k0: 0.8,
+        k1: 0.3,
+        life: 560
+      });
     }
   };
   X.foam = function (at) {
