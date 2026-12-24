@@ -799,7 +799,11 @@ test('Sài Gòn luật: ba nhịp chơi', () => {
     'Cổ Điển mặc định xây theo luật gốc'
   );
   // số ô chia sẵn và xúc xắc mặc định của từng nhịp: xem S27 trong saigon-money.test.js
-  assert.deepStrictEqual([c.rule.speed, l2.rule.speed], [false, false]);
+  assert.deepStrictEqual(
+    [f, c, l, l2].map((G) => G.rule.speed),
+    [false, false, false, false]
+  );
+  assert.strictEqual(SG.newGame({ seed: 1, mode: 'last', speed: true }).rule.speed, true, 'vẫn bật lên được');
   assert.deepStrictEqual(
     [c, l2].map((G) => G.owner.filter((x) => x >= 0).length),
     [0, 0]

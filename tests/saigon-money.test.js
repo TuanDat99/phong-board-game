@@ -180,7 +180,7 @@ test('Sài Gòn S26: vốn đầu ván: tiền mặt cộng đất được chia
             1500 * K,
             mode + ' ' + speed + ' seed ' + seed
           );
-          assert.strictEqual(lots.length, (G.rule.deal != null ? G.rule.deal : speed) ? 2 : 0);
+          assert.strictEqual(lots.length, mode === 'fast' ? 2 : 0);
         });
       }
     })
@@ -255,9 +255,8 @@ const sums = (s) => (s.match(/\d[\d.,]*(?=[đ₫])/g) || []).map((x) => +x.repla
   })
 );
 
-/* ---------- S27: mặc định hai hay ba xúc xắc còn chờ chủ dự án chốt (docs/HANDOFF.md, mục 3.1a): chọn hai thì bỏ todo, giữ ba thì xoá test đầu ---------- */
-const WAIT = { todo: 'chờ chủ dự án chốt hai hay ba xúc xắc' };
-test('Sài Gòn S27: mặc định hai xúc xắc, vốn 15.000đ; chỉ nhịp Nhanh chia sẵn 2 ô và trừ đúng giá', WAIT, () => {
+/* ---------- S27: chủ dự án chốt 24/12/2026: mặc định hai xúc xắc ở mọi nhịp chơi ---------- */
+test('Sài Gòn S27: mặc định hai xúc xắc, vốn 15.000đ; chỉ nhịp Nhanh chia sẵn 2 ô và trừ đúng giá', () => {
   ['last', 'fast', 'classic'].forEach((mode) => {
     const G = SG.newGame({ n: 4, seed: 9, mode });
     assert.strictEqual(G.rule.speed, false, mode + ' không có viên xúc xắc thứ ba');

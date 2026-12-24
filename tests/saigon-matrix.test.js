@@ -27,7 +27,7 @@ function match(rule, mode, seed, n, levels, tag) {
     seen = { auc: 0, potIn: 0, potOut: 0, fest: 0, third: 0, twice: 0, lone: 0 },
     dealt = T.filter((t, i) => G.owner[i] >= 0).length,
     from = [];
-  eq(dealt, (G.rule.deal != null ? G.rule.deal : rule.speed) ? 2 * n : 0, tag + ' số đất chia sẵn');
+  eq(dealt, mode === 'fast' ? 2 * n : 0, tag + ' số đất chia sẵn');
   G.P.forEach((P, p) => {
     const spent = T.reduce((s, t, i) => s + (G.owner[i] === p ? t.price : 0), 0);
     eq(P.cash, SG.START - spent, tag + ' tiền sau khi chia đất');

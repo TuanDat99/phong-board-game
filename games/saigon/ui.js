@@ -45,6 +45,7 @@
     way = null, // { plan, done, on }: đang làm (on) hoặc vừa làm xong theo gợi ý trả nợ
     hold = false; // đang chờ người chơi trả lời hộp hỏi: máy không được đánh tiếp
   let opt = Object.assign({ n: '4', mode: 'last', ch: '0', level: 'medium' }, store.get('sg-opt', {}));
+  if (opt.ver !== 2) delete opt.speed; // thiết lập lưu từ hồi viên thứ ba còn bật sẵn: bỏ, về hai xúc xắc
   const pref = {
     view: store.get('sg-view', '3d'),
     map: store.get('sg-map', 'sepia'),
@@ -2435,7 +2436,7 @@
           value: opt.mode,
           choices: [
             { v: 'last', name: tr('Tới Cùng'), note: tr('Tới khi còn đúng một người') },
-            { v: 'fast', name: tr('Nhanh'), note: tr('Dừng ở vòng 45, ai giàu nhất thắng') },
+            { v: 'fast', name: tr('Nhanh'), note: tr('Chia 2 đất, dừng ở vòng 45') },
             { v: 'classic', name: tr('Cổ Điển'), note: tr('Luật gốc, dừng ở vòng 80') }
           ]
         },
@@ -2452,14 +2453,14 @@
         {
           id: 'speed',
           name: tr('Luật Xe Lam'),
-          note: tr('Chia sẵn 2 đất, 3 viên xúc xắc'),
+          note: tr('Thêm viên xúc xắc thứ ba'),
           help: {
             on: tr(
-              'Mỗi người có sẵn 2 miếng đất khi vào ván (đã trừ tiền mua). Từ vòng 2, tung thêm một viên xúc xắc xanh: đi thêm 1–3 ô, chọn quãng đường, hoặc đi tiếp tới miếng đất trống gần nhất. Ván nhanh hơn hẳn.'
+              'Từ vòng 2, tung thêm một viên xúc xắc xanh: đi thêm 1–3 ô, chọn quãng đường, hoặc đi tiếp tới miếng đất trống gần nhất.'
             ),
-            off: tr('Không ai có đất sẵn, mỗi lượt chỉ tung 2 viên xúc xắc.')
+            off: tr('Mỗi lượt tung 2 viên xúc xắc.')
           },
-          value: opt.speed == null ? opt.mode !== 'classic' : opt.speed
+          value: !!opt.speed
         },
         {
           id: 'spot',
@@ -2524,7 +2525,7 @@
       ],
       onChange: function (v, id, set) {
         if (id === 'mode') {
-          set('speed', v.mode !== 'classic');
+          if (v.mode === 'classic') set('speed', false);
           set('spot', v.mode !== 'classic');
           set('fest', v.mode !== 'classic');
         }
@@ -2533,6 +2534,7 @@
       },
       onStart: function (v) {
         opt = {
+          ver: 2,
           n: v.n,
           mode: v.mode,
           speed: v.speed,

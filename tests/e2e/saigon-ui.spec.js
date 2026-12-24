@@ -532,6 +532,53 @@ test.describe('SaiGonMonopoly D11', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Hai xúc xắc là mặc định ở mọi nhịp; thiết lập cũ còn bật ba viên thì bỏ, tự bật thì giữ', async ({ page }) => {
+    const errors = await prepare(page);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('games/saigon/index.html?fast&view=flat');
+    const lobby = page.locator('.lby'),
+      sw = lobby
+        .getByText('Luật Xe Lam')
+        .locator('xpath=ancestor-or-self::*[.//input or @role="switch" or self::label][1]')
+        .first(),
+      go = page.locator('.lby-go'),
+      start = async () => {
+        await go.click();
+        await page.waitForFunction(() => SGUI.state());
+        return page.evaluate(() => {
+          const G = SGUI.state();
+          return [G.mode, G.rule.speed, G.rule.deal, G.P[0].ch];
+        });
+      };
+    await go.waitFor();
+    // người chơi cũ: lần trước máy tự lưu "bật ba viên" vì hồi đó là mặc định; nhân vật đã chọn thì vẫn phải nhớ
+    await page.evaluate(() => {
+      localStorage.setItem('sg-opt', JSON.stringify({ n: '3', mode: 'last', ch: '2', level: 'easy', speed: true }));
+    });
+    await page.reload();
+    const first = await start();
+    expect(first).toEqual(['last', false, false, 2]);
+    for (const [name, mode, deal] of [
+      ['Nhanh', 'fast', true],
+      ['Cổ Điển', 'classic', false],
+      ['Tới Cùng', 'last', false]
+    ]) {
+      await page.reload();
+      await lobby.getByText(name, { exact: true }).click();
+      expect((await start()).slice(0, 3), name).toEqual([mode, false, deal]);
+    }
+    // tự bật thì ván sau vẫn nhớ; bấm sang Cổ Điển thì về luật gốc
+    await page.reload();
+    await sw.click();
+    expect((await start())[1], 'tự bật').toBe(true);
+    await page.reload();
+    expect((await start())[1], 'ván sau vẫn nhớ').toBe(true);
+    await page.reload();
+    await lobby.getByText('Cổ Điển', { exact: true }).click();
+    expect((await start())[1], 'sang Cổ Điển').toBe(false);
+    expect(errors).toEqual([]);
+  });
+
   test('Bảng ô đất của mình có nút xây; đất người khác thì không', async ({ page }) => {
     const errors = await open(page),
       btn = page.locator('#ov .tile [data-do="build"]'),

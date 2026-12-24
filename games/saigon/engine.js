@@ -98,8 +98,7 @@
     o = o || {};
     const n = o.n || 4,
       mode = CAP[o.mode] == null ? 'fast' : o.mode,
-      real = o.seed == null,
-      speed = o.speed != null ? !!o.speed : mode !== 'classic';
+      real = o.seed == null;
     const seed =
       (!real
         ? o.seed
@@ -115,7 +114,8 @@
       n: n,
       cap: CAP[mode],
       rule: {
-        speed: speed,
+        speed: !!o.speed, // Luật Xe Lam: viên xúc xắc thứ ba, mặc định tắt ở mọi nhịp chơi
+        deal: mode === 'fast', // chia sẵn 2 ô, trừ đúng giá mua
         spot: o.spot != null ? !!o.spot : mode !== 'classic', // xây kiểu Sài Gòn: đứng ô nào xây ô đó, khỏi đủ bộ
         fest: o.fest != null ? !!o.fest : mode !== 'classic',
         pot: !!o.pot,
@@ -192,7 +192,7 @@
       );
     });
     G.cur = Math.floor(rnd(G) * n);
-    if (speed) {
+    if (G.rule.deal) {
       const lots = shuffle(G, SG.LOTS.slice());
       for (let k = 0; k < 2; k++)
         for (let p = 0; p < n; p++) {

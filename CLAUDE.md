@@ -7,7 +7,7 @@ Bốn board game chơi với máy trên trình duyệt, **HTML/CSS/JS thuần, k
 | `ttr` | Tàu Xuyên Âu | Ticket to Ride: Europe (hầm, phà, nhà ga) | 2–5 |
 | `loveletter` | Thư Tình Hoàng Cung | Love Letter bản 16 lá | 2–4 |
 | `geisha` | Phố Geisha | Hanamikoji | 2 |
-| `saigon` | SaiGonMonopoly | Monopoly (có xúc xắc thứ ba, bàn 3D) | 2–4 |
+| `saigon` | SaiGonMonopoly | Monopoly (hai xúc xắc, viên thứ ba tự bật; bàn 3D) | 2–4 |
 
 Tên, tranh (phạm vi công cộng, CC0 hoặc tạo bằng AI; nguồn ở `docs/CREDITS.md`) và bản đồ/vé là **của riêng dự án**. Không chép chữ, hình, bố cục của game gốc. Tên tiếng Việt là tên riêng; bản tiếng Anh dùng đúng tên game thật (Ticket to Ride, Love Letter, Hanamikoji) theo quyết định của chủ dự án, kèm ghi chú "không chính thức" ở phần nguồn tranh.
 

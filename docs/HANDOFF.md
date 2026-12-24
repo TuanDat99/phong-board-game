@@ -21,9 +21,8 @@ Mọi thứ tới hết ngày 24/12 (tranh 14 ô đặc biệt, khay Sổ Đỏ,
 
 ## 3. Việc còn lại
 
-### 3.1 Chờ chủ dự án quyết, đừng làm trước
-1. **Hai hay ba xúc xắc.** Mục 3.1 cũ ghi "chỉ hai xúc xắc"; mục 5 (23/12, 17:08) ghi chủ dự án nói "đừng sửa luật". Luật Xe Lam vẫn bật sẵn, test S27 để `TODO`.
-2. **Chặn tẩu tán tài sản lúc đang nợ**: `SG.propose` khi `G.phase === 'debt'` chỉ cho giao dịch mà người nợ không bù tiền ra và thu về nhiều hơn giá thế chấp của các ô đem đổi. Đây là thêm luật nhà.
+### 3.1 Chờ chủ dự án quyết
+Không còn mục nào. Hai mục cũ (số xúc xắc, chặn bán rẻ đất) đã chốt ngày 24/12, ghi ở mục 4.
 
 ### 3.2 Chưa làm
 - **Máy chơi giống người hơn**: chủ dự án có hỏi, chưa chốt. Ba chỗ yếu: mỗi tình huống chỉ có khoảng hai câu thoại (`SG.TALK` trong `data.js`), máy không nhớ ai vừa thu tiền mình, chưa phản ứng theo nước đi của người chơi. Máy chỉ được dùng thông tin công khai.
@@ -31,7 +30,9 @@ Mọi thứ tới hết ngày 24/12 (tranh 14 ô đặc biệt, khay Sổ Đỏ,
 ## 4. Chỗ code khác kế hoạch SaiGonMonopoly
 
 **Chủ dự án đã quyết, đừng đổi lại**
-- Bàn không có chân. Mặc định không giới hạn vòng. Vốn 15.000đ, không phát thêm. Số xúc xắc: xem mục 3.1.
+- Bàn không có chân. Mặc định không giới hạn vòng. Vốn 15.000đ, không phát thêm.
+- **Hai xúc xắc** ở mọi nhịp chơi (chốt 24/12). Viên thứ ba (Luật Xe Lam) chỉ có khi người chơi tự bật. Chia sẵn 2 ô là của riêng nhịp Nhanh (`G.rule.deal`), không dính tới viên thứ ba nữa.
+- **Đổi đất giữ nguyên luật gốc** (chốt 24/12): giá do hai bên tự thoả thuận, không chặn bán rẻ, kể cả lúc đang nợ.
 - Các nút máy quay gom vào một nút Cài đặt (bánh răng) trên thanh đầu.
 - Máy đi chậm lại (`easy()` và `thinkMs()` trong `ui.js`).
 - Kết quả xúc xắc hiện trên biển số nhà tráng men, số chạy kiểu lồng cầu (`plate()` trong `ui.js`).
@@ -80,6 +81,10 @@ Mọi thứ tới hết ngày 24/12 (tranh 14 ô đặc biệt, khay Sổ Đỏ,
 - **23/12, 16:34 — Trang chủ (`index.html`, `hub/hub.css`, `hub/hub.js`, `shared/en.js`)**: đã xử lý toàn bộ 5 góp ý review của Claude Code ở mục 6 (sửa chữ "bàn cờ" → "game/board game", bỏ từ "offline" bản EN, tách khoá `hub-easy` = `Easy` để 3 nhãn EN 1280px nằm gọn 1 hàng, bỏ `min-height` thừa trên `.sub` và khoá EN không dùng).
 
 ## 6. Kết quả review của Claude Code (mới nhất ở trên)
+
+### 24/12, 10:48: mặc định hai xúc xắc
+- `engine.js`: `rule.speed` mặc định tắt; thêm `rule.deal` cho nhịp Nhanh. `ui.js`: thiết lập cũ lưu sẵn "bật ba viên" thì bỏ, về hai viên; người chơi tự bật lại thì ván sau vẫn nhớ. Sửa theo chữ ở màn bắt đầu, hướng dẫn, bản tiếng Anh, `docs/rules/saigon.md`.
+- Test S27 hết `TODO`; thêm test màn bắt đầu trong `saigon-ui.spec.js`.
 
 ### 24/12, 08:50: hai lỗi E2E và bốn hộp thoại Gemini gợi ý
 **Hai lỗi E2E: đã sửa**

@@ -24,7 +24,7 @@ Chủ dự án chốt 23/12/2026: theo Monopoly và cờ tỉ phú Việt Nam, *
 
 - Giá và tiền thuê 22 ô phố: bảng `STD` trong `tests/saigon-money.test.js` (đã so với hai bảng giá ngoài, khớp hết). Đừng sửa lẻ một số nào trong `data.js`; đổi mệnh giá thì đổi hệ số `K` trong test trước.
 - Thẻ theo bộ của Mỹ từ 2008, cùng đời với hai ô thuế: học phí 50, thừa kế 100. Bộ trước 2008 là học phí 150 và thu mỗi người 50 (đêm nhạc kịch).
-- Luật giấy của xúc xắc thứ ba phát thêm 1.000$ mỗi người. Game không phát, nên khi dùng viên thứ ba thì tiền không còn đúng tỉ lệ gốc.
+- Luật giấy của xúc xắc thứ ba phát thêm 1.000$ mỗi người. Game không phát, nên khi tự bật viên thứ ba thì tiền không còn đúng tỉ lệ gốc. Mặc định chỉ có hai xúc xắc nên không vướng chuyện này.
 - "Chơi hẹn giờ" của bản gốc chia sẵn 2 ô mỗi người và **trừ đúng giá mua**. "Chơi ngắn" của bản gốc cũng chia 2 ô nhưng miễn phí, và lên khách sạn sau 3 nhà; game không dùng kiểu này.
 
 ## Lượt (`G.phase`)
@@ -64,7 +64,7 @@ Chủ dự án chốt 23/12/2026: theo Monopoly và cờ tỉ phú Việt Nam, *
 - **Phá sản** chỉ khi bán hết nhà và thế chấp hết đất vẫn không đủ trả (`SG.liquid`).
 - **Phá sản vì nợ người khác**: nhà bán nửa giá, tiền, đất và giấy bảo lãnh về chủ nợ. **Vì nợ ngân hàng**: gỡ thế chấp rồi đấu giá từng ô.
 - **Lùi 3 ô** hay **bị bắt vào khám** không được tiền qua Bến Thành.
-- **Giao dịch**: tiền, đất, giấy bảo lãnh. Còn nhà thì phải bán hết nhà mới được đổi: kiểu gốc tính cả cụm màu, kiểu Sài Gòn chỉ tính ô đem đổi.
+- **Giao dịch**: tiền, đất, giấy bảo lãnh. Giá do hai bên tự thoả thuận, rẻ mấy cũng được, kể cả lúc đang nợ (như luật gốc; chủ dự án chốt không chặn). Còn nhà thì phải bán hết nhà mới được đổi: kiểu gốc tính cả cụm màu, kiểu Sài Gòn chỉ tính ô đem đổi.
 - **Nhận đất đang thế chấp**: chuộc ngay 110% hoặc nộp 10% rồi giữ. Lô đi vòng rồi quay lại trong lúc chờ hỏi thì chỉ hỏi một lần (`askMort`).
 
 ## Hai kiểu xây nhà (`G.rule.spot`, chủ dự án chọn ngày 24/12/2026)
@@ -83,17 +83,20 @@ Chủ dự án chốt 23/12/2026: theo Monopoly và cờ tỉ phú Việt Nam, *
 - Giới hạn ở ba vòng đầu là luật nhà: không có thì mua xong dồn tiền xây ngay 4 nhà, có người phá sản từ vòng 5.
 
 ## Ba nhịp chơi (`G.mode`)
-- **Tới Cùng** (`last`, mặc định): như Nhanh nhưng **không giới hạn vòng** (`G.cap = 0`), chơi tới khi còn một người.
-- **Nhanh** (`fast`): mỗi người được chia 2 ô và trả đúng giá; có xúc xắc Xe Lam từ vòng 2; dừng sau 45 vòng.
+Cả ba nhịp mặc định **hai xúc xắc** (chủ dự án chốt 24/12/2026).
+
+- **Tới Cùng** (`last`, mặc định): không chia đất, **không giới hạn vòng** (`G.cap = 0`), chơi tới khi còn một người.
+- **Nhanh** (`fast`): mỗi người được chia 2 ô và trả đúng giá (`G.rule.deal`); dừng sau 45 vòng.
+- **Cổ Điển** (`classic`): luật gốc, không chia đất, dừng sau 80 vòng.
+- **Xúc xắc Xe Lam** (`G.rule.speed`, tự bật): tung kèm hai viên thường từ vòng 2.
   - Mặt 1, 2, 3: cộng vào nước đi. Ông Phú Hộ (2 mặt): đi xong thì tới ô đất trống kế tiếp để mua hoặc đấu giá; hết đất trống thì tới ô kế tiếp phải trả tiền thuê. Xe Lam (1 mặt): chọn viên 1, viên 2 hoặc tổng.
   - Đôi chỉ xét hai viên thường. Ba viên giống nhau: tới ô nào cũng được rồi hết lượt, không tính là đôi. Không dùng viên này khi tung tìm đôi trong khám.
-- **Cổ Điển** (`classic`): hai xúc xắc, không chia đất, dừng sau 80 vòng.
 - Hết số vòng (luôn dừng ở cuối một vòng để ai cũng đi đủ lượt): tài sản ròng cao nhất thắng (`SG.worth`: tiền + giá đất, đất thế chấp tính nửa, nhà theo giá xây).
 - Kết quả nằm trong `G.result` = `{ reason, winners, rank }`. Bằng tài sản thì so tiền mặt, rồi số bộ màu; bằng cả ba thì đồng hạng. Người phá sản xếp dưới, ai trụ lâu hơn đứng trên.
 - Chống bế tắc: hết đất trống mà nhiều vòng liền không ai lập được bộ (`G.still`) thì máy dễ tính dần khi đổi đất (`SG.thaw`). Kho hết nhà phố mà 10 vòng không ai xây được gì: máy bán nhà ở các bộ rẻ, dồn cho một bộ lên hẳn biệt thự (`regroup` trong `ai.js`).
 
 ## Luật nhà (công tắc ở màn bắt đầu, `G.rule`)
-- `speed` Xúc xắc Xe Lam (mặc định bật, trừ Cổ Điển).
+- `speed` Xúc xắc Xe Lam, viên thứ ba (mặc định **tắt** ở mọi nhịp). Chỉ thêm viên xúc xắc, không chia đất; chia đất là của nhịp Nhanh.
 - `fest` Lễ Hội (mặc định bật, trừ Cổ Điển): dừng ở Thảo Cầm Viên hoặc rút lá Lễ Hội thì chọn một ô của mình, tiền thuê ×2 tới khi Lễ Hội dời đi. Cả bàn chỉ một ô (`G.fest`). Đang chọn ô (`G.phase === 'fest'`) thì chưa bán, chưa thế chấp được: đem cầm ô cuối cùng là hết chỗ chọn, ván đứng luôn (`gate` trong `engine.js`).
 - `pot` Hũ Thảo Cầm Viên: thuế, phạt và tiền thẻ vào hũ, ai dừng ô 20 thì lấy. Bật hũ thì ô 20 không mở Lễ Hội nữa.
 - `spot` Xây kiểu Sài Gòn (mặc định bật, trừ Cổ Điển): xem mục "Hai kiểu xây nhà".
