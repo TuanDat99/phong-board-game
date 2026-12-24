@@ -448,8 +448,8 @@ body{background:radial-gradient(ellipse at 50% 42%,rgba(255,206,130,.24),transpa
 #table[data-show="judge"] .col.now{opacity:1}
 #table[data-show="judge"] #strip{opacity:.4}
 
-/* ===== nền: lâu đài mái ngọc giữa rừng anh đào; phủ tối để khăn chàm, thẻ và chữ trắng nổi lên ===== */
-body{background:radial-gradient(ellipse at 50% 45%,rgba(14,16,40,.42),rgba(14,16,40,.72) 100%),url(../../assets/art/geisha-bg.jpg) 60% 30%/cover fixed #1b1730}
+/* ===== nền: phố Hanamikoji lúc hoàng hôn, giữa tranh đã tối sẵn nên chỉ phủ nhẹ ===== */
+body{background:radial-gradient(ellipse at 50% 48%,rgba(12,14,34,.18),rgba(8,10,26,.54) 100%),url(../../assets/art/geisha-bg.jpg) center 35%/cover fixed #121128}
 .slot,.slotbox{text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8)}
 /* thẻ nhỏ trên điện thoại: phóng phần mặt, đẩy những người có mặt nằm bên trái ra khỏi huy hiệu điểm */
 @media (max-width:720px){
@@ -521,4 +521,44 @@ body{background:radial-gradient(ellipse at 50% 45%,rgba(14,16,40,.42),rgba(14,16
 @media (max-width:699px),(max-aspect-ratio:1/1){
   .strip .slot.out{top:50%;transform:translateY(-50%) rotate(7deg)}
   .strip .slot.out .lc{--cw:28px}
+}
+
+/* ---------- thẻ Geisha sống động: .charmed là đang thích bạn, .rival là đang nghiêng về máy ---------- */
+.g-art .g-fav{position:absolute;inset:0;opacity:0;transition:opacity .68s ease-out}
+.charmed .g-fav{opacity:1}
+.gcard{transition:filter .25s,border-color .5s,box-shadow .5s}
+.gcard.charmed{border-color:#ffe28a;box-shadow:0 0 0 1px #8c6210,0 0 18px rgba(244,201,93,.55),0 8px 18px rgba(0,0,0,.5)}
+.gcard.rival{border-color:#79d8ec;box-shadow:0 0 0 1px #1d5a6b,0 0 14px rgba(88,196,221,.42),0 8px 18px rgba(0,0,0,.5)}
+/* cô nào chưa có tranh "được thích" thì tranh thường sáng lên, thêm quầng hồng vàng quanh mặt */
+.g-art::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .68s ease-out;background:radial-gradient(circle at 52% 28%,rgba(255,214,150,.6),rgba(255,150,180,.32) 38%,transparent 68%)}
+.plain.charmed .g-art::after{opacity:.26}
+.g-art .g-base{transition:filter .68s ease-out}
+.plain.charmed .g-base{filter:brightness(1.03) saturate(1.3)}
+/* ánh kim lướt qua mặt thẻ: chạy khi vừa được thích, vừa nhận quà, hoặc khi rê chuột vào */
+.g-sheen{position:absolute;inset:-4% 0;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent 22%,rgba(255,246,214,.5) 47%,rgba(255,255,255,.62) 52%,transparent 78%)}
+@media (prefers-reduced-motion:no-preference){.board .charmed:hover .g-sheen{animation:sheen .9s ease-in-out}}
+@keyframes sheen{from{opacity:1;transform:translateX(-130%) skewX(-18deg)}to{opacity:1;transform:translateX(130%) skewX(-18deg)}}
+/* dấu ủng hộ của bạn: chiếc quạt vàng xoè sau trái tim */
+.fav.me::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:154%;aspect-ratio:56/34;transform:translate(-41%,-86%) rotate(12deg);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 34'%3E%3Cpath d='M28 34 2 14A34 34 0 0 1 54 14Z' fill='%23f7d778' stroke='%238c6210' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M28 34 10 7M28 34 19 3M28 34V2M28 34 37 3M28 34 46 7' stroke='%23b98a22' stroke-width='1.3'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.fav.me{background:none;border-color:transparent;box-shadow:none}
+.fav.me::after{content:"";position:absolute;z-index:-1;inset:-1px;border-radius:50%;background:#f4c95d;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+/* chữ bay: +1 quà vừa nhận, ngọc điểm về bảng tên */
+.fx-plus,.fx-orb{position:fixed;z-index:80;pointer-events:none;display:grid;place-items:center;border-radius:999px;font:800 15px/1 var(--disp);transform:translate(-50%,-50%)}
+.fx-plus{min-width:34px;padding:6px 9px;box-shadow:0 3px 9px rgba(0,0,0,.5)}
+.fx-orb{width:42px;height:42px;font-size:18px;border:2px solid #fff}
+.fx-plus.me,.fx-orb.me{background:radial-gradient(circle at 36% 30%,#fff3c9,#f4c95d 58%,#d99a25);color:#4a3300}
+.fx-plus.opp,.fx-orb.opp{background:radial-gradient(circle at 36% 30%,#e8fbff,#58c4dd 58%,#2b93ae);color:#04323d}
+.fx-orb.me{box-shadow:0 0 18px 5px rgba(255,214,110,.75)}
+.fx-orb.opp{box-shadow:0 0 18px 5px rgba(120,216,236,.7)}
+/* tỷ số từng cột lúc chấm điểm: bên trái là bạn, bên phải là máy. Nằm đè lên huy hiệu món đồ, chừa gương mặt và cái tên */
+.j-score{position:absolute;left:50%;top:73%;z-index:5;transform:translate(-50%,-50%);display:grid;align-content:center;min-width:62%;min-height:46px;padding:3px 9px 4px;border-radius:12px;background:rgba(12,12,30,.86);border:1px solid rgba(255,226,138,.6);color:#cfd6f5;font:700 18px/1.1 var(--disp);text-align:center;white-space:nowrap;pointer-events:none;animation:plusin .22s cubic-bezier(.34,1.56,.64,1) both}
+.j-score b{padding:0 .28em}.j-score .me{color:#ffdc7c}.j-score .opp{color:#8be3f6}
+.j-score small{display:block;margin-top:2px;font:600 11px/1.2 "Be Vietnam Pro",sans-serif;color:#fff}
+/* người vừa chạm mốc thắng */
+.info.champ{border-color:#ffe28a;box-shadow:0 0 0 2px #ffe28a,0 0 30px 8px rgba(255,214,110,.75)}
+#oppZone .info.champ{border-color:#79d8ec;box-shadow:0 0 0 2px #79d8ec,0 0 28px 7px rgba(120,216,236,.6)}
+#table[data-show="spot"] .col,#table[data-show="spot"] #strip,#table[data-show="spot"] .hand,#table[data-show="spot"] .slotbox+.slotbox{opacity:.26}
+@media (max-width:720px){
+  .j-score{top:70%;min-width:88%;min-height:34px;padding:2px 3px 3px;border-radius:8px;font-size:13px}.j-score small{font-size:8.5px}
+  .fx-plus{min-width:26px;padding:4px 6px;font-size:12px}.fx-orb{width:32px;height:32px;font-size:14px}
 }

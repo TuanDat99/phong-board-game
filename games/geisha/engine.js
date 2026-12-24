@@ -20,7 +20,8 @@
 
   HK.newGame = function (opts) {
     opts = opts || {};
-    const G = { seed: (opts.seed != null ? opts.seed : (Math.random() * 4294967296) >>> 0) | 0, level: opts.level || 'medium', round: 0, starter: 0, phase: 'idle',
+    const cr = g.crypto && g.crypto.getRandomValues, seed = opts.seed != null ? opts.seed : cr ? g.crypto.getRandomValues(new Uint32Array(1))[0] : Math.random() * 4294967296;
+    const G = { seed: seed | 0, level: opts.level || 'medium', round: 0, starter: 0, phase: 'idle',
       favor: [-1, -1, -1, -1, -1, -1, -1], log: [], ev: [], result: null, winner: -1,
       cur: 0, step: 'draw', deck: [], removed: -1, hands: [[], []], board: [zeros(), zeros()], secret: [-1, -1], trade: [[], []], used: [[false, false, false, false], [false, false, false, false]], turns: [0, 0], pend: null };
     G.starter = rnd(G) < 0.5 ? 0 : 1;

@@ -6,10 +6,10 @@ Thêm file mới thì **chỉ dùng CC0 / phạm vi công cộng / OFL** và ghi
 ## Tranh (`assets/art/`)
 | File | Là gì | Nguồn |
 |---|---|---|
-| `hk0`, `hk2`–`hk6`, `it6` | 6 Geisha và mặt nạ cáo | Tạo bằng AI (Gemini) cho dự án này |
-| `hk1` (Lan) | Geisha nâng chén trà | **Bản tạm**: sửa từ `hk3` (đổi màu áo, vẽ thêm chén trà và hoa tử đằng bằng code). Thay bằng tranh riêng khi có, mô tả ở Phần 0 của [POLISH-PLAN.md](POLISH-PLAN.md) |
+| `hk0`–`hk6`, `it6` | 7 Geisha và mặt nạ cáo | Tạo bằng AI (Gemini) cho dự án này |
+| `hk0-fav`, `hk2-fav`, `hk4-fav`, `hk5-fav`, `hk6-fav` | Năm Geisha lúc được thích, vẽ khớp từng nét với tranh gốc | Tạo bằng AI (Gemini) cho dự án này |
 | `it3` | Cành hoa anh đào | Vẽ bằng code cho dự án này |
-| `geisha-bg` | Nền lâu đài và rừng anh đào | Xử lý thành tranh màu nước từ ảnh [Osaka Castle - 2024-07-21](https://commons.wikimedia.org/wiki/File:Osaka_Castle_-_2024-07-21.png) của AndrewTheWiki, CC0; cành đào vẽ thêm bằng code |
+| `geisha-bg` | Phố Hanamikoji lúc hoàng hôn | Tạo bằng AI (Gemini) cho dự án này |
 | `it0`, `it1`, `it2`, `it4`, `it5` | Cổ vật Nhật Bản | Bộ sưu tập mở của The Met |
 | `ll1`–`ll8` | Chân dung Thư Tình | Tranh sơn dầu phạm vi công cộng (tên hoạ sĩ ở chân trang chủ) |
 | `box-ttr` | Mặt hộp Tàu Xuyên Âu ở trang chủ | Klemens Brosch, *Der Schnellzug*, 1924, Österreichische Galerie Belvedere, phạm vi công cộng ([Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Klemens_Brosch_-_Der_Schnellzug_-_5294_-_Österreichische_Galerie_Belvedere.jpg)) |

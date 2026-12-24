@@ -16,7 +16,7 @@ Tài liệu tổng hợp kế hoạch nâng cấp độ "cuốn" (game feel / vi
   - **Bố cục chuẩn cho thẻ 2:3 (`600×900`)**: khuôn mặt, kiểu tóc và vật phẩm nằm gọn ở **65% trên–giữa khung** (chừa 25–28% đáy mềm cho huy hiệu + tên Geisha và khoảng thoáng nhẹ góc trái trên cho huy hiệu điểm); **không chữ, không số, không viền khung** trong tranh.
 - **Danh sách tranh cần thay**:
   - [x] `hk0.jpg` — **Mai (2đ · Quạt xếp · Cam san hô `#ff8a65`)**: Geisha kimono cam-ngọc thêu lá phong, cầm quạt xếp mở mạ vàng, nền lá phong thu.
-  - [ ] `hk1.jpg` *(đang dùng **bản tạm** sửa từ tranh Đào, cùng nét vẽ; vẫn nên thay bằng tranh riêng)* — **Lan (2đ · Trà · Tím tử đằng `#9575cd`)**: Geisha kimono tím-bạc nâng chén trà matcha bốc khói nhẹ, nền giàn hoa tử đằng & hiên trà thất *(chờ tạo nốt khi reset quota tạo ảnh)*.
+  - [x] `hk1.jpg` — **Lan (2đ · Trà · Tím tử đằng `#9575cd`)**: Geisha kimono tím-bạc nâng chén trà matcha bốc khói nhẹ, nền giàn hoa tử đằng & hiên trà thất.
   - [x] `hk2.jpg` — **Cúc (2đ · Thư pháp · Vàng hổ phách `#ffb300`)**: Geisha kimono vàng-đồng cầm bút lông & cuộn giấy vẽ nét mực trừu tượng, nền hoa cúc thu & đèn lồng ấm.
   - [x] `hk3.jpg` — **Đào (3đ · Hoa · Hồng anh đào `#f06292`)**: Geisha kimono hồng-kem ôm cành hoa anh đào nở rộ, cánh hoa bay nhẹ, nền mái chùa Kyoto mùa xuân.
   - [x] `hk4.jpg` — **Trúc (3đ · Sáo trúc · Xanh ngọc `#66bb6a`)**: **Nữ** Geisha kimono xanh ngọc thêu lá trúc vàng, thổi sáo trúc ngang gắn tua đỏ, nền rừng trúc sương sớm.
@@ -24,7 +24,7 @@ Tài liệu tổng hợp kế hoạch nâng cấp độ "cuốn" (game feel / vi
   - [x] `hk6.jpg` — **Anh (5đ · Mặt nạ · Đỏ thẫm `#d32f4f`)**: Geisha hạng cao kimono đỏ thẫm–đen–nhũ vàng, cầm hờ mặt nạ cáo *kitsune* sứ trắng vẽ hoa văn đỏ-vàng cạnh má, nền phố đèn lồng Hanamikoji.
   - [x] `it6.jpg` — **Thẻ Mặt nạ (5đ · `#d32f4f`)**: Thay mặt nạ Noh thô bằng **mặt nạ cáo *kitsune* sơn mài sứ trắng + hoa văn đỏ-vàng + dây lụa tua vàng** vẽ nét mực màu nước trên nền giấy *seigaiha* đỏ thẫm.
   - [x] `it3.jpg` — **Thẻ Hoa (3đ · `#f06292`)** *(vẽ bằng code)*: Cành hoa anh đào vẽ màu nước nét mực tinh tế thay cho ảnh cắt bị lẹm góc hiện tại.
-  - [x] **Nền bàn chơi Phố Geisha (`assets/art/geisha-bg.jpg`, `1600×1000`; `pho.jpg` giữ nguyên cho trang chủ)**: Cảnh **lâu đài Nhật mái xanh ngọc (kiểu thành Osaka) + rừng hoa anh đào nở rộ hai bên + cánh hoa anh đào bay** theo tông màu nước neo-ukiyo-e đồng bộ với 7 Geisha; khi áp vào `body` trong `games/geisha/style.css` phủ thêm lớp vignette tối dịu (`rgba(14, 16, 40, .42)` → `.72`) để giữ nổi bật khăn chàm giữa bàn, thẻ bài và chữ trắng trên desktop/mobile.
+  - [x] **Nền bàn chơi Phố Geisha (`assets/art/geisha-bg.jpg`, `1600×1000`; `pho.jpg` giữ nguyên cho trang chủ)**: Cảnh **lâu đài Nhật mái xanh ngọc (kiểu thành Osaka) + rừng hoa anh đào nở rộ hai bên + cánh hoa anh đào bay** theo tông màu nước neo-ukiyo-e đồng bộ với 7 Geisha; khi áp vào `body` trong `games/geisha/style.css` phủ thêm lớp vignette tối dịu (`rgba(14, 16, 40, .42)` → `.72`) để giữ nổi bật khăn chàm giữa bàn, thẻ bài và chữ trắng trên desktop/mobile. **Đã thay ngày 25/12 bằng tranh phố Hanamikoji hoàng hôn, xem [GEISHA-UPGRADE-PLAN.md](GEISHA-UPGRADE-PLAN.md).**
 
 ---
 

@@ -58,6 +58,7 @@ Chỉ tra web khi file đó không trả lời được. Tra xong thì **ghi k�
 - Thanh nút vẽ lại liên tục lúc máy đi thì cú bấm rơi mất: chỉ thay dòng chữ, giữ nguyên nút (`bar()` trong `games/saigon/ui.js`).
 - Bản đồ Tàu Xuyên Âu (`#board`) là một SVG cả nghìn nét: phần tử nào có `transform`/`opacity`/`filter` riêng là thêm một mảnh Chrome phải sắp lại ở **mọi** khung hình có chuyển động. Trong `#board` thì tính sẵn toạ độ (`A.rrect`) và dùng `fill-opacity`/`stroke-opacity`; thứ chuyển động đặt ở `#anim`, chạy bằng `element.animate()`.
 - Bàn Tàu Xuyên Âu nghiêng 3D bằng CSS: **không dùng `getScreenCTM`**, đổi toạ độ bằng `toMap()`/`toScreen()` trong `games/ttr/ui.js`.
+- Phố Geisha vẽ lại cả bàn sau mỗi việc, hoạt ảnh gắn thẳng lên thẻ sẽ bị cắt ngang: dùng `move()` trong `games/geisha/ui.js` (tự chạy tiếp sau khi vẽ lại). Tranh "được thích" `hk<t>-fav.jpg` phải khớp từng nét với `hk<t>.jpg`; cô nào có tranh thì khai trong `A.FAV_ART`.
 - Nút đoán của Cận vệ không được `disabled` (luật cho đoán cả lá đã lộ hết; khoá lại sẽ làm kẹt ván 2 người).
 - Lá đã dùng hoặc đã bỏ mang lớp `.dead` (xám, `shared/common.css`) và nằm riêng ở góc; lá được dùng lại thì bỏ lớp này cho lên màu.
 - Test Thư Tình chờ tới lượt bạn: gọi `youFirst(page)` trước khi bấm bắt đầu, nếu không máy đi trước có thể loại bạn ngay lượt đầu và test chờ mãi.

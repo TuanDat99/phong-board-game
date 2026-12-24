@@ -5,6 +5,7 @@
   const GROUPS = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
   let note = '', recap = '';
   let G = null, busy = false, mode = null, epoch = 0, level = Common.store.get('hk-level', 'medium'), revealed = false, aiPick = null;
+  let judging = false; // đang lật Bí mật, chấm điểm: nút Kết quả chưa được hiện, kẻo lộ trước ai thắng
   let shownFav = [-1, -1, -1, -1, -1, -1, -1];
   const hold = new Set();
   const T = Common.cards({ card: A.card, hold: hold });
@@ -15,6 +16,29 @@
   // ánh đèn sân khấu lúc chấm điểm: 'spot' soi hai ô Bí mật, 'judge' soi từng Geisha
   const stage = function (v) { if (v && !Common.fx.calm()) $('#table').dataset.show = v; else delete $('#table').dataset.show; };
   const hc = function (k) { return hold.has(k) ? ' hold' : ''; };
+  // Bàn vẽ lại liên tục nên hoạt ảnh gắn trên thẻ Geisha được ghi vào `live`: vẽ xong thì chạy tiếp từ chỗ dở, không bị cắt ngang
+  let live = [];
+  const resume = function (a) { const e = $(a.sel); if (e) e.animate(a.frames, a.opt).currentTime = performance.now() - a.at; };
+  const move = function (sel, frames, opt) { if (Common.fx.calm()) return; const a = { sel: sel, frames: frames, opt: opt, at: performance.now() }; live.push(a); resume(a); };
+  const card = function (t) { return '#board .gcard[data-g="' + t + '"]'; };
+  const sheen = function (t) { move(card(t) + ' .g-sheen', [{ transform: 'translateX(-130%) skewX(-18deg)', opacity: 1 }, { transform: 'translateX(130%) skewX(-18deg)', opacity: 1 }], { duration: 900, easing: 'ease-in-out' }); };
+  const pop = function (t, k) { move(card(t), [{ scale: 1, translate: '0 0' }, { scale: k, translate: '0 -3px', offset: 0.45 }, { scale: 1, translate: '0 0' }], { duration: 460, easing: 'cubic-bezier(.34,1.56,.64,1)' }); };
+  function revive() {
+    if (Common.fx.calm()) return;
+    const now = performance.now();
+    live = live.filter(function (a) { return now - a.at < a.opt.duration; });
+    live.forEach(resume);
+    // cô nào đang thích bạn thì chân dung thở nhẹ; nhịp lấy theo đồng hồ chung nên vẽ lại không giật
+    document.querySelectorAll('#board .charmed .g-art').forEach(breathe);
+  }
+  function breathe(e) { e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.032)' }], { duration: 3750, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' }).currentTime = performance.now() % 7500; }
+  // miếng chữ nhỏ bay trên bàn (+1 quà, ngọc điểm), xong thì tự gỡ
+  function chip(cls, txt, at, frames, ms) {
+    const e = document.createElement('div');
+    e.className = cls; e.textContent = txt; e.style.left = at.left + at.width / 2 + 'px'; e.style.top = at.top + at.height / 2 + 'px';
+    $('#fx').appendChild(e);
+    return Common.fx.play(e, frames, { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).then(function () { e.remove(); });
+  }
 
   /* ---------- dựng giao diện ---------- */
   function shownBoard(p, t) {
@@ -72,7 +96,7 @@
   }
   function boardHTML() {
     let s = '';
-    for (let t = 0; t < 7; t++) s += '<div class="col" data-col="' + t + '"><div class="stack opp">' + stack(1, t) + '</div><div class="gw">' + A.geisha(t) + favHTML(t) + '</div><div class="stack me">' + stack(0, t) + '</div></div>';
+    for (let t = 0; t < 7; t++) s += '<div class="col" data-col="' + t + '"><div class="stack opp">' + stack(1, t) + '</div><div class="gw">' + A.geisha(t, shownFav[t]) + favHTML(t) + '</div><div class="stack me">' + stack(0, t) + '</div></div>';
     return s;
   }
   function deckHTML() {
@@ -139,13 +163,13 @@
   }
   function render() { Common.glide('.hc', 'data-k', draw); }
   function draw() {
-    $('#bResult').hidden = !(G && G.phase === 'gameEnd');
+    $('#bResult').hidden = !(G && G.phase === 'gameEnd' && !judging);
     if (!G) return;
     $('#oppZone').innerHTML = info(1) + '<div class="hand opp">' + oppHand() + '</div>' + slots(1);
     $('#board').innerHTML = boardHTML();
     $('#strip').innerHTML = stripHTML();
     $('#meZone').innerHTML = info(0) + '<div class="hand">' + myHand() + '</div>' + slots(0);
-    renderSide(); renderBar();
+    renderSide(); renderBar(); revive();
   }
 
   /* ---------- thanh thao tác ---------- */
@@ -235,10 +259,25 @@
     const ok = await runFlights(jobs, E);
     if (!ok) return false;
     hold.clear(); render();
-    // hoa anh đào bung ra ở Geisha vừa nhận quà
-    const seen = {};
-    jobs.forEach(function (j) { const t = +j.key.split('-')[1]; if (seen[t]) return; seen[t] = 1; const g = document.querySelector('.gcard[data-g="' + t + '"]'); if (g) Common.fx.burst(g.getBoundingClientRect(), 'petal', ['#ffc1d6', '#fff0f4', A.COL[t]], 16); });
+    thank(jobs);
     return true;
+  }
+
+  // Geisha vừa nhận quà: thẻ nảy nhẹ, ánh sáng lướt qua, cánh hoa theo màu của cô ấy và chữ +1, +2 bên người được nhận
+  function thank(jobs) {
+    if (Common.fx.calm()) return;
+    const got = {};
+    jobs.forEach(function (j) { const k = j.key.split('-'), p = +k[0].slice(1), t = +k[1]; got[t] = got[t] || [0, 0]; got[t][p]++; });
+    Object.keys(got).forEach(function (t) {
+      const g = $(card(t)); if (!g) return;
+      const r = g.getBoundingClientRect();
+      pop(t, 1.055); sheen(t);
+      Common.fx.ring(r, A.COL[t]); Common.fx.burst(r, 'petal', ['#ffd0e0', '#fff2f6', A.COL[t]], 14);
+      got[t].forEach(function (n, p) {
+        const s = n && document.querySelector('.col[data-col="' + t + '"] .stack.' + (p ? 'opp' : 'me'));
+        if (s) chip('fx-plus ' + (p ? 'opp' : 'me'), '+' + n, s.getBoundingClientRect(), [{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 }, { transform: 'translate(-50%,-70%) scale(1.15)', opacity: 1, offset: 0.25 }, { transform: 'translate(-50%,-90%) scale(1)', opacity: 1, offset: 0.7 }, { transform: 'translate(-50%,-150%) scale(1)', opacity: 0 }], 1100);
+      });
+    });
   }
 
   /* ---------- luồng ván chơi ---------- */
@@ -249,6 +288,7 @@
     for (let i = 0; i < 6; i++) { keys.push('h0-' + i); keys.push('h1-' + i); }
     keys.forEach(function (k) { hold.add(k); });
     render();
+    if (G.round > 1) toast(tr('Vòng ') + G.round + tr(': xáo lại 21 lá, dấu ♥ giữ nguyên'));
     if (Common.fx.calm()) Common.sfx('shuffle');
     await Common.fx.riffle(deckRect(), A.card(null, { down: true })); if (E !== epoch) return;
     await wait(80);
@@ -369,14 +409,14 @@
   /* ---------- cuối vòng ---------- */
   async function showRoundEnd() {
     const E = epoch;
-    busy = true; mode = null; render();
+    busy = true; judging = true; mode = null; render();
     await wait(450); if (E !== epoch) return;
     stage('spot');
     await wait(500); if (E !== epoch) return;
     const R = G.result, sc = R.secrets;
     // lật Bí mật của Máy
     const s1 = document.querySelector('[data-k="s1"]');
-    if (s1 && sc[1] >= 0) { s1.innerHTML = A.card(sc[1], { down: true }); void s1.offsetWidth; s1.firstChild.classList.remove('down'); Common.sfx('flip'); }
+    if (s1 && sc[1] >= 0) { s1.innerHTML = A.card(sc[1], { down: true }); void s1.offsetWidth; s1.firstChild.classList.remove('down'); Common.sfx('flip'); Common.fx.ring(s1.getBoundingClientRect(), '#c9a0ff'); }
     await wait(1000); if (E !== epoch) return;
     stage('');
     const jobs = [];
@@ -384,35 +424,71 @@
     revealed = true;
     if (!(await runFlights(jobs, E))) return;
     hold.clear(); render();
+    jobs.forEach(function (j) { const e = $('[data-k="' + j.key + '"]'); if (e) Common.fx.burst(e.getBoundingClientRect(), 'spark', ['#ffe28a', '#c9a0ff'], 12); });
     stage('judge');
     await wait(420); if (E !== epoch) return;
-    // chấm lần lượt từ Geisha 2 điểm tới 5 điểm, nốt nhạc cao dần; cột đổi chủ thì dấu ủng hộ bật sang và khung loé vàng
+    // chấm lần lượt từ Geisha 2 điểm tới 5 điểm, nốt nhạc cao dần. Tỷ số từng cột ở lại tới hết để nhìn được cả bàn
     for (let t = 0; t < 7; t++) {
-      const moved = shownFav[t] !== G.favor[t], col = document.querySelector('.col[data-col="' + t + '"]'), f = col && col.querySelector('.fav');
-      if (col) col.classList.add('now');
+      const r = R.rows[t], col = document.querySelector('.col[data-col="' + t + '"]'), moved = r.after !== r.before, tie = r.a === r.b;
+      col.classList.add('now');
       Common.sfx('note', t);
-      if (moved && f) {
-        const a = f.getBoundingClientRect();
-        shownFav[t] = G.favor[t];
-        f.style.transition = 'none';
-        f.className = 'fav ' + (shownFav[t] === 0 ? 'me' : 'opp'); f.textContent = '♥';
-        f.style.setProperty('--fy', shownFav[t] === 0 ? 100 : 0);
-        const b = f.getBoundingClientRect();
-        Common.fx.play(f, [{ translate: '0 ' + (a.top + a.height / 2 - b.top - b.height / 2) + 'px' }, { translate: '0 0' }], { duration: 640, easing: 'cubic-bezier(.34,1.56,.64,1)' });
-        col.classList.add('flash');
-        Common.fx.burst(col.querySelector('.gcard').getBoundingClientRect(), 'heart', ['#ffd257', '#ff8fb0'], 10);
-        ['#meZone', '#oppZone'].forEach(function (z, p) { const g = $(z + ' .prog'); if (g) g.outerHTML = prog(p); });
-      }
-      await wait(moved ? 460 : 170); if (E !== epoch) return;
+      const say = moved ? (r.before >= 0 ? tr('Đổi chủ!') : '') : !tie ? '' : r.after >= 0 ? tr('Hòa · Giữ') : tr('Hòa');
+      col.querySelector('.gw').insertAdjacentHTML('beforeend', '<span class="j-score"><span><b class="me">' + r.a + '</b>–<b class="opp">' + r.b + '</b></span>' + (say ? '<small>' + say + '</small>' : '') + '</span>');
+      if (moved) award(t, r, E);
+      await wait(moved ? 540 : tie && r.after >= 0 ? 320 : 220); if (E !== epoch) return;
     }
-    shownFav = G.favor.slice();
     await wait(800); if (E !== epoch) return;
-    stage(''); render();
-    if (G.phase === 'gameEnd') Common.setPlaying(false);
-    await showEnd();
+    judging = false; stage(''); shownFav = G.favor.slice(); render();
+    if (G.phase === 'gameEnd') {
+      Common.setPlaying(false);
+      await cheer(G.winner); if (E !== epoch) return;
+    }
+    await showEnd(true);
+  }
+  // một Geisha ngả về người thắng cột: dấu ♥ trượt sang, thẻ đổi nét mặt, ngọc điểm bay về bảng tên rồi số mới chạy
+  function award(t, r, E) {
+    const p = r.after, col = document.querySelector('.col[data-col="' + t + '"]'), f = col.querySelector('.fav'), g = col.querySelector('.gcard'), a = f.getBoundingClientRect();
+    shownFav[t] = p;
+    f.style.transition = 'none';
+    f.className = 'fav ' + (p ? 'opp' : 'me'); f.textContent = '♥';
+    f.style.setProperty('--fy', p ? 0 : 100);
+    const b = f.getBoundingClientRect();
+    Common.fx.play(f, [{ translate: '0 ' + (a.top + a.height / 2 - b.top - b.height / 2) + 'px' }, { translate: '0 0' }], { duration: 640, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    g.classList.remove(A.MOOD[1 - p]); g.classList.add(A.MOOD[p]);
+    col.classList.add('flash');
+    if (r.before >= 0) Common.sfx('heart');
+    const box = g.getBoundingClientRect(), calm = Common.fx.calm();
+    // người mất dấu thì trừ ngay; người được thì chờ ngọc điểm bay tới
+    if (r.before >= 0) tally(r.before);
+    if (calm) return tally(p);
+    pop(t, 1.07);
+    if (p === 0) { sheen(t); breathe(g.querySelector('.g-art')); }
+    Common.fx.burst(box, 'heart', p ? ['#79d8ec', '#e8fbff'] : ['#ffd257', '#ff8fb0'], 8);
+    const to = $((p ? '#oppZone' : '#meZone') + ' .prog').getBoundingClientRect();
+    const dx = to.left + to.width / 2 - box.left - box.width / 2, dy = to.top + to.height / 2 - box.top - box.height / 2;
+    chip('fx-orb ' + (p ? 'opp' : 'me'), '+' + A.VAL[t], box, [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: 'translate(-50%,-90%) scale(1.25)', opacity: 1, offset: 0.25 }, { transform: 'translate(calc(-50% + ' + dx * 0.55 + 'px),calc(-50% + ' + (dy * 0.45 - 46) + 'px)) scale(1.1)', opacity: 1, offset: 0.62 }, { transform: 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px)) scale(.6)', opacity: 0.9 }], 700)
+      .then(function () { if (E === epoch) tally(p, true); });
+  }
+  // vẽ lại số Geisha và số điểm của một người; run: số chạy từ số cũ
+  function tally(p, run) {
+    const z = $(p ? '#oppZone' : '#meZone'), old = [...z.querySelectorAll('.prog i')].map(function (e) { return +e.textContent; });
+    if (!old.length) return;
+    z.querySelector('.prog').outerHTML = prog(p);
+    if (!run) return;
+    z.querySelectorAll('.prog i').forEach(function (e, i) { Common.fx.countUp(e, old[i], +e.textContent, 380); });
+    Common.fx.play(z.querySelector('.info'), [{ scale: 1 }, { scale: 1.05, offset: 0.4 }, { scale: 1 }], { duration: 420, easing: 'ease-out' });
+  }
+  // có người chạm mốc 4 Geisha hoặc 11 điểm: bảng tên người đó sáng lên; bạn thắng thì các cô ủng hộ bạn tung hoa
+  async function cheer(p) {
+    const z = $(p ? '#oppZone' : '#meZone');
+    Common.sfx(p ? 'out' : 'win');
+    z.querySelector('.info').classList.add('champ');
+    if (p === 0) G.favor.forEach(function (f, t) { const g = f === 0 && $(card(t)); if (g) { pop(t, 1.05); Common.fx.burst(g.getBoundingClientRect(), t % 2 ? 'star' : 'petal', ['#ffd257', '#ffc1d6', '#fff0f4'], 9); } });
+    await wait(800);
   }
   // bảng kết quả vòng/ván; nút 🏆 Kết quả mở lại bảng này sau khi đã bấm "Xem lại bàn"
-  async function showEnd() {
+  // heard: nhạc thắng thua vừa phát rồi, đừng phát lại
+  async function showEnd(heard) {
     const R = G.result, sc = R.secrets;
     const over = G.phase === 'gameEnd', t = HK.tally(G);
     const row = function (r) {
@@ -426,14 +502,15 @@
     if (over) {
       const w = G.winner, why = t.geishas[w] >= 4 && t.charm[w] >= 11 ? tr('đủ 4 Geisha và 11 điểm Hấp dẫn') : t.geishas[w] >= 4 ? tr('đủ 4 Geisha ủng hộ') : tr('đạt 11 điểm Hấp dẫn');
       html += '<p class="win-t">' + (w === 0 ? tr('Bạn thắng!') : tr('Máy thắng!')) + '</p><p>' + NM[w] + ' ' + why + tr('.</p><div class="row2"><button type="button" class="cbtn" data-ok data-act="new">Chơi ván mới</button><button type="button" class="cbtn line" data-ok data-act="lobby">Đổi cấp độ</button><button type="button" class="cbtn line" data-ok data-act="close">Xem lại bàn</button></div>');
-      Common.sfx(w === 0 ? 'win' : 'out'); if (w === 0) T.confetti(['🌸', '🎎', '✨', '💮']);
+      if (!heard) Common.sfx(w === 0 ? 'win' : 'out');
+      if (w === 0) T.confetti(['🌸', '🎎', '✨', '💮']);
     } else html += tr('<p>Chưa ai đủ 4 Geisha hoặc 11 điểm Hấp dẫn. Dấu ủng hộ được giữ nguyên cho vòng sau.</p><div class="row2"><button type="button" class="cbtn" data-ok data-act="next">Vòng tiếp theo</button></div>');
     await showOv(html, { hold: true, keep: true });
   }
   /* ---------- màn bắt đầu, thoát ván ---------- */
   function showLevel() { $('#lvChip').textContent = Common.levelName(level); $('#lvNote').textContent = Common.levelNote(level) + tr(' Muốn đổi cấp độ, hãy thoát ván rồi bắt đầu ván mới.'); }
   function toLobby() {
-    epoch++; hold.clear(); stage(''); showActs = false; busy = false; G = null; note = ''; recap = '';
+    epoch++; hold.clear(); live = []; judging = false; stage(''); showActs = false; busy = false; G = null; note = ''; recap = '';
     T.clear(); $('#bResult').hidden = true;
     Common.setPlaying(false);
     Common.lobby({ title: tr('Phố Geisha'), level: level, onGuide: function () { openGuide(0); },
@@ -444,7 +521,7 @@
     Common.goHome();
   }
   function newGame() {
-    epoch++; hold.clear(); stage(''); showActs = false; busy = false; mode = null; aiPick = null; revealed = false; note = ''; recap = '';
+    epoch++; hold.clear(); live = []; judging = false; stage(''); showActs = false; busy = false; mode = null; aiPick = null; revealed = false; note = ''; recap = '';
     shownFav = [-1, -1, -1, -1, -1, -1, -1];
     T.clear();
     G = HK.newGame({ level: level });
@@ -483,7 +560,7 @@
       const o = e.target.closest('[data-ch]'); if (o) return respondClick(+o.dataset.ch);
       const z = $('#ov').innerHTML ? null : e.target.closest('.gcard,.it');
       if (z) {
-        if (z.classList.contains('gcard')) { const t = +z.dataset.g, cnt = [shownBoard(0, t), shownBoard(1, t)]; showOv('<h3>' + A.NAMES[t] + '</h3><div class="ov-cards"><figure>' + A.geisha(t) + tr('</figure></div><p>Điểm Hấp dẫn <b>') + A.VAL[t] + tr('</b>. Món yêu thích: <b>') + A.ITEMS[t] + '</b> (' + A.VAL[t] + tr(' lá trong bộ).</p><p class="lvl-note">Hiện bạn có ') + cnt[0] + tr(' lá, Máy có ') + cnt[1] + tr(' lá. Bấm để đóng.</p>')); }
+        if (z.classList.contains('gcard')) { const t = +z.dataset.g, cnt = [shownBoard(0, t), shownBoard(1, t)]; showOv('<h3>' + A.NAMES[t] + '</h3><div class="ov-cards"><figure>' + A.geisha(t, shownFav[t]) + tr('</figure></div><p>Điểm Hấp dẫn <b>') + A.VAL[t] + tr('</b>. Món yêu thích: <b>') + A.ITEMS[t] + '</b> (' + A.VAL[t] + tr(' lá trong bộ).</p><p class="lvl-note">Hiện bạn có ') + cnt[0] + tr(' lá, Máy có ') + cnt[1] + tr(' lá. Bấm để đóng.</p>')); }
         else { const t = +z.dataset.t; showOv('<h3>' + A.ITEMS[t] + '</h3><div class="ov-cards"><figure>' + A.card(t) + tr('</figure></div><p>Vật phẩm Geisha <b>') + A.NAMES[t] + tr('</b> yêu thích (') + A.VAL[t] + tr(' điểm Hấp dẫn). Bấm để đóng.</p>')); }
       }
     });
@@ -512,7 +589,7 @@
     $('#bQuit').onclick = askQuit;
     Common.fx.ambient('petals');
     Common.soundButton($('#bSnd')); Common.drawer($('#bNote'));
-    Common.zoom($('#table'), '.gcard,.it,.hc,.slots .lc[data-t],.offer .lc[data-t]', function (e) { if (e.dataset.g) return A.geisha(+e.dataset.g); const t = e.dataset.t || e.querySelector('.lc').dataset.t; return t ? A.card(+t) : ''; });
+    Common.zoom($('#table'), '.gcard,.it,.hc,.slots .lc[data-t],.offer .lc[data-t]', function (e) { if (e.dataset.g) return A.geisha(+e.dataset.g, shownFav[+e.dataset.g]); const t = e.dataset.t || e.querySelector('.lc').dataset.t; return t ? A.card(+t) : ''; });
   }
 
   function start(data) {
@@ -522,6 +599,8 @@
     else toLobby();
     Common.autoGuide();
   }
-  window.HKUI = { redraw: function () { busy = false; render(); }, state: function () { return G; }, busy: function () { return busy; }, newGame: newGame };
-  Common.launch(['../../assets/art/geisha-bg.jpg'].concat([0, 1, 2, 3, 4, 5, 6].map(function (t) { return '../../assets/art/hk' + t + '.jpg'; }), [0, 1, 2, 3, 4, 5, 6].map(function (t) { return '../../assets/art/it' + t + '.jpg'; })), start);
+  // redraw(fav): test đặt sẵn ai đang được Geisha nào ủng hộ
+  window.HKUI = { redraw: function (fav) { if (fav) { G.favor = fav.slice(); shownFav = fav.slice(); } busy = false; render(); }, state: function () { return G; }, busy: function () { return busy; }, newGame: newGame };
+  const all = [0, 1, 2, 3, 4, 5, 6];
+  Common.launch(['../../assets/art/geisha-bg.jpg'].concat(all.map(function (t) { return '../../assets/art/hk' + t + '.jpg'; }), all.filter(function (t) { return A.FAV_ART[t]; }).map(function (t) { return '../../assets/art/hk' + t + '-fav.jpg'; }), all.map(function (t) { return '../../assets/art/it' + t + '.jpg'; })), start);
 })();

@@ -34,7 +34,12 @@
     return '<svg class="acti" viewBox="0 0 48 48" aria-hidden="true">' + b + '</svg>';
   };
 
-  A.geishaSvg = function (t) { return '<img src="../../assets/art/hk' + t + '.jpg" alt="" draggable="false">'; };
+  // cô nào đã có tranh "được thích" hk<t>-fav.jpg (vẽ khớp từng nét với tranh gốc). Chưa có thì sáng lên bằng CSS; thêm tranh thì chỉ cần đổi 0 thành 1
+  A.FAV_ART = [1, 0, 1, 0, 1, 1, 1];
+  A.geishaSvg = function (t, fav) {
+    const img = function (f, c) { return '<img class="' + c + '" src="../../assets/art/' + f + '.jpg" alt="" draggable="false">'; };
+    return img('hk' + t, 'g-base') + (fav && A.FAV_ART[t] ? img('hk' + t + '-fav', 'g-fav') : '');
+  };
 
   // Thẻ vật phẩm (có thể lật). opts: down, cls
   A.card = function (t, o) {
@@ -51,9 +56,10 @@
       '<rect width="200" height="300" fill="url(#hb)"/><rect width="200" height="300" fill="url(#hw)"/><rect x="12" y="12" width="176" height="276" rx="10" fill="none" stroke="#e7c35b" stroke-width="3"/><rect x="21" y="21" width="158" height="258" rx="6" fill="none" stroke="#e7c35b" stroke-width="1" opacity=".7"/>' +
       '<g transform="translate(100 150)"><circle r="44" fill="#0d1c38" stroke="#e7c35b" stroke-width="3"/>' + [0, 72, 144, 216, 288].map(function (r) { return '<path d="M0 -4C-14 -14 -14 -32 0 -38C14 -32 14 -14 0 -4Z" transform="rotate(' + r + ')" fill="#f48fb1" stroke="#ffe0ea" stroke-width="1.6"/>'; }).join('') + '<circle r="6" fill="#ffe082"/></g></svg>').replace(/id="(hb|hw)"/g, 'id="$1' + u + '"').replace(/url\(#(hb|hw)\)/g, 'url(#$1' + u + ')');
   };
-  // Thẻ Geisha (không lật)
-  A.geisha = function (t) {
-    return '<div class="gcard" data-g="' + t + '" style="--ac:' + A.COL[t] + ';--dk:' + A.DARK[t] + '"><div class="g-art">' + A.geishaSvg(t) + tr('</div><span class="g-val" title="Điểm Hấp dẫn">') + A.VAL[t] + '</span><div class="g-nm">' + A.mon(t, 'g-mon') + '<b>' + A.NAMES[t] + '</b></div></div>';
+  // Thẻ Geisha (không lật). who: ai đang được cô ấy ủng hộ (0 bạn, 1 máy, -1 chưa ai); bỏ trống thì vẽ tranh thường (hướng dẫn)
+  A.MOOD = ['charmed', 'rival'];
+  A.geisha = function (t, who) {
+    return '<div class="gcard' + (who >= 0 ? ' ' + A.MOOD[who] : '') + (A.FAV_ART[t] ? '' : ' plain') + '" data-g="' + t + '" style="--ac:' + A.COL[t] + ';--dk:' + A.DARK[t] + '"><div class="g-art">' + A.geishaSvg(t, who != null) + tr('</div><i class="g-sheen" aria-hidden="true"></i><span class="g-val" title="Điểm Hấp dẫn">') + A.VAL[t] + '</span><div class="g-nm">' + A.mon(t, 'g-mon') + '<b>' + A.NAMES[t] + '</b></div></div>';
   };
   A.ACT = [
     { n: tr('Bí mật'), ic: '🤫', need: 1, d: tr('Úp 1 lá xuống. Chỉ bạn biết lá này, cuối vòng mới lật và tính điểm cho bạn.') },

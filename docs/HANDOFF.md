@@ -22,9 +22,10 @@ Mọi thứ tới hết ngày 24/12 (tranh 14 ô đặc biệt, khay Sổ Đỏ,
 ## 3. Việc còn lại
 
 ### 3.1 Chờ chủ dự án quyết
-Không còn mục nào. Hai mục cũ (số xúc xắc, chặn bán rẻ đất) đã chốt ngày 24/12, ghi ở mục 4.
+- **Phố Geisha — Luật tùy chọn "Giới hạn 3 vòng"**: Sách luật *Hanamikoji* gốc có thêm luật tùy chọn chơi tối đa 3 vòng (hết vòng 3 ai nhiều Geisha hơn thắng → hòa thì nhiều điểm hơn thắng). Mặc định game đang theo luật chuẩn không giới hạn vòng; chờ chủ dự án chọn giữ nguyên hay thêm công tắc bật/tắt ở màn Lobby.
 
 ### 3.2 Chưa làm
+- **Phố Geisha: tranh "được thích" cho Lan và Đào** (`hk1-fav.jpg`, `hk3-fav.jpg`, Gemini vẽ). Hiện hai cô này sáng lên bằng CSS. Có tranh thì chép vào `assets/art/` rồi đổi 0 thành 1 trong `A.FAV_ART` (`games/geisha/art.js`) và trong `ART` của `tests/e2e/geisha.spec.js`.
 - **Máy chơi giống người hơn**: chủ dự án có hỏi, chưa chốt. Ba chỗ yếu: mỗi tình huống chỉ có khoảng hai câu thoại (`SG.TALK` trong `data.js`), máy không nhớ ai vừa thu tiền mình, chưa phản ứng theo nước đi của người chơi. Máy chỉ được dùng thông tin công khai.
 
 ## 4. Chỗ code khác kế hoạch SaiGonMonopoly
@@ -51,6 +52,10 @@ Không còn mục nào. Hai mục cũ (số xúc xắc, chặn bán rẻ đất)
 
 ## 5. Gemini ghi việc đã làm (mới nhất ở trên)
 
+- **25/12, 00:18 — Kiểm toán luật Phố Geisha (*Hanamikoji*), nghiên cứu BGG/BGA, vẽ Nano Banana nền + chân dung Lan + 5 ảnh "Được Thích" & lập kế hoạch hoạt ảnh (`docs/GEISHA-UPGRADE-PLAN.md`)**:
+  - Đối chiếu `games/geisha/engine.js` với sách luật *Hanamikoji* gốc (EmperorS4 2016) và chạy `98/98` unit tests (gồm 15 test Phố Geisha): luật chuẩn 100% (7 Geisha `2-2-2-3-3-4-5`, 4 lượt × 4 skill bắt buộc `1+2+3+4=10` lá, chấm điểm 4 Geisha / 11 điểm, ưu tiên 11 điểm khi cả 2 cùng đạt, hòa giữ nguyên dấu ủng hộ, sang vòng mới thu xáo lại 21 lá và chỉ giữ nguyên vị trí dấu ủng hộ).
+  - Tạo bằng Nano Banana 8 ảnh mỹ thuật (xem Lookbook `geisha_art_animation_lookbook.md` trong thư mục artifact): nền mới `geisha_bg_hanamikoji_twilight_*.jpg`, tranh riêng cho cô Lan `geisha_hk1_lan_tea_*.jpg` (thay bản tạm copy từ Đào), Storyboard 4 pha hoạt ảnh `geisha_animation_storyboard_*.jpg`, và 5 ảnh chân dung trạng thái **"Được Thích"** khớp từng pixel (`hk0` Mai, `hk2` Cúc, `hk4` Trúc, `hk5` Tùng, `hk6` Anh) để crossfade living-card mượt.
+  - Viết đặc tả đầy đủ tại `docs/GEISHA-UPGRADE-PLAN.md` (cài ảnh + `CREDITS.md`, living-card crossfade, hiệu ứng nhận quà, nghi thức chấm điểm 3 pha có tỷ số từng cột + ngọc điểm bay về HUD + nhắc rõ đầu vòng 2+ giữ nguyên dấu ♥ / xáo lại 21 lá, và hợp đồng an toàn `Common.fx.calm()` / `layout.spec.js` `broken === []`).
 - **24/12, 01:02 — Thiết kế Nano Banana 2 Chồng Thẻ + Mockup Form Xây Nhà & Lập kế hoạch sửa lỗi chuột Chrome MacBook (`docs/SAIGON-MACBOOK-POINTER-FIX-PLAN.md`, `docs/SAIGON-FORMS-AND-DECKS-PLAN.md`)**:
   - Tạo bằng Nano Banana 3 hình chất lượng cao (lưu trong Lookbook artifact `saigon_forms_decks_lookbook.md`): mặt lưng/nắp chồng thẻ **Cơ Hội** 197x, mặt lưng/nắp chồng thẻ **Xổ Số Kiến Thiết** 197x (không chữ cứng để phủ VI/EN sắc nét) và concept **Form Hỏi Xây Dựng Nhà** minh họa quy tắc nhà liền kề / xây đều.
   - Chẩn đoán chính xác lỗi kẹt kéo chuột trái/phải trên Chrome MacBook trong `board3d.js` (thiếu kiểm `e.buttons === 0`, thiếu `lostpointercapture`/`window.blur`/`window.pointerup`, macOS bắn `contextmenu` lúc `pointerdown` và nuốt `pointerup`) và viết kế hoạch sửa + test hồi quy tại `docs/SAIGON-MACBOOK-POINTER-FIX-PLAN.md`.
@@ -81,6 +86,13 @@ Không còn mục nào. Hai mục cũ (số xúc xắc, chặn bán rẻ đất)
 - **23/12, 16:34 — Trang chủ (`index.html`, `hub/hub.css`, `hub/hub.js`, `shared/en.js`)**: đã xử lý toàn bộ 5 góp ý review của Claude Code ở mục 6 (sửa chữ "bàn cờ" → "game/board game", bỏ từ "offline" bản EN, tách khoá `hub-easy` = `Easy` để 3 nhãn EN 1280px nằm gọn 1 hàng, bỏ `min-height` thừa trên `.sub` và khoá EN không dùng).
 
 ## 6. Kết quả review của Claude Code (mới nhất ở trên)
+
+### 25/12, 00:28: Phố Geisha theo `GEISHA-UPGRADE-PLAN.md`
+- Cài 7 ảnh (đo lại: năm tranh "được thích" khớp tranh gốc, lệch 0 điểm ảnh). Nền giữ cỡ gốc 1344×756, phóng lên 1600×900 không nét hơn.
+- Làm đủ mục 3.1 đến 3.4 và seed bằng `crypto`. Luật 3 vòng chưa làm, chờ chủ dự án.
+- **Khác kế hoạch**: ô tỷ số nằm đè lên huy hiệu món đồ (đặt cạnh đầu hay giữa thẻ thì che mất nụ cười) và ở lại tới khi chấm xong cả bảy cô; nhãn dùng "Đổi chủ!" thay "Cướp chủ!"; thẻ mang lớp `charmed` (thích bạn) hoặc `rival` (nghiêng về máy), dùng chung cho hình phóng to.
+- **Sửa thêm một lỗi cũ**: nút Kết quả hiện ngay khi bắt đầu lật Bí mật nên lộ trước là ván đã xong; bấm vào còn làm bảng kết quả mở hai lần.
+- Test mới: `tests/e2e/geisha.spec.js` (5 bài: nét mặt, nhận quà, chấm điểm, bỏ ván giữa chừng, giảm chuyển động).
 
 ### 24/12, 10:48: mặc định hai xúc xắc
 - `engine.js`: `rule.speed` mặc định tắt; thêm `rule.deal` cho nhịp Nhanh. `ui.js`: thiết lập cũ lưu sẵn "bật ba viên" thì bỏ, về hai viên; người chơi tự bật lại thì ván sau vẫn nhớ. Sửa theo chữ ở màn bắt đầu, hướng dẫn, bản tiếng Anh, `docs/rules/saigon.md`.
